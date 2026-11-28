@@ -219,16 +219,14 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                         }
                     }
                     InitSystem::Openrc | InitSystem::Rcd => {
-                        let (
-                            service_dir,
-                            service_name,
-                            service_content,
-                            enable_command,
-                            start_command,
-                        ): (_, _, _, &[&str], &[&str]) = if init_system == InitSystem::Openrc {
+                        let (service_dir, service_content, enable_command, start_command): (
+                            _,
+                            _,
+                            &[&str],
+                            &[&str],
+                        ) = if init_system == InitSystem::Openrc {
                             (
                                 "/etc/init.d",
-                                "calagopus-panel",
                                 generate_openrc_service(&binary),
                                 &["rc-update", "add", "calagopus-panel", "default"],
                                 &["rc-service", "calagopus-panel", "start"],
@@ -236,7 +234,6 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                         } else {
                             (
                                 "/usr/local/etc/rc.d",
-                                "calagopus-panel",
                                 generate_rcd_service(&binary),
                                 &["sysrc", "calagopus_panel_enable=YES"],
                                 &["service", "calagopus-panel", "restart"],
@@ -251,7 +248,7 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                             return Ok(1);
                         }
 
-                        let service_path = Path::new(service_dir).join(service_name);
+                        let service_path = Path::new(service_dir).join("calagopus-panel");
                         if tokio::fs::metadata(&service_path).await.is_ok() && !args.r#override {
                             eprintln!("{}", "service file already exists".red());
                             return Ok(1);
