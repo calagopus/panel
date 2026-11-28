@@ -236,10 +236,10 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                         } else {
                             (
                                 "/usr/local/etc/rc.d",
-                                "calagopus_panel",
+                                "calagopus-panel",
                                 generate_rcd_service(&binary),
                                 &["sysrc", "calagopus_panel_enable=YES"],
-                                &["service", "calagopus_panel", "start"],
+                                &["service", "calagopus-panel", "start"],
                             )
                         };
 
