@@ -111,6 +111,16 @@ jobs:
       - name: Run cargo fmt
         run: cargo fmt -- --check
 
+      - name: Download wings-rs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --repo calagopus/wings --json tagName -q .tagName)
+          mkdir -p .wings
+          gh release download "$TAG" --repo calagopus/wings --pattern "wings-rs-x86_64-linux" --output .wings/wings-rs
+          echo "WINGS_RELEASE=$TAG" >> "$GITHUB_ENV"
+          echo "WINGS_BINARY_PATH=$GITHUB_WORKSPACE/.wings/wings-rs" >> "$GITHUB_ENV"
+
       - name: Run cargo clippy
         run: cargo clippy
 
