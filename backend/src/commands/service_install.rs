@@ -76,6 +76,24 @@ depend() {{
     )
 }
 
+async fn run_command(args: &[&str]) -> Result<(), String> {
+    let output = Command::new(args[0])
+        .args(&args[1..])
+        .output()
+        .await
+        .map_err(|err| err.to_string())?;
+
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        ))
+    }
+}
+
 pub struct ServiceInstallCommand;
 
 impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceInstallCommand {
@@ -134,10 +152,7 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                             Ok(_) => {
                                 println!("systemd service file created successfully");
 
-                                if let Err(err) = Command::new("systemctl")
-                                    .arg("daemon-reload")
-                                    .output()
-                                    .await
+                                if let Err(err) = run_command(&["systemctl", "daemon-reload"]).await
                                 {
                                     eprintln!("{}: {err}", "failed to reload systemd".red());
                                     return Ok(1);
@@ -145,17 +160,12 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
 
                                 println!("systemd reloaded successfully");
 
-                                if let Err(err) = Command::new("systemctl")
-                                    .arg("enable")
-                                    .args(if env.is_some() {
-                                        &["--now"]
-                                    } else {
-                                        &[] as &[&str]
-                                    })
-                                    .arg("calagopus-panel.service")
-                                    .output()
-                                    .await
-                                {
+                                let enable_command: &[&str] = if env.is_some() {
+                                    &["systemctl", "enable", "--now", "calagopus-panel.service"]
+                                } else {
+                                    &["systemctl", "enable", "calagopus-panel.service"]
+                                };
+                                if let Err(err) = run_command(enable_command).await {
                                     eprintln!("{}: {err}", "failed to enable service".red());
                                     return Ok(1);
                                 }
@@ -206,12 +216,9 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                                     }
                                 }
 
-                                if let Err(err) = Command::new("rc-update")
-                                    .arg("add")
-                                    .arg("calagopus-panel")
-                                    .arg("default")
-                                    .output()
-                                    .await
+                                if let Err(err) =
+                                    run_command(&["rc-update", "add", "calagopus-panel", "default"])
+                                        .await
                                 {
                                     eprintln!(
                                         "{}: {err}",
@@ -221,11 +228,9 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                                 }
 
                                 if env.is_some() {
-                                    if let Err(err) = Command::new("rc-service")
-                                        .arg("calagopus-panel")
-                                        .arg("start")
-                                        .output()
-                                        .await
+                                    if let Err(err) =
+                                        run_command(&["rc-service", "calagopus-panel", "start"])
+                                            .await
                                     {
                                         eprintln!("{}: {err}", "failed to start service".red());
                                         return Ok(1);
