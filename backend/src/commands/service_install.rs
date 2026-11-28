@@ -239,7 +239,7 @@ impl shared::extensions::commands::CliCommand<ServiceInstallArgs> for ServiceIns
                                 "calagopus-panel",
                                 generate_rcd_service(&binary),
                                 &["sysrc", "calagopus_panel_enable=YES"],
-                                &["service", "calagopus-panel", "start"],
+                                &["service", "calagopus-panel", "restart"],
                             )
                         };
 
