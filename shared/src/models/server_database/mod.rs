@@ -783,7 +783,8 @@ impl CreatableModel for ServerDatabase {
                     return Err(err.into());
                 }
                 if let Err(err) = sqlx::query(sqlx::AssertSqlSafe(format!(
-                    "GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%' WITH GRANT OPTION"
+                    "GRANT ALL PRIVILEGES ON `{}`.* TO '{username}'@'%' WITH GRANT OPTION",
+                    name.replace('_', "\\_").replace('%', "\\%")
                 )))
                 .execute(&mut *transaction)
                 .await
