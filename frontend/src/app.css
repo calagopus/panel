@@ -298,10 +298,6 @@ html:has(.fixed-viewport) {
   flex-wrap: nowrap;
 }
 
-.sub-navigation .sub-navigation-tab {
-  cursor: pointer;
-}
-
 @media (hover: hover) {
   .sub-navigation .sub-navigation-tab:not([data-active]):hover {
     background-color: var(--mantine-color-gray-light-hover);
