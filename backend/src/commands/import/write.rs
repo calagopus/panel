@@ -9,6 +9,7 @@ use shared::{
         backup_configuration::BackupConfigs,
         database_host::{DatabaseCredentials, DatabaseType},
     },
+    secret::{Plain, PlainSecrets, Secret},
 };
 use sqlx::Row;
 
@@ -131,11 +132,12 @@ pub async fn write_plan(
 
     let mut backup_configs = Vec::with_capacity(plan.backup_configs.len());
     for config in &plan.backup_configs {
-        let mut configs = BackupConfigs {
+        let configs = BackupConfigs::<Plain> {
             s3: config.s3.clone(),
             ..Default::default()
-        };
-        configs.encrypt(database).await?;
+        }
+        .encrypt(database)
+        .await?;
         backup_configs.push(serde_json::to_value(configs)?);
     }
 
@@ -151,13 +153,14 @@ pub async fn write_plan(
     })
     .await?;
     let host_credentials = encrypt_all(&plan.database_hosts, async |host| {
-        let mut credentials = DatabaseCredentials::Details {
+        let credentials = DatabaseCredentials::<Plain>::Details {
             host: host.host.clone(),
             port: host.port,
             username: host.username.clone(),
-            password: host.password.clone(),
-        };
-        credentials.encrypt(database).await?;
+            password: Secret::new(host.password.clone()),
+        }
+        .encrypt(database)
+        .await?;
         Ok(serde_json::to_value(credentials)?)
     })
     .await?;

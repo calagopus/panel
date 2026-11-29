@@ -185,6 +185,13 @@ const baseTranslations = defineTranslations({
           unanchoredException:
             '`{pattern}` matches at any depth, use `{anchored}` to only match it in the root directory.',
         },
+        secretInput: {
+          storedPlaceholder: 'Stored, type to replace',
+          keepDescription: 'Leave empty to keep the stored value.',
+          remove: 'Remove stored value',
+          removed: 'Removed on save',
+          undoRemove: 'Keep stored value',
+        },
         cronInput: {
           segments: {
             second: 'Second',
@@ -801,6 +808,9 @@ const baseTranslations = defineTranslations({
           ignored:
             'Configuration applied, except for these settings, which can only be changed in the configuration file on the machine itself: {paths}',
         },
+      },
+      secretConfigPaths: {
+        notice: 'These secrets are set but not shown. Leave them out to keep them, or add one to replace it:',
       },
       chartLegend: {
         hide: 'Hide {series}',
@@ -2866,6 +2876,8 @@ const baseTranslations = defineTranslations({
                   noneInUse:
                     'Email two-factor or email verification is turned on, so the provider cannot be set to None. Turn them off on the {link} first.',
                   noneInUseLink: 'Application tab',
+                  credentialsCleared:
+                    'Changing the host or port of the SMTP server clears its stored username and password. Enter them again below if the new server needs them.',
                 },
                 modal: {
                   sendTestEmail: {
@@ -2955,7 +2967,7 @@ const baseTranslations = defineTranslations({
                   desktop: 'Desktop',
                   mobile: 'Mobile',
                   sampleData:
-                    'Rendered with sample data and the saved variables, unsaved variable changes are not included. Secrets in settings show as censored.',
+                    'Rendered with sample data and the saved variables, unsaved variable changes are not included. Secrets in settings render as true, never as their value.',
                   unavailable: 'This template does not provide preview data, so it cannot be previewed.',
                   disabled: 'This template is disabled and is not sent.',
                   error: 'Failed to render template',

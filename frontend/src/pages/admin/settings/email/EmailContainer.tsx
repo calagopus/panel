@@ -13,7 +13,9 @@ import Select from '@/elements/input/Select.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { mailModeTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
-import { adminSettingsEmailSchema } from '@/lib/schemas/admin/settings.ts';
+import { sameHost } from '@/lib/network/url.ts';
+import { adminSettingsEmailUpdateSchema } from '@/lib/schemas/admin/settings.ts';
+import { storedSecretsKept } from '@/lib/secrets.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
@@ -22,10 +24,15 @@ import { useAdminStore } from '@/stores/admin.tsx';
 import DiscriminatedSettingsForm from '../DiscriminatedSettingsForm.tsx';
 import SettingsSaveButton from '../SettingsSaveButton.tsx';
 import { useSettingsSection } from '../useSettingsSection.ts';
-import { emailEmptyFormValues, emailToFormValues, useEmailModeVariants } from './emailFormValues.tsx';
+import {
+  emailEmptyFormValues,
+  emailFormValuesToPayload,
+  emailToFormValues,
+  useEmailModeVariants,
+} from './emailFormValues.tsx';
 import EmailSendTestModal from './EmailSendTestModal.tsx';
 
-type EmailValues = z.infer<typeof adminSettingsEmailSchema>;
+type EmailValues = z.infer<typeof adminSettingsEmailUpdateSchema>;
 
 export default function EmailContainer() {
   const { t, tReact } = useTranslations();
@@ -37,7 +44,7 @@ export default function EmailContainer() {
   const form = useForm<EmailValues>({
     initialValues: emailEmptyFormValues,
     ...liveValidation,
-    validate: zod4Resolver(adminSettingsEmailSchema),
+    validate: zod4Resolver(adminSettingsEmailUpdateSchema),
   });
 
   useHydrateForm(form, mailMode, emailToFormValues);
@@ -45,13 +52,20 @@ export default function EmailContainer() {
 
   const { loading, submit } = useSettingsSection({
     form,
-    schema: adminSettingsEmailSchema,
+    schema: adminSettingsEmailUpdateSchema,
     storeKey: 'mailMode',
-    update: updateEmailSettings,
+    update: (values) => updateEmailSettings(emailFormValuesToPayload(values)),
     successMessage: t('pages.admin.settings.tabs.mail.page.toast.updated', {}),
+    refetch: true,
   });
 
-  const variants = useEmailModeVariants();
+  const credentialsKept = storedSecretsKept(mailMode, form.values, { host: sameHost, port: Object.is });
+  const smtpServerChanged = mailMode.type === 'smtp' && form.values.type === 'smtp' && !credentialsKept;
+
+  const variants = useEmailModeVariants({
+    usernameKept: credentialsKept && mailMode.type === 'smtp' && !!mailMode.username,
+    passwordKept: credentialsKept && mailMode.type === 'smtp' && !!mailMode.password,
+  });
   const noneBlocked = mailInUse && form.values.type === 'none';
 
   return (
@@ -80,6 +94,12 @@ export default function EmailContainer() {
           key={form.key('type')}
           {...form.getInputProps('type')}
         />
+
+        {smtpServerChanged && (mailMode.username || mailMode.password) && (
+          <Alert color='yellow' mt='md' icon={faExclamationTriangle}>
+            {t('pages.admin.settings.tabs.mail.page.alert.credentialsCleared', {})}
+          </Alert>
+        )}
 
         <DiscriminatedSettingsForm form={form} discriminant='type' variants={variants} />
 

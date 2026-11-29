@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { nullableString } from '@/lib/serialization/transformers.ts';
+
+export const secretSet = z.literal(true);
+
+export const secretInput = (max = 255) => z.preprocess(nullableString, z.string().min(1).max(max).nullable());
 
 export const databaseType = z.enum(['mysql', 'postgres', 'mongodb']);
 

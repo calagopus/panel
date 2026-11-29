@@ -10,6 +10,7 @@ mod get {
         ApiError, GetState,
         models::server_backup::BackupDisk,
         response::{ApiResponse, ApiResponseResult},
+        secret::StoredSecrets,
     };
     use utoipa::ToSchema;
 
@@ -48,7 +49,7 @@ mod get {
             }
         };
 
-        let mut restic_configuration = match backup_configuration.backup_configs.restic {
+        let restic_configuration = match backup_configuration.backup_configs.restic {
             Some(config) => config,
             None => {
                 return ApiResponse::error("restic configuration not found")
@@ -56,7 +57,10 @@ mod get {
                     .ok();
             }
         };
-        restic_configuration.decrypt(&state.database).await?;
+        let restic_configuration = restic_configuration
+            .decrypt(&state.database)
+            .await?
+            .into_wings_configuration();
 
         ApiResponse::new_serialized(Response {
             repository: restic_configuration.repository,

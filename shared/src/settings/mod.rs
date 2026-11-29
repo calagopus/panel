@@ -1,11 +1,14 @@
 use crate::{
     cap::CapFilesystem,
-    censor::{CENSORED_PLACEHOLDER, Censor},
     extensions::settings::{
         ExtensionSettings, ExtensionSettingsDeserializer, SettingsDeserializeExt,
         SettingsDeserializer, SettingsSerializeExt, SettingsSerializer,
     },
-    prelude::{AsyncOptionExt, StringExt},
+    prelude::StringExt,
+    secret::{
+        Ciphertext, OptionalSecret, Plain, PlainSecrets, Secret, SecretMode, Stored, StoredSecrets,
+        ViewSecrets, same_url_origin, secrets,
+    },
 };
 use compact_str::ToCompactString;
 use garde::Validate;
@@ -98,9 +101,10 @@ pub enum TlsMode {
     ImplicitTls,
 }
 
+#[secrets]
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum StorageDriver {
+pub enum StorageDriver<M: SecretMode = Plain> {
     Filesystem {
         #[garde(length(chars, min = 1, max = 255))]
         path: compact_str::CompactString,
@@ -109,14 +113,15 @@ pub enum StorageDriver {
         #[garde(length(chars, min = 1, max = 255), url)]
         public_url: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 512))]
-        access_key: compact_str::CompactString,
+        access_key: Secret<M>,
         #[garde(length(chars, min = 1, max = 512))]
-        secret_key: compact_str::CompactString,
+        secret_key: Secret<M>,
         #[garde(length(chars, min = 1, max = 63))]
         bucket: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 63))]
         region: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
+        #[secrets(endpoint = same_url_origin)]
         endpoint: compact_str::CompactString,
         #[garde(skip)]
         path_style: bool,
@@ -137,35 +142,22 @@ impl StorageDriver {
     }
 }
 
-impl Censor for StorageDriver {
-    fn censor(&mut self) {
-        match self {
-            StorageDriver::Filesystem { .. } => {}
-            StorageDriver::S3 {
-                access_key,
-                secret_key,
-                ..
-            } => {
-                *access_key = CENSORED_PLACEHOLDER.into();
-                *secret_key = CENSORED_PLACEHOLDER.into();
-            }
-        }
-    }
-}
-
+#[secrets]
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum MailMode {
+pub enum MailMode<M: SecretMode = Plain> {
     None,
     Smtp {
         #[garde(length(chars, min = 1, max = 255))]
+        #[secrets(endpoint = str::eq_ignore_ascii_case)]
         host: compact_str::CompactString,
         #[garde(skip)]
+        #[secrets(endpoint)]
         port: u16,
         #[garde(length(chars, min = 1, max = 255))]
-        username: Option<compact_str::CompactString>,
+        username: OptionalSecret<M>,
         #[garde(length(chars, min = 1, max = 255))]
-        password: Option<compact_str::CompactString>,
+        password: OptionalSecret<M>,
         #[garde(skip)]
         tls_mode: TlsMode,
         #[garde(skip)]
@@ -200,33 +192,16 @@ pub enum MailMode {
     },
 }
 
-impl Censor for MailMode {
-    fn censor(&mut self) {
-        match self {
-            MailMode::None | MailMode::Sendmail { .. } | MailMode::Filesystem { .. } => {}
-            MailMode::Smtp {
-                username, password, ..
-            } => {
-                if let Some(username) = username {
-                    *username = CENSORED_PLACEHOLDER.into();
-                }
-                if let Some(password) = password {
-                    *password = CENSORED_PLACEHOLDER.into();
-                }
-            }
-        }
-    }
-}
-
+#[secrets]
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum CaptchaProvider {
+pub enum CaptchaProvider<M: SecretMode = Plain> {
     None,
     Turnstile {
         #[garde(length(chars, min = 1, max = 255))]
         site_key: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
-        secret_key: compact_str::CompactString,
+        secret_key: Secret<M>,
     },
     Recaptcha {
         #[garde(skip)]
@@ -237,27 +212,28 @@ pub enum CaptchaProvider {
         #[garde(length(chars, min = 1, max = 255))]
         site_key: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
-        secret_key: compact_str::CompactString,
+        secret_key: Secret<M>,
     },
     Hcaptcha {
         #[garde(length(chars, min = 1, max = 255))]
         site_key: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
-        secret_key: compact_str::CompactString,
+        secret_key: Secret<M>,
     },
     FriendlyCaptcha {
         #[garde(length(chars, min = 1, max = 255))]
         site_key: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
-        api_key: compact_str::CompactString,
+        api_key: Secret<M>,
     },
     Cap {
         #[garde(length(chars, min = 1, max = 255), custom(validate_cap_api_url))]
+        #[secrets(endpoint = same_url_origin)]
         api_url: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255), pattern(r"^[a-zA-Z0-9_-]+$"))]
         site_key: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
-        secret_key: compact_str::CompactString,
+        secret_key: Secret<M>,
     },
 }
 
@@ -346,23 +322,6 @@ impl CaptchaProvider {
     }
 }
 
-impl Censor for CaptchaProvider {
-    fn censor(&mut self) {
-        match self {
-            CaptchaProvider::None => {}
-            CaptchaProvider::Turnstile { secret_key, .. }
-            | CaptchaProvider::Recaptcha { secret_key, .. }
-            | CaptchaProvider::Hcaptcha { secret_key, .. }
-            | CaptchaProvider::Cap { secret_key, .. } => {
-                *secret_key = CENSORED_PLACEHOLDER.into();
-            }
-            CaptchaProvider::FriendlyCaptcha { api_key, .. } => {
-                *api_key = CENSORED_PLACEHOLDER.into();
-            }
-        }
-    }
-}
-
 #[derive(ToSchema, Serialize, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum PublicCaptchaProvider<'a> {
@@ -381,10 +340,9 @@ pub struct ExtensionPermissions {
     pub server: Vec<compact_str::CompactString>,
 }
 
-#[derive(ToSchema, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 pub struct AppSettings {
     pub telemetry_uuid: Option<uuid::Uuid>,
-    #[schema(value_type = Option<String>)]
     pub telemetry_cron_schedule: Option<croner::Cron>,
     pub oobe_step: Option<compact_str::CompactString>,
 
@@ -392,21 +350,13 @@ pub struct AppSettings {
     pub mail_mode: MailMode,
     pub captcha_provider: CaptchaProvider,
 
-    #[schema(inline)]
     pub app: app::AppSettingsApp,
-    #[schema(inline)]
     pub metadata: metadata::AppSettingsMetadata,
-    #[schema(inline)]
     pub webauthn: webauthn::AppSettingsWebauthn,
-    #[schema(inline)]
     pub server: server::AppSettingsServer,
-    #[schema(inline)]
     pub user: user::AppSettingsUser,
-    #[schema(inline)]
     pub activity: activity::AppSettingsActivity,
-    #[schema(inline)]
     pub ratelimits: ratelimits::AppSettingsRatelimits,
-    #[schema(inline)]
     pub updates: updates::AppSettingsUpdates,
 
     #[serde(skip)]
@@ -416,6 +366,36 @@ pub struct AppSettings {
 
     #[serde(skip)]
     pub extensions: HashMap<&'static str, ExtensionSettings>,
+}
+
+/// [`AppSettings`] as it may leave the panel, every secret reduced to whether it is set.
+#[derive(ToSchema, Serialize)]
+pub struct AppSettingsView<'a> {
+    pub telemetry_uuid: Option<uuid::Uuid>,
+    #[schema(value_type = Option<String>)]
+    pub telemetry_cron_schedule: Option<&'a croner::Cron>,
+    pub oobe_step: Option<&'a str>,
+
+    pub storage_driver: StorageDriverView,
+    pub mail_mode: MailModeView,
+    pub captcha_provider: CaptchaProviderView,
+
+    #[schema(inline)]
+    pub app: &'a app::AppSettingsApp,
+    #[schema(inline)]
+    pub metadata: &'a metadata::AppSettingsMetadata,
+    #[schema(inline)]
+    pub webauthn: &'a webauthn::AppSettingsWebauthn,
+    #[schema(inline)]
+    pub server: &'a server::AppSettingsServer,
+    #[schema(inline)]
+    pub user: &'a user::AppSettingsUser,
+    #[schema(inline)]
+    pub activity: &'a activity::AppSettingsActivity,
+    #[schema(inline)]
+    pub ratelimits: &'a ratelimits::AppSettingsRatelimits,
+    #[schema(inline)]
+    pub updates: updates::AppSettingsUpdatesView,
 }
 
 impl AppSettings {
@@ -444,22 +424,23 @@ impl AppSettings {
         }
     }
 
-    /// The settings as they may be logged, with every secret censored.
-    ///
-    /// There is deliberately no [`Censor`] impl: this runs on the live buffer that
-    /// [`SettingsWriteGuard::save`] writes to the database, so censoring it in place would persist
-    /// the placeholder as the real secret. The secret bearing settings are censored on clones instead.
-    pub fn censored(&self) -> serde_json::Value {
-        let mut json = serde_json::to_value(self).unwrap();
-
-        json["storage_driver"] =
-            serde_json::to_value(self.storage_driver.clone().censored()).unwrap();
-        json["mail_mode"] = serde_json::to_value(self.mail_mode.clone().censored()).unwrap();
-        json["captcha_provider"] =
-            serde_json::to_value(self.captcha_provider.clone().censored()).unwrap();
-        json["updates"] = serde_json::to_value(self.updates.clone().censored()).unwrap();
-
-        json
+    pub fn view(&self) -> AppSettingsView<'_> {
+        AppSettingsView {
+            telemetry_uuid: self.telemetry_uuid,
+            telemetry_cron_schedule: self.telemetry_cron_schedule.as_ref(),
+            oobe_step: self.oobe_step.as_deref(),
+            storage_driver: self.storage_driver.clone().view(),
+            mail_mode: self.mail_mode.clone().view(),
+            captcha_provider: self.captcha_provider.clone().view(),
+            app: &self.app,
+            metadata: &self.metadata,
+            webauthn: &self.webauthn,
+            server: &self.server,
+            user: &self.user,
+            activity: &self.activity,
+            ratelimits: &self.ratelimits,
+            updates: self.updates.clone().view(),
+        }
     }
 
     pub fn get_extension_settings<T: 'static>(
@@ -561,17 +542,11 @@ impl SettingsSerializeExt for AppSettings {
                     .write_raw_setting("storage_s3_public_url", &**public_url)
                     .write_raw_setting(
                         "storage_s3_access_key",
-                        base32::encode(
-                            base32::Alphabet::Z,
-                            &database.encrypt(access_key.clone()).await?,
-                        ),
+                        encrypt_raw_setting(access_key, &database).await?,
                     )
                     .write_raw_setting(
                         "storage_s3_secret_key",
-                        base32::encode(
-                            base32::Alphabet::Z,
-                            &database.encrypt(secret_key.clone()).await?,
-                        ),
+                        encrypt_raw_setting(secret_key, &database).await?,
                     )
                     .write_raw_setting("storage_s3_bucket", &**bucket)
                     .write_raw_setting("storage_s3_region", &**region)
@@ -601,19 +576,11 @@ impl SettingsSerializeExt for AppSettings {
                     .write_raw_setting("mail_smtp_port", port.to_compact_string())
                     .write_raw_setting(
                         "mail_smtp_username",
-                        if let Some(u) = username {
-                            base32::encode(base32::Alphabet::Z, &database.encrypt(u.clone()).await?)
-                        } else {
-                            "".into()
-                        },
+                        encrypt_optional_raw_setting(username, &database).await?,
                     )
                     .write_raw_setting(
                         "mail_smtp_password",
-                        if let Some(p) = password {
-                            base32::encode(base32::Alphabet::Z, &database.encrypt(p.clone()).await?)
-                        } else {
-                            "".into()
-                        },
+                        encrypt_optional_raw_setting(password, &database).await?,
                     )
                     .write_raw_setting(
                         "mail_smtp_tls_mode",
@@ -678,7 +645,10 @@ impl SettingsSerializeExt for AppSettings {
                 serializer = serializer
                     .write_raw_setting("captcha_provider", "turnstile")
                     .write_raw_setting("turnstile_site_key", &**site_key)
-                    .write_raw_setting("turnstile_secret_key", &**secret_key);
+                    .write_raw_setting(
+                        "turnstile_secret_key",
+                        encrypt_raw_setting(secret_key, &database).await?,
+                    );
             }
             CaptchaProvider::Recaptcha {
                 v3,
@@ -691,7 +661,10 @@ impl SettingsSerializeExt for AppSettings {
                     .write_raw_setting("recaptcha_v3", v3.to_compact_string())
                     .write_raw_setting("recaptcha_threshold", threshold.to_compact_string())
                     .write_raw_setting("recaptcha_site_key", &**site_key)
-                    .write_raw_setting("recaptcha_secret_key", &**secret_key);
+                    .write_raw_setting(
+                        "recaptcha_secret_key",
+                        encrypt_raw_setting(secret_key, &database).await?,
+                    );
             }
             CaptchaProvider::Hcaptcha {
                 site_key,
@@ -700,13 +673,19 @@ impl SettingsSerializeExt for AppSettings {
                 serializer = serializer
                     .write_raw_setting("captcha_provider", "hcaptcha")
                     .write_raw_setting("hcaptcha_site_key", &**site_key)
-                    .write_raw_setting("hcaptcha_secret_key", &**secret_key);
+                    .write_raw_setting(
+                        "hcaptcha_secret_key",
+                        encrypt_raw_setting(secret_key, &database).await?,
+                    );
             }
             CaptchaProvider::FriendlyCaptcha { site_key, api_key } => {
                 serializer = serializer
                     .write_raw_setting("captcha_provider", "friendlycaptcha")
                     .write_raw_setting("friendlycaptcha_site_key", &**site_key)
-                    .write_raw_setting("friendlycaptcha_api_key", &**api_key);
+                    .write_raw_setting(
+                        "friendlycaptcha_api_key",
+                        encrypt_raw_setting(api_key, &database).await?,
+                    );
             }
             CaptchaProvider::Cap {
                 api_url,
@@ -717,7 +696,10 @@ impl SettingsSerializeExt for AppSettings {
                     .write_raw_setting("captcha_provider", "cap")
                     .write_raw_setting("cap_api_url", &**api_url)
                     .write_raw_setting("cap_site_key", &**site_key)
-                    .write_raw_setting("cap_secret_key", &**secret_key);
+                    .write_raw_setting(
+                        "cap_secret_key",
+                        encrypt_raw_setting(secret_key, &database).await?,
+                    );
             }
         }
 
@@ -745,6 +727,51 @@ impl SettingsSerializeExt for AppSettings {
 
         Ok(serializer)
     }
+}
+
+async fn encrypt_raw_setting(
+    value: &Secret<Plain>,
+    database: &crate::database::Database,
+) -> Result<compact_str::CompactString, anyhow::Error> {
+    Ok(value
+        .clone()
+        .encrypt(database)
+        .await?
+        .into_stored()
+        .as_stored()
+        .into())
+}
+
+/// Unset is written as an empty string.
+async fn encrypt_optional_raw_setting(
+    value: &OptionalSecret<Plain>,
+    database: &crate::database::Database,
+) -> Result<compact_str::CompactString, anyhow::Error> {
+    Ok(value
+        .clone()
+        .encrypt(database)
+        .await?
+        .into_stored()
+        .map(|value| value.as_stored().into())
+        .unwrap_or_default())
+}
+
+async fn decrypt_raw_setting(
+    value: compact_str::CompactString,
+    database: &crate::database::Database,
+) -> Result<Secret<Plain>, anyhow::Error> {
+    Secret::<Stored>::from_stored(Ciphertext::from_stored(value))
+        .decrypt(database)
+        .await
+}
+
+async fn decrypt_optional_raw_setting(
+    value: Option<compact_str::CompactString>,
+    database: &crate::database::Database,
+) -> Result<OptionalSecret<Plain>, anyhow::Error> {
+    OptionalSecret::<Stored>::from_stored(value.map(Ciphertext::from_stored))
+        .decrypt(database)
+        .await
 }
 
 pub(crate) static SETTINGS_DESER_EXTENSIONS: LazyLock<
@@ -814,30 +841,20 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                     public_url: deserializer
                         .take_raw_setting("storage_s3_public_url")
                         .unwrap_or_else(|| "https://your-s3-bucket.s3.amazonaws.com".into()),
-                    access_key: if let Some(access_key) =
-                        deserializer.take_raw_setting("storage_s3_access_key")
-                    {
-                        base32::decode(base32::Alphabet::Z, &access_key)
-                            .map(|encrypted| deserializer.database.decrypt(encrypted))
-                            .awaited()
-                            .await
-                            .transpose()?
-                            .unwrap_or_else(|| "your-access-key".into())
-                    } else {
-                        "your-access-key".into()
-                    },
-                    secret_key: if let Some(secret_key) =
-                        deserializer.take_raw_setting("storage_s3_secret_key")
-                    {
-                        base32::decode(base32::Alphabet::Z, &secret_key)
-                            .map(|encrypted| deserializer.database.decrypt(encrypted))
-                            .awaited()
-                            .await
-                            .transpose()?
-                            .unwrap_or_else(|| "your-secret-key".into())
-                    } else {
-                        "your-secret-key".into()
-                    },
+                    access_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("storage_s3_access_key")
+                            .unwrap_or_else(|| "your-access-key".into()),
+                        &deserializer.database,
+                    )
+                    .await?,
+                    secret_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("storage_s3_secret_key")
+                            .unwrap_or_else(|| "your-secret-key".into()),
+                        &deserializer.database,
+                    )
+                    .await?,
                     bucket: deserializer
                         .take_raw_setting("storage_s3_bucket")
                         .unwrap_or_else(|| "your-s3-bucket".into()),
@@ -873,30 +890,20 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                         .take_raw_setting("mail_smtp_port")
                         .and_then(|s| s.parse().ok())
                         .unwrap_or(587),
-                    username: if let Some(username) = deserializer
-                        .take_raw_setting("mail_smtp_username")
-                        .and_then(|s| s.into_optional())
-                    {
-                        base32::decode(base32::Alphabet::Z, &username)
-                            .map(|encrypted| deserializer.database.decrypt(encrypted))
-                            .awaited()
-                            .await
-                            .transpose()?
-                    } else {
-                        None
-                    },
-                    password: if let Some(password) = deserializer
-                        .take_raw_setting("mail_smtp_password")
-                        .and_then(|s| s.into_optional())
-                    {
-                        base32::decode(base32::Alphabet::Z, &password)
-                            .map(|encrypted| deserializer.database.decrypt(encrypted))
-                            .awaited()
-                            .await
-                            .transpose()?
-                    } else {
-                        None
-                    },
+                    username: decrypt_optional_raw_setting(
+                        deserializer
+                            .take_raw_setting("mail_smtp_username")
+                            .and_then(|s| s.into_optional()),
+                        &deserializer.database,
+                    )
+                    .await?,
+                    password: decrypt_optional_raw_setting(
+                        deserializer
+                            .take_raw_setting("mail_smtp_password")
+                            .and_then(|s| s.into_optional()),
+                        &deserializer.database,
+                    )
+                    .await?,
                     tls_mode: match deserializer
                         .take_raw_setting("mail_smtp_tls_mode")
                         .as_deref()
@@ -943,9 +950,13 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                     site_key: deserializer
                         .take_raw_setting("turnstile_site_key")
                         .unwrap_or_default(),
-                    secret_key: deserializer
-                        .take_raw_setting("turnstile_secret_key")
-                        .unwrap_or_default(),
+                    secret_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("turnstile_secret_key")
+                            .unwrap_or_default(),
+                        &deserializer.database,
+                    )
+                    .await?,
                 },
                 Some("recaptcha") => CaptchaProvider::Recaptcha {
                     threshold: deserializer
@@ -960,25 +971,37 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                     site_key: deserializer
                         .take_raw_setting("recaptcha_site_key")
                         .unwrap_or_default(),
-                    secret_key: deserializer
-                        .take_raw_setting("recaptcha_secret_key")
-                        .unwrap_or_default(),
+                    secret_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("recaptcha_secret_key")
+                            .unwrap_or_default(),
+                        &deserializer.database,
+                    )
+                    .await?,
                 },
                 Some("hcaptcha") => CaptchaProvider::Hcaptcha {
                     site_key: deserializer
                         .take_raw_setting("hcaptcha_site_key")
                         .unwrap_or_default(),
-                    secret_key: deserializer
-                        .take_raw_setting("hcaptcha_secret_key")
-                        .unwrap_or_default(),
+                    secret_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("hcaptcha_secret_key")
+                            .unwrap_or_default(),
+                        &deserializer.database,
+                    )
+                    .await?,
                 },
                 Some("friendlycaptcha") => CaptchaProvider::FriendlyCaptcha {
                     site_key: deserializer
                         .take_raw_setting("friendlycaptcha_site_key")
                         .unwrap_or_default(),
-                    api_key: deserializer
-                        .take_raw_setting("friendlycaptcha_api_key")
-                        .unwrap_or_default(),
+                    api_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("friendlycaptcha_api_key")
+                            .unwrap_or_default(),
+                        &deserializer.database,
+                    )
+                    .await?,
                 },
                 Some("cap") => CaptchaProvider::Cap {
                     api_url: deserializer
@@ -987,9 +1010,13 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                     site_key: deserializer
                         .take_raw_setting("cap_site_key")
                         .unwrap_or_default(),
-                    secret_key: deserializer
-                        .take_raw_setting("cap_secret_key")
-                        .unwrap_or_default(),
+                    secret_key: decrypt_raw_setting(
+                        deserializer
+                            .take_raw_setting("cap_secret_key")
+                            .unwrap_or_default(),
+                        &deserializer.database,
+                    )
+                    .await?,
                 },
                 _ => CaptchaProvider::None,
             },
@@ -1085,7 +1112,7 @@ fn render_index_html(
     environment.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
     environment.add_global(
         "settings",
-        minijinja::Value::from(minijinja::value::Serde(settings)),
+        minijinja::Value::from(minijinja::value::Serde(settings.view())),
     );
     environment.add_global(
         "metadata",
@@ -1572,6 +1599,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::secret::ResolveSecrets;
 
     // RenderedIndexHtml
     #[test]
@@ -1608,26 +1636,26 @@ mod tests {
             CaptchaProvider::None,
             CaptchaProvider::Turnstile {
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Recaptcha {
                 v3: true,
                 threshold: 0.5,
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Hcaptcha {
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::FriendlyCaptcha {
                 site_key: "public".into(),
-                api_key: "s3cr3t".into(),
+                api_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Cap {
                 api_url: "https://cap.example.com".into(),
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
         ] {
             for source in provider
@@ -1644,94 +1672,98 @@ mod tests {
         }
     }
 
+    // StorageDriver::view
     #[test]
-    fn storage_driver_censors_its_s3_credentials() {
+    fn storage_driver_view_hides_its_s3_credentials() {
         let value = serde_json::to_value(
             StorageDriver::S3 {
                 public_url: "https://cdn.example.com".into(),
-                access_key: "AKIAEXAMPLE".into(),
-                secret_key: "s3cr3t".into(),
+                access_key: Secret::new("AKIAEXAMPLE"),
+                secret_key: Secret::new("s3cr3t"),
                 bucket: "assets".into(),
                 region: "eu-central-1".into(),
                 endpoint: "https://s3.example.com".into(),
                 path_style: false,
             }
-            .censored(),
+            .view(),
         )
         .unwrap();
 
-        assert_eq!(value["access_key"], CENSORED_PLACEHOLDER);
-        assert_eq!(value["secret_key"], CENSORED_PLACEHOLDER);
+        assert_eq!(value["access_key"], true);
+        assert_eq!(value["secret_key"], true);
 
         assert_eq!(value["public_url"], "https://cdn.example.com");
         assert_eq!(value["bucket"], "assets");
         assert_eq!(value["region"], "eu-central-1");
     }
 
+    // MailMode::view
     #[test]
-    fn mail_mode_censors_its_smtp_credentials() {
-        let value = serde_json::to_value(
-            MailMode::Smtp {
-                host: "smtp.example.com".into(),
-                port: 587,
-                username: Some("panel@example.com".into()),
-                password: Some("hunter2".into()),
-                tls_mode: TlsMode::StartTls,
-                skip_cert_validation: false,
-                helo_domain: None,
-                from_address: "panel@example.com".into(),
-                from_name: Some("Panel".into()),
-            }
-            .censored(),
-        )
-        .unwrap();
+    fn mail_mode_view_reports_which_smtp_credentials_are_set() {
+        let smtp = |username: Option<&str>, password: Option<&str>| MailMode::Smtp {
+            host: "smtp.example.com".into(),
+            port: 587,
+            username: OptionalSecret::new(username),
+            password: OptionalSecret::new(password),
+            tls_mode: TlsMode::StartTls,
+            skip_cert_validation: false,
+            helo_domain: None,
+            from_address: "panel@example.com".into(),
+            from_name: Some("Panel".into()),
+        };
 
-        assert_eq!(value["username"], CENSORED_PLACEHOLDER);
-        assert_eq!(value["password"], CENSORED_PLACEHOLDER);
-
+        let value =
+            serde_json::to_value(smtp(Some("panel@example.com"), Some("hunter2")).view()).unwrap();
+        assert_eq!(value["username"], true);
+        assert_eq!(value["password"], true);
         assert_eq!(value["host"], "smtp.example.com");
         assert_eq!(value["from_address"], "panel@example.com");
+
+        let value = serde_json::to_value(smtp(None, None).view()).unwrap();
+        assert!(value["username"].is_null());
+        assert!(value["password"].is_null());
     }
 
+    // CaptchaProvider::view
     #[test]
-    fn captcha_provider_censors_its_secret_but_not_its_site_key() {
+    fn captcha_provider_view_hides_its_secret_but_not_its_site_key() {
         for provider in [
             CaptchaProvider::Cap {
                 api_url: "https://cap.example.com".into(),
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Turnstile {
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Recaptcha {
                 v3: true,
                 threshold: 0.5,
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
             CaptchaProvider::Hcaptcha {
                 site_key: "public".into(),
-                secret_key: "s3cr3t".into(),
+                secret_key: Secret::new("s3cr3t"),
             },
         ] {
-            let value = serde_json::to_value(provider.censored()).unwrap();
+            let value = serde_json::to_value(provider.view()).unwrap();
 
-            assert_eq!(value["secret_key"], CENSORED_PLACEHOLDER);
+            assert_eq!(value["secret_key"], true);
             assert_eq!(value["site_key"], "public");
         }
 
         let value = serde_json::to_value(
             CaptchaProvider::FriendlyCaptcha {
                 site_key: "public".into(),
-                api_key: "s3cr3t".into(),
+                api_key: Secret::new("s3cr3t"),
             }
-            .censored(),
+            .view(),
         )
         .unwrap();
 
-        assert_eq!(value["api_key"], CENSORED_PLACEHOLDER);
+        assert_eq!(value["api_key"], true);
         assert_eq!(value["site_key"], "public");
     }
 
@@ -1741,7 +1773,7 @@ mod tests {
             let provider = CaptchaProvider::Cap {
                 api_url: api_url.into(),
                 site_key: "site-key_123".into(),
-                secret_key: "secret".into(),
+                secret_key: Secret::new("secret"),
             };
             assert!(provider.validate().is_ok());
             let public = serde_json::to_value(provider.to_public_provider()).unwrap();
@@ -1766,7 +1798,7 @@ mod tests {
             let provider = CaptchaProvider::Cap {
                 api_url: api_url.into(),
                 site_key: "public".into(),
-                secret_key: "secret".into(),
+                secret_key: Secret::new("secret"),
             };
             assert!(provider.validate().is_err(), "{api_url}");
         }
@@ -1775,7 +1807,7 @@ mod tests {
             let provider = CaptchaProvider::Cap {
                 api_url: "https://cap.example.com".into(),
                 site_key: site_key.into(),
-                secret_key: "secret".into(),
+                secret_key: Secret::new("secret"),
             };
             assert!(provider.validate().is_err(), "{site_key}");
         }
@@ -1807,7 +1839,7 @@ mod tests {
                 v3: true,
                 threshold,
                 site_key: "public".into(),
-                secret_key: "secret".into(),
+                secret_key: Secret::new("secret"),
             };
             assert_eq!(
                 provider.validate().is_ok(),
@@ -1822,22 +1854,49 @@ mod tests {
     #[test]
     fn settings_without_secrets_are_left_untouched() {
         let value = serde_json::to_value(
-            StorageDriver::Filesystem {
+            StorageDriver::<Plain>::Filesystem {
                 path: "/var/lib/panel/storage".into(),
             }
-            .censored(),
+            .view(),
         )
         .unwrap();
 
         assert_eq!(value["path"], "/var/lib/panel/storage");
 
-        let value = serde_json::to_value(MailMode::None.censored()).unwrap();
+        let value = serde_json::to_value(MailMode::<Plain>::None.view()).unwrap();
 
         assert_eq!(value["type"], "none");
 
-        let value = serde_json::to_value(CaptchaProvider::None.censored()).unwrap();
+        let value = serde_json::to_value(CaptchaProvider::<Plain>::None.view()).unwrap();
 
         assert_eq!(value["type"], "none");
+    }
+
+    // CaptchaProviderInput
+    #[test]
+    fn captcha_provider_input_keeps_the_stored_secret_only_for_the_same_variant() {
+        let stored = CaptchaProvider::Turnstile {
+            site_key: "old".into(),
+            secret_key: Secret::new("s3cr3t"),
+        };
+
+        let input: CaptchaProviderInput = serde_json::from_value(serde_json::json!({
+            "type": "turnstile",
+            "site_key": "new",
+        }))
+        .unwrap();
+        assert!(matches!(
+            input.resolve(Some(stored.clone())).unwrap(),
+            CaptchaProvider::Turnstile { site_key, secret_key }
+                if site_key == "new" && secret_key.expose() == "s3cr3t"
+        ));
+
+        let input: CaptchaProviderInput = serde_json::from_value(serde_json::json!({
+            "type": "hcaptcha",
+            "site_key": "new",
+        }))
+        .unwrap();
+        assert!(input.resolve(Some(stored)).is_err());
     }
 
     // render_index_html
@@ -1896,15 +1955,15 @@ mod tests {
         );
     }
 
-    // AppSettings::censored
+    // AppSettings::view
     #[test]
-    fn censored_settings_hide_secrets_without_touching_the_original() {
+    fn settings_view_hides_secrets_without_touching_the_original() {
         let mut settings = AppSettings::mock();
         settings.mail_mode = MailMode::Smtp {
             host: "smtp.example.com".into(),
             port: 587,
-            username: Some("smtp-user-secret".into()),
-            password: Some("smtp-password-secret".into()),
+            username: OptionalSecret::new(Some("smtp-user-secret")),
+            password: OptionalSecret::new(Some("smtp-password-secret")),
             tls_mode: TlsMode::StartTls,
             skip_cert_validation: false,
             helo_domain: None,
@@ -1913,24 +1972,30 @@ mod tests {
         };
         settings.captcha_provider = CaptchaProvider::Turnstile {
             site_key: "public".into(),
-            secret_key: "captcha-key-secret".into(),
+            secret_key: Secret::new("captcha-key-secret"),
         };
+        settings.updates.wings_release_token = OptionalSecret::new(Some("release-token-secret"));
         let mail_mode = settings.mail_mode.clone();
 
-        let censored = settings.censored().to_string();
+        let view = serde_json::to_value(settings.view()).unwrap();
+        let viewed = view.to_string();
 
         for secret in [
             "smtp-user-secret",
             "smtp-password-secret",
             "captcha-key-secret",
+            "release-token-secret",
         ] {
-            assert!(!censored.contains(secret), "{secret} leaked");
+            assert!(!viewed.contains(secret), "{secret} leaked");
         }
-        assert!(censored.contains("smtp.example.com"));
+        assert_eq!(view["updates"]["wings_release_token"], true);
+        assert!(view["updates"]["db_agent_release_token"].is_null());
+        assert!(viewed.contains("smtp.example.com"));
         assert!(settings.mail_mode == mail_mode);
         assert!(matches!(
             &settings.captcha_provider,
-            CaptchaProvider::Turnstile { secret_key, .. } if secret_key == "captcha-key-secret"
+            CaptchaProvider::Turnstile { secret_key, .. }
+                if secret_key.expose() == "captcha-key-secret"
         ));
     }
 }

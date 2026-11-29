@@ -7,6 +7,7 @@ members = [
 	"rule-validator",
 	"rule-validator-wasm",
 	"shared",
+	"shared/derive",
 	"bins/*",
 	"api-clients/*",
 	"schema-extension/*",
@@ -26,6 +27,7 @@ db-agent-api = { path = "api-clients/db-agent-api" }
 http-client = { path = "api-clients/http-client" }
 rule-validator = { path = "rule-validator" }
 shared = { path = "shared" }
+shared-derive = { path = "shared/derive" }
 backend = { path = "backend" }
 database-migrator = { path = "database-migrator" }
 embedded-assets = { path = "embedded-assets" }

@@ -41,7 +41,7 @@ mod patch {
         let ignored_paths = db_agent_api::strip_config_paths(&mut data.config);
 
         let mut logged_config = data.config.clone();
-        shared::censor::censor_paths(&mut logged_config, db_agent_api::SECRET_CONFIG_PATHS);
+        shared::censor::redact_paths(&mut logged_config, db_agent_api::SECRET_CONFIG_PATHS);
 
         let update_host = async |host: uuid::Uuid| -> Result<bool, anyhow::Error> {
             let host = DatabaseAgentHost::by_uuid_optional_cached(&state.database, host).await?;

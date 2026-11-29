@@ -1,4 +1,7 @@
-use crate::settings::SettingsReadGuard;
+use crate::{
+    secret::{Plain, Secret},
+    settings::SettingsReadGuard,
+};
 use aws_sdk_s3::{
     Client as S3Client,
     config::{Config as S3Config, Credentials, Region, retry::RetryConfig, timeout::TimeoutConfig},
@@ -65,13 +68,19 @@ pub fn content_type_requires_attachment(content_type: &str) -> bool {
 }
 
 fn get_s3_client(
-    access_key: &str,
-    secret_key: &str,
+    access_key: &Secret<Plain>,
+    secret_key: &Secret<Plain>,
     region: &str,
     endpoint: &str,
     path_style: bool,
 ) -> Result<S3Client, anyhow::Error> {
-    let credentials = Credentials::new(access_key, secret_key, None, None, "calagopus-static");
+    let credentials = Credentials::new(
+        access_key.expose(),
+        secret_key.expose(),
+        None,
+        None,
+        "calagopus-static",
+    );
 
     let timeout_config = TimeoutConfig::builder()
         .connect_timeout(std::time::Duration::from_secs(10))

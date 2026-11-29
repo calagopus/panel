@@ -36,16 +36,7 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 type DatabaseHost = z.infer<typeof adminDatabaseHostSchema>;
 
 function credentialsAddress(credentials: DatabaseHost['credentials']): string | null {
-  if (credentials.type === 'details') {
-    return `${credentials.host}:${credentials.port}`;
-  }
-
-  try {
-    const url = new URL(credentials.connectionString);
-    return url.port ? `${url.hostname}:${url.port}` : url.hostname;
-  } catch {
-    return null;
-  }
+  return credentials.type === 'details' ? `${credentials.host}:${credentials.port}` : null;
 }
 
 export default function DatabaseHostOverview({ databaseHost }: { databaseHost: DatabaseHost }) {

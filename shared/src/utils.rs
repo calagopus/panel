@@ -205,10 +205,7 @@ pub fn validate_time_in_future(
 }
 
 #[inline]
-pub fn validate_data<T: Validate>(data: &T) -> Result<(), Vec<String>>
-where
-    T::Context: Default,
-{
+pub fn validate_data<T: Validate<Context: Default>>(data: &T) -> Result<(), Vec<String>> {
     if let Err(err) = data.validate() {
         let error_messages = flatten_validation_errors(&err);
 

@@ -7,22 +7,25 @@ use base64::Engine;
 use compact_str::{CompactString, ToCompactString};
 use garde::Validate;
 use indexmap::IndexMap;
-use shared::models::{
-    database_host::DatabaseCredentials,
-    location::CreateLocationOptions,
-    mount::CreateMountOptions,
-    nest::CreateNestOptions,
-    nest_egg::{
-        CreateNestEggOptions, NestEggConfigCrashDetection, NestEggConfigScript,
-        NestEggConfigStartup, NestEggConfigStop, ProcessConfigurationFile,
+use shared::{
+    models::{
+        database_host::DatabaseCredentials,
+        location::CreateLocationOptions,
+        mount::CreateMountOptions,
+        nest::CreateNestOptions,
+        nest_egg::{
+            CreateNestEggOptions, NestEggConfigCrashDetection, NestEggConfigScript,
+            NestEggConfigStartup, NestEggConfigStop, ProcessConfigurationFile,
+        },
+        nest_egg_variable::CreateNestEggVariableOptions,
+        node::CreateNodeOptions,
+        server::ServerStatus,
+        server_backup::BackupDisk,
+        server_schedule::CreateServerScheduleOptions,
+        server_schedule_step::CreateServerScheduleStepOptions,
+        user::CreateUserOptions,
     },
-    nest_egg_variable::CreateNestEggVariableOptions,
-    node::CreateNodeOptions,
-    server::ServerStatus,
-    server_backup::BackupDisk,
-    server_schedule::CreateServerScheduleOptions,
-    server_schedule_step::CreateServerScheduleStepOptions,
-    user::CreateUserOptions,
+    secret::{Plain, Secret},
 };
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -1794,11 +1797,11 @@ impl Validator<'_> {
                 continue;
             };
 
-            let credentials = DatabaseCredentials::Details {
+            let credentials = DatabaseCredentials::<Plain>::Details {
                 host: host.host.trim().into(),
                 port: port.max(1),
                 username: host.username.as_str().into(),
-                password: password.clone(),
+                password: Secret::new(password.clone()),
             };
             self.backstop(
                 &mut row,

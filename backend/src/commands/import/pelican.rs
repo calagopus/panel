@@ -3,7 +3,10 @@ use super::{
     source_optional_text, source_readable_uuid, source_text, source_timestamp,
 };
 use clap::{Args, FromArgMatches};
-use shared::models::server_backup::BackupDisk;
+use shared::{
+    models::{backup_configuration::BackupConfigsS3, server_backup::BackupDisk},
+    secret::Secret,
+};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Args)]
@@ -130,19 +133,17 @@ async fn read_backup_hosts(
             id,
             name: source_text(row, "name")?,
             disk,
-            s3: (disk == BackupDisk::S3).then(|| {
-                shared::models::backup_configuration::BackupConfigsS3 {
-                    region: text("region"),
-                    access_key: text("key"),
-                    secret_key: text("secret"),
-                    bucket: text("bucket"),
-                    endpoint: text("endpoint"),
-                    path_style: configuration
-                        .get("use_path_style_endpoint")
-                        .is_some_and(|value| value.as_bool() == Some(true) || value == "true"),
-                    compression_type: wings_api::CompressionType::Gz,
-                    part_size: 1024 * 1024 * 1024,
-                }
+            s3: (disk == BackupDisk::S3).then(|| BackupConfigsS3 {
+                region: text("region"),
+                access_key: Secret::new(text("key")),
+                secret_key: Secret::new(text("secret")),
+                bucket: text("bucket"),
+                endpoint: text("endpoint"),
+                path_style: configuration
+                    .get("use_path_style_endpoint")
+                    .is_some_and(|value| value.as_bool() == Some(true) || value == "true"),
+                compression_type: wings_api::CompressionType::Gz,
+                part_size: 1024 * 1024 * 1024,
             }),
         });
         schemas.insert(id, schema);

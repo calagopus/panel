@@ -1,18 +1,32 @@
 import { z } from 'zod';
 import type { FieldDef } from '@/elements/form-engine/index.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminSettingsCaptchaProviderSchema } from '@/lib/schemas/admin/settings.ts';
+import {
+  adminSettingsCaptchaProviderSchema,
+  adminSettingsCaptchaProviderUpdateSchema,
+} from '@/lib/schemas/admin/settings.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import type { DiscriminatedVariant } from '../DiscriminatedSettingsForm.tsx';
 
-type CaptchaFormValues = z.infer<typeof adminSettingsCaptchaProviderSchema>;
+type CaptchaFormValues = z.infer<typeof adminSettingsCaptchaProviderUpdateSchema>;
 type CaptchaProvider = CaptchaFormValues['type'];
 
 export const captchaEmptyFormValues: CaptchaFormValues = { type: 'none' };
 
-export const captchaToFormValues = (provider: CaptchaFormValues): Partial<CaptchaFormValues> => ({ ...provider });
+export const captchaToFormValues = (
+  provider: z.infer<typeof adminSettingsCaptchaProviderSchema>,
+): Partial<CaptchaFormValues> => {
+  switch (provider.type) {
+    case 'none':
+      return provider;
+    case 'friendly_captcha':
+      return { ...provider, apiKey: null };
+    default:
+      return { ...provider, secretKey: null };
+  }
+};
 
-export function useCaptchaProviderVariants(): Partial<
+export function useCaptchaProviderVariants({ secretKept = false }: { secretKept?: boolean } = {}): Partial<
   Record<CaptchaProvider, DiscriminatedVariant<CaptchaFormValues>>
 > {
   const { t } = useTranslations();
@@ -25,13 +39,19 @@ export function useCaptchaProviderVariants(): Partial<
       required: true,
       props: ignorePasswordManagerProps,
     },
-    { type: 'password', name: 'secretKey', label: t('common.form.secretKey', {}), required: true },
+    {
+      type: 'secret',
+      name: 'secretKey',
+      label: t('common.form.secretKey', {}),
+      stored: secretKept,
+      required: true,
+    },
   ];
 
   return {
     cap: {
       formId: 'admin.settings.captcha.cap',
-      defaults: { apiUrl: '', siteKey: '', secretKey: '' },
+      defaults: { apiUrl: '', siteKey: '', secretKey: null },
       fields: [
         {
           type: 'text',
@@ -46,17 +66,17 @@ export function useCaptchaProviderVariants(): Partial<
     },
     turnstile: {
       formId: 'admin.settings.captcha.turnstile',
-      defaults: { siteKey: '', secretKey: '' },
+      defaults: { siteKey: '', secretKey: null },
       fields: siteAndSecret,
     },
     hcaptcha: {
       formId: 'admin.settings.captcha.hcaptcha',
-      defaults: { siteKey: '', secretKey: '' },
+      defaults: { siteKey: '', secretKey: null },
       fields: siteAndSecret,
     },
     recaptcha: {
       formId: 'admin.settings.captcha.recaptcha',
-      defaults: { siteKey: '', secretKey: '', v3: false, threshold: 0.5 },
+      defaults: { siteKey: '', secretKey: null, v3: false, threshold: 0.5 },
       fields: [
         ...siteAndSecret,
         {
@@ -78,7 +98,7 @@ export function useCaptchaProviderVariants(): Partial<
     },
     friendly_captcha: {
       formId: 'admin.settings.captcha.friendlyCaptcha',
-      defaults: { siteKey: '', apiKey: '' },
+      defaults: { siteKey: '', apiKey: null },
       fields: [
         {
           type: 'text',
@@ -87,7 +107,13 @@ export function useCaptchaProviderVariants(): Partial<
           required: true,
           props: ignorePasswordManagerProps,
         },
-        { type: 'password', name: 'apiKey', label: t('common.form.apiKey', {}), required: true },
+        {
+          type: 'secret',
+          name: 'apiKey',
+          label: t('common.form.apiKey', {}),
+          stored: secretKept,
+          required: true,
+        },
       ],
     },
   };

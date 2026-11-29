@@ -1,6 +1,7 @@
 import { UseFormReturnType } from '@mantine/form';
 import { useState } from 'react';
 import { z } from 'zod';
+import getSettings from '@/api/admin/settings/getSettings.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import { adminSettingsSchema } from '@/lib/schemas/admin/settings.ts';
 import { publicSettingsSchema } from '@/lib/schemas/settings.ts';
@@ -38,6 +39,8 @@ interface UseSettingsSectionOptions<T extends Record<string, unknown>> {
   successMessage: string;
   /** When set, the saved values are also mirrored into the public (global) settings store. */
   syncGlobalKey?: GlobalSyncKey;
+  /** Reload the store slice from the API after saving, for forms whose values differ from it (secrets). */
+  refetch?: boolean;
   /**
    * When it returns true, {@link UseSettingsSectionReturn.submit} opens the confirmation modal
    * instead of saving immediately. Wire {@link UseSettingsSectionReturn.confirmSave} to the modal.
@@ -60,6 +63,7 @@ export function useSettingsSection<T extends Record<string, unknown>>({
   update,
   successMessage,
   syncGlobalKey,
+  refetch = false,
   confirmBeforeSave,
 }: UseSettingsSectionOptions<T>): UseSettingsSectionReturn {
   const { addToast } = useToast();
@@ -79,7 +83,13 @@ export function useSettingsSection<T extends Record<string, unknown>>({
       .then(() => {
         form.resetDirty(submittedValues);
         addToast(successMessage, 'success');
-        updateAdminSettings({ [storeKey]: values } as Partial<AdminSettings>);
+        if (refetch) {
+          getSettings()
+            .then((settings) => updateAdminSettings({ [storeKey]: settings[storeKey] } as Partial<AdminSettings>))
+            .catch(console.error);
+        } else {
+          updateAdminSettings({ [storeKey]: values } as Partial<AdminSettings>);
+        }
         if (syncGlobalKey) {
           updateGlobalSettings({
             [syncGlobalKey]: { ...globalSettings[syncGlobalKey], ...values },

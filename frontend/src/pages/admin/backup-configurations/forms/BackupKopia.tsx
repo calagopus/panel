@@ -3,17 +3,19 @@ import { z } from 'zod';
 import { type FieldDef, FormEngine } from '@/elements/form-engine/index.ts';
 import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminBackupConfigurationKopiaSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationKopiaUpdateSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import BackupProviderSection from './BackupProviderSection.tsx';
 
-type KopiaFormValues = z.infer<typeof adminBackupConfigurationKopiaSchema>;
+type KopiaFormValues = z.infer<typeof adminBackupConfigurationKopiaUpdateSchema>;
 
 export default function BackupKopia({
   form,
+  secretKept = false,
   onRemove,
 }: {
   form: UseFormReturnType<KopiaFormValues>;
+  secretKept?: boolean;
   onRemove?: () => void;
 }) {
   const { t } = useTranslations();
@@ -40,7 +42,13 @@ export default function BackupKopia({
       required: true,
       props: ignorePasswordManagerProps,
     },
-    { type: 'password', name: 'password', label: t('common.form.password', {}), required: true },
+    {
+      type: 'secret',
+      name: 'password',
+      label: t('common.form.password', {}),
+      stored: secretKept,
+      required: true,
+    },
   ];
 
   return (

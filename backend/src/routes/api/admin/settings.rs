@@ -13,7 +13,7 @@ mod get {
     #[derive(ToSchema, Serialize)]
     struct Response<'a> {
         #[schema(inline)]
-        settings: &'a shared::settings::AppSettings,
+        settings: shared::settings::AppSettingsView<'a>,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -25,7 +25,7 @@ mod get {
         let settings = state.settings.get().await?;
 
         ApiResponse::new_serialized(Response {
-            settings: &settings,
+            settings: settings.view(),
         })
         .ok()
     }
@@ -37,6 +37,7 @@ mod put {
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
+        database::DatabaseError,
         models::{
             admin_activity::GetAdminActivityLogger,
             oauth_provider::OAuthProvider,
@@ -46,6 +47,7 @@ mod put {
             user_oauth_link::UserOAuthLink,
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::ResolveSecrets,
     };
     use utoipa::ToSchema;
 
@@ -339,27 +341,17 @@ mod put {
     }
 
     #[derive(ToSchema, Validate, Deserialize)]
-    pub struct PayloadUpdates {
-        #[garde(length(chars, min = 1, max = 1024))]
-        #[serde(default, with = "::serde_with::rust::double_option")]
-        wings_release_token: Option<Option<compact_str::CompactString>>,
-        #[garde(length(chars, min = 1, max = 1024))]
-        #[serde(default, with = "::serde_with::rust::double_option")]
-        db_agent_release_token: Option<Option<compact_str::CompactString>>,
-    }
-
-    #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
         #[garde(skip)]
         #[serde(default, with = "::serde_with::rust::double_option")]
         oobe_step: Option<Option<compact_str::CompactString>>,
 
         #[garde(dive)]
-        storage_driver: Option<shared::settings::StorageDriver>,
+        storage_driver: Option<shared::settings::StorageDriverInput>,
         #[garde(dive)]
-        mail_mode: Option<shared::settings::MailMode>,
+        mail_mode: Option<shared::settings::MailModeInput>,
         #[garde(dive)]
-        captcha_provider: Option<shared::settings::CaptchaProvider>,
+        captcha_provider: Option<shared::settings::CaptchaProviderInput>,
 
         #[schema(inline)]
         #[garde(dive)]
@@ -382,9 +374,8 @@ mod put {
         #[schema(inline)]
         #[garde(dive)]
         ratelimits: Option<PayloadRatelimits>,
-        #[schema(inline)]
         #[garde(dive)]
-        updates: Option<PayloadUpdates>,
+        updates: Option<shared::settings::updates::AppSettingsUpdatesInput>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -417,13 +408,19 @@ mod put {
         let identity_settings_before = identity_settings(&settings);
 
         if let Some(storage_driver) = data.storage_driver {
-            settings.storage_driver = storage_driver;
+            settings.storage_driver = storage_driver
+                .resolve(Some(settings.storage_driver.clone()))
+                .map_err(|err| DatabaseError::from(err.at("storage_driver")))?;
         }
         if let Some(mail_mode) = data.mail_mode {
-            settings.mail_mode = mail_mode;
+            settings.mail_mode = mail_mode
+                .resolve(Some(settings.mail_mode.clone()))
+                .map_err(|err| DatabaseError::from(err.at("mail_mode")))?;
         }
         if let Some(captcha_provider) = data.captcha_provider {
-            settings.captcha_provider = captcha_provider;
+            settings.captcha_provider = captcha_provider
+                .resolve(Some(settings.captcha_provider.clone()))
+                .map_err(|err| DatabaseError::from(err.at("captcha_provider")))?;
         }
         if let Some(app) = data.app {
             if let Some(name) = app.name {
@@ -794,12 +791,9 @@ mod put {
             }
         }
         if let Some(updates) = data.updates {
-            if let Some(wings_release_token) = updates.wings_release_token {
-                settings.updates.wings_release_token = wings_release_token;
-            }
-            if let Some(db_agent_release_token) = updates.db_agent_release_token {
-                settings.updates.db_agent_release_token = db_agent_release_token;
-            }
+            settings.updates = updates
+                .resolve(Some(settings.updates.clone()))
+                .map_err(|err| DatabaseError::from(err.at("updates")))?;
         }
 
         if !settings.app.password_login_enabled {
@@ -853,7 +847,7 @@ mod put {
             .ok();
         }
 
-        let settings_json = settings.censored();
+        let settings_json = serde_json::to_value(settings.view())?;
         settings.save().await?;
 
         activity_logger.log("settings:update", settings_json).await;

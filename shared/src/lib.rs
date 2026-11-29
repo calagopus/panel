@@ -5,6 +5,8 @@
 //! and ensure consistency across the project. If something for a job exists in here,
 //! it's generally preferred to be used instead of re-implementing it elsewhere.
 
+extern crate self as shared;
+
 use anyhow::Context;
 use colored::Colorize;
 use include_dir::Dir;
@@ -44,6 +46,7 @@ pub mod permissions;
 pub mod prelude;
 pub mod response;
 pub mod retry;
+pub mod secret;
 pub mod settings;
 pub mod storage;
 pub mod telemetry;

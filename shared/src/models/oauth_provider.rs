@@ -2,6 +2,7 @@ use crate::{
     crypt::EncryptedString,
     models::{InsertQueryBuilder, UpdateQueryBuilder},
     prelude::*,
+    secret::{SecretSet, same_url_origin},
 };
 use futures_util::TryStreamExt;
 use garde::Validate;
@@ -852,10 +853,7 @@ impl IntoAdminApiObject for OAuthProvider {
                 description: self.description,
                 icon: self.icon,
                 client_id: self.client_id,
-                client_secret: match self.client_secret {
-                    Some(client_secret) => Some(client_secret.decrypt(&state.database).await?),
-                    None => None,
-                },
+                client_secret: self.client_secret.map(|_| SecretSet),
                 auth_url: self.auth_url,
                 token_url: self.token_url,
                 info_url: self.info_url,
@@ -1362,6 +1360,13 @@ impl UpdatableModel for OAuthProvider {
                     .map_err(|err| sqlx::Error::Encode(err.into()))?,
             )),
             Some(None) => Some(None),
+            None if options
+                .token_url
+                .as_ref()
+                .is_some_and(|token_url| !same_url_origin(token_url, &self.token_url)) =>
+            {
+                Some(None)
+            }
             None => None,
         };
 
@@ -1632,7 +1637,7 @@ pub struct AdminApiOAuthProvider {
     pub icon: Option<compact_str::CompactString>,
 
     pub client_id: compact_str::CompactString,
-    pub client_secret: Option<compact_str::CompactString>,
+    pub client_secret: Option<SecretSet>,
     pub auth_url: String,
     pub token_url: String,
     pub info_url: String,

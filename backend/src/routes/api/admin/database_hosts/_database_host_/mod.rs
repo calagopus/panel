@@ -192,12 +192,12 @@ mod patch {
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
-        censor::Censor,
         models::{
             UpdatableModel, admin_activity::GetAdminActivityLogger,
             database_host::UpdateDatabaseHostOptions, user::GetPermissionManager,
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::ViewSecrets,
     };
     use utoipa::ToSchema;
 
@@ -235,8 +235,6 @@ mod patch {
             Err(err) => return ApiResponse::from(err).ok(),
         }
 
-        database_host.credentials.censor();
-
         activity_logger
             .log(
                 "database-host:update",
@@ -249,7 +247,7 @@ mod patch {
                     "public_host": database_host.public_host,
                     "public_port": database_host.public_port,
 
-                    "credentials": database_host.credentials,
+                    "credentials": database_host.credentials.clone().view(),
                 }),
             )
             .await;

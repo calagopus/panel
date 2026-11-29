@@ -1,7 +1,10 @@
 use crate::{
-    censor::{CENSORED_PLACEHOLDER, Censor},
     models::{InsertQueryBuilder, UpdateQueryBuilder},
     prelude::*,
+    secret::{
+        Plain, PlainSecrets, ResolveSecrets, Secret, SecretMode, Stored, StoredSecrets,
+        ViewSecrets, secrets,
+    },
 };
 use futures_util::StreamExt;
 use garde::Validate;
@@ -121,7 +124,7 @@ impl DatabaseType {
     }
 }
 
-fn validate_connection_string(connection_string: &str, _context: &()) -> Result<(), garde::Error> {
+fn validate_connection_string(connection_string: &str) -> Result<(), garde::Error> {
     if connection_string.trim().is_empty() {
         return Err(garde::Error::new("connection string cannot be empty"));
     }
@@ -149,27 +152,30 @@ fn validate_connection_string(connection_string: &str, _context: &()) -> Result<
     Ok(())
 }
 
+#[secrets]
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum DatabaseCredentials {
+pub enum DatabaseCredentials<M: SecretMode = Stored> {
     ConnectionString {
-        #[garde(length(chars, min = 1, max = 255), custom(validate_connection_string))]
+        #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
-        connection_string: compact_str::CompactString,
+        connection_string: Secret<M>,
     },
     Details {
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
+        #[secrets(endpoint = str::eq_ignore_ascii_case)]
         host: compact_str::CompactString,
         #[garde(range(min = 1))]
         #[schema(minimum = 1)]
+        #[secrets(endpoint)]
         port: u16,
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
         username: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
-        password: compact_str::CompactString,
+        password: Secret<M>,
     },
 }
 
@@ -180,53 +186,35 @@ pub struct ParsedConnectionDetails {
     pub username: compact_str::CompactString,
 }
 
+impl DatabaseCredentials<Plain> {
+    fn validate_resolved(&self) -> Result<(), crate::database::DatabaseError> {
+        if let DatabaseCredentials::ConnectionString { connection_string } = self
+            && let Err(err) = validate_connection_string(connection_string.expose())
+        {
+            let mut report = garde::Report::new();
+            report.append(
+                garde::Path::empty()
+                    .join("credentials")
+                    .join("connection_string"),
+                err,
+            );
+
+            return Err(crate::database::DatabaseError::Validation(report));
+        }
+
+        Ok(())
+    }
+}
+
 impl DatabaseCredentials {
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        match self {
-            DatabaseCredentials::ConnectionString { connection_string } => {
-                *connection_string = database.encrypt_base64(connection_string.clone()).await?;
-            }
-            DatabaseCredentials::Details { password, .. } => {
-                *password = database.encrypt_base64(password.clone()).await?;
-            }
-        }
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        match self {
-            DatabaseCredentials::ConnectionString { connection_string } => {
-                if let Some(decrypted) =
-                    database.decrypt_base64_optional(&connection_string).await?
-                {
-                    *connection_string = decrypted;
-                }
-            }
-            DatabaseCredentials::Details { password, .. } => {
-                if let Some(decrypted) = database.decrypt_base64_optional(&password).await? {
-                    *password = decrypted;
-                }
-            }
-        }
-
-        Ok(())
-    }
-
     pub async fn parse_connection_details(
         &self,
         database: &crate::database::Database,
     ) -> Result<ParsedConnectionDetails, anyhow::Error> {
         match self {
             DatabaseCredentials::ConnectionString { connection_string } => {
-                let connection_string = database.decrypt_base64(connection_string).await?;
-                let url = reqwest::Url::parse(connection_string.as_str())?;
+                let connection_string = connection_string.clone().decrypt(database).await?;
+                let url = reqwest::Url::parse(connection_string.expose())?;
                 let database_type = DatabaseType::from_url_scheme(url.scheme())?;
 
                 let host = url
@@ -252,19 +240,6 @@ impl DatabaseCredentials {
                 port: *port,
                 username: username.clone(),
             }),
-        }
-    }
-}
-
-impl Censor for DatabaseCredentials {
-    fn censor(&mut self) {
-        match self {
-            DatabaseCredentials::ConnectionString { connection_string } => {
-                *connection_string = CENSORED_PLACEHOLDER.into();
-            }
-            DatabaseCredentials::Details { password, .. } => {
-                *password = CENSORED_PLACEHOLDER.into();
-            }
         }
     }
 }
@@ -403,16 +378,19 @@ impl DatabaseHost {
 
         drop(clients);
 
-        self.credentials.decrypt(database).await?;
+        let credentials = self.credentials.clone().decrypt(database).await?;
 
         let pool = match self.r#type {
             DatabaseType::Mysql => {
-                let options = match &self.credentials {
+                let options = match &credentials {
                     DatabaseCredentials::ConnectionString { connection_string } => {
-                        let options = sqlx::mysql::MySqlConnectOptions::from_str(connection_string)
-                            .map_err(|err| {
-                                anyhow::anyhow!("failed to parse MySQL connection string: {err}")
-                            })?;
+                        let options =
+                            sqlx::mysql::MySqlConnectOptions::from_str(connection_string.expose())
+                                .map_err(|err| {
+                                    anyhow::anyhow!(
+                                        "failed to parse MySQL connection string: {err}"
+                                    )
+                                })?;
                         let host = crate::net::unbracket(options.get_host()).to_string();
 
                         options.host(&host)
@@ -426,19 +404,22 @@ impl DatabaseHost {
                         .host(host)
                         .port(*port)
                         .username(username)
-                        .password(password),
+                        .password(password.expose()),
                 };
 
                 let pool = sqlx::Pool::connect_with(options).await?;
                 DatabasePool::Mysql(pool)
             }
             DatabaseType::Postgres => {
-                let options = match &self.credentials {
+                let options = match &credentials {
                     DatabaseCredentials::ConnectionString { connection_string } => {
-                        let options = sqlx::postgres::PgConnectOptions::from_str(connection_string)
-                            .map_err(|err| {
-                                anyhow::anyhow!("failed to parse Postgres connection string: {err}")
-                            })?;
+                        let options =
+                            sqlx::postgres::PgConnectOptions::from_str(connection_string.expose())
+                                .map_err(|err| {
+                                    anyhow::anyhow!(
+                                        "failed to parse Postgres connection string: {err}"
+                                    )
+                                })?;
                         let host = crate::net::unbracket(options.get_host()).to_string();
 
                         options.host(&host)
@@ -452,7 +433,7 @@ impl DatabaseHost {
                         .host(host)
                         .port(*port)
                         .username(username)
-                        .password(password)
+                        .password(password.expose())
                         .database("postgres"),
                 };
 
@@ -460,9 +441,9 @@ impl DatabaseHost {
                 DatabasePool::Postgres(pool)
             }
             DatabaseType::Mongodb => {
-                let options = match &self.credentials {
+                let options = match &credentials {
                     DatabaseCredentials::ConnectionString { connection_string } => {
-                        mongodb::options::ClientOptions::parse(connection_string.as_str())
+                        mongodb::options::ClientOptions::parse(connection_string.expose())
                             .await
                             .map_err(|err| {
                                 anyhow::anyhow!("failed to parse MongoDB connection string: {err}")
@@ -482,7 +463,7 @@ impl DatabaseHost {
                         options.credential = Some(
                             mongodb::options::Credential::builder()
                                 .username(username.to_string())
-                                .password(password.to_string())
+                                .password(password.expose().to_string())
                                 .build(),
                         );
                         options
@@ -780,12 +761,11 @@ impl IntoAdminApiObject for DatabaseHost {
     type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
-        mut self,
+        self,
         state: &crate::State,
         _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiDatabaseHost::init_hooks(&self, state).await?;
-        self.credentials.censor();
 
         let api_object = finish_extendible!(
             AdminApiDatabaseHost {
@@ -796,7 +776,7 @@ impl IntoAdminApiObject for DatabaseHost {
                 maintenance_enabled: self.maintenance_enabled,
                 public_host: self.public_host,
                 public_port: self.public_port,
-                credentials: self.credentials,
+                credentials: self.credentials.view(),
                 created: self.created.and_utc(),
             },
             api_object,
@@ -902,7 +882,7 @@ pub struct CreateDatabaseHostOptions {
     pub public_port: Option<u16>,
 
     #[garde(dive)]
-    pub credentials: DatabaseCredentials,
+    pub credentials: DatabaseCredentialsInput,
 }
 
 #[async_trait::async_trait]
@@ -928,7 +908,13 @@ impl CreatableModel for DatabaseHost {
 
         Self::run_create_handlers(&mut options, &mut query_builder, state, transaction).await?;
 
-        options.credentials.encrypt(&state.database).await?;
+        let credentials = options
+            .credentials
+            .clone()
+            .resolve(None)
+            .map_err(|err| err.at("credentials"))?;
+        credentials.validate_resolved()?;
+        let credentials = credentials.encrypt(&state.database).await?;
 
         query_builder
             .set("name", &options.name)
@@ -937,7 +923,7 @@ impl CreatableModel for DatabaseHost {
             .set("maintenance_enabled", options.maintenance_enabled)
             .set("public_host", &options.public_host)
             .set("public_port", options.public_port.map(|p| p as i32))
-            .set("credentials", serde_json::to_value(&options.credentials)?);
+            .set("credentials", serde_json::to_value(&credentials)?);
 
         let row = query_builder
             .returning(&Self::columns_sql(None))
@@ -980,7 +966,7 @@ pub struct UpdateDatabaseHostOptions {
     pub public_port: Option<Option<u16>>,
 
     #[garde(dive)]
-    pub credentials: Option<DatabaseCredentials>,
+    pub credentials: Option<DatabaseCredentialsInput>,
 }
 
 #[async_trait::async_trait]
@@ -1007,9 +993,18 @@ impl UpdatableModel for DatabaseHost {
         self.run_update_handlers(&mut options, &mut query_builder, state, transaction)
             .await?;
 
-        if let Some(credentials) = &mut options.credentials {
-            credentials.encrypt(&state.database).await?;
-        }
+        let credentials = match options.credentials.take() {
+            Some(credentials) => {
+                let stored = self.credentials.clone().decrypt(&state.database).await?;
+                let credentials = credentials
+                    .resolve(Some(stored))
+                    .map_err(|err| err.at("credentials"))?;
+                credentials.validate_resolved()?;
+
+                Some(credentials.encrypt(&state.database).await?)
+            }
+            None => None,
+        };
 
         query_builder
             .set("name", options.name.as_ref())
@@ -1025,11 +1020,7 @@ impl UpdatableModel for DatabaseHost {
             )
             .set(
                 "credentials",
-                options
-                    .credentials
-                    .as_ref()
-                    .map(serde_json::to_value)
-                    .transpose()?,
+                credentials.as_ref().map(serde_json::to_value).transpose()?,
             )
             .where_eq("uuid", self.uuid);
 
@@ -1050,7 +1041,7 @@ impl UpdatableModel for DatabaseHost {
         if let Some(public_port) = options.public_port {
             self.public_port = public_port.map(|port| port as i32);
         }
-        if let Some(credentials) = options.credentials {
+        if let Some(credentials) = credentials {
             self.credentials = credentials;
             self.evict_connection().await;
         }
@@ -1116,7 +1107,7 @@ pub struct AdminApiDatabaseHost {
     pub public_host: Option<compact_str::CompactString>,
     pub public_port: Option<i32>,
 
-    pub credentials: DatabaseCredentials,
+    pub credentials: DatabaseCredentialsView,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

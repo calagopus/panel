@@ -264,10 +264,7 @@ pub trait BaseModel: Serialize + DeserializeOwned {
     /// This can be costly depending on what is stored, so use sparingly.
     fn parse_model_extension<Extension: SafeModelExtension>(
         &self,
-    ) -> Result<Extension::Value, crate::database::DatabaseError>
-    where
-        Extension::Value: Serialize + DeserializeOwned,
-    {
+    ) -> Result<Extension::Value, crate::database::DatabaseError> {
         let data = self.get_extension_data();
 
         for (name, value) in data.iter() {

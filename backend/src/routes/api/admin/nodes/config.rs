@@ -40,7 +40,7 @@ mod patch {
         let ignored_paths = wings_api::strip_config_paths(&mut data.config);
 
         let mut logged_config = data.config.clone();
-        shared::censor::censor_paths(&mut logged_config, wings_api::SECRET_CONFIG_PATHS);
+        shared::censor::redact_paths(&mut logged_config, wings_api::SECRET_CONFIG_PATHS);
 
         let update_node = async |node: uuid::Uuid| -> Result<bool, anyhow::Error> {
             let node = Node::by_uuid_optional_cached(&state.database, node).await?;

@@ -19,13 +19,15 @@ import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import { backupDiskLabelMapping } from '@/lib/enums.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
 import {
-  adminBackupConfigurationKopiaSchema,
-  adminBackupConfigurationPbsSchema,
-  adminBackupConfigurationResticSchema,
-  adminBackupConfigurationS3Schema,
+  adminBackupConfigurationKopiaUpdateSchema,
+  adminBackupConfigurationPbsUpdateSchema,
+  adminBackupConfigurationResticUpdateSchema,
+  adminBackupConfigurationS3UpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { oobeLocationSchema } from '@/lib/schemas/oobe.ts';
+import { blankSecrets, storedSecretsKept } from '@/lib/secrets.ts';
 import BackupKopia from '@/pages/admin/backup-configurations/forms/BackupKopia.tsx';
 import BackupPBS from '@/pages/admin/backup-configurations/forms/BackupPBS.tsx';
 import BackupRestic from '@/pages/admin/backup-configurations/forms/BackupRestic.tsx';
@@ -55,69 +57,78 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
     validate: zod4Resolver(oobeLocationSchema),
   });
 
-  const backupConfigS3Form = useForm<z.infer<typeof adminBackupConfigurationS3Schema>>({
-    initialValues: existingBackupConfig?.backupConfigs?.s3 ?? {
-      accessKey: '',
-      secretKey: '',
-      bucket: '',
-      region: '',
-      endpoint: '',
-      pathStyle: true,
-      compressionType: 'zstd',
-      partSize: 0,
-    },
+  const backupConfigS3Form = useForm<z.infer<typeof adminBackupConfigurationS3UpdateSchema>>({
+    initialValues: existingBackupConfig?.backupConfigs?.s3
+      ? { ...existingBackupConfig.backupConfigs.s3, accessKey: null, secretKey: null }
+      : {
+          accessKey: null,
+          secretKey: null,
+          bucket: '',
+          region: '',
+          endpoint: '',
+          pathStyle: true,
+          compressionType: 'zstd',
+          partSize: 0,
+        },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationS3Schema),
+    validate: zod4Resolver(adminBackupConfigurationS3UpdateSchema),
   });
 
-  const backupConfigResticForm = useForm<z.infer<typeof adminBackupConfigurationResticSchema>>({
-    initialValues: existingBackupConfig?.backupConfigs?.restic ?? {
-      repository: '',
-      retryLockSeconds: 0,
-      environment: {},
-      pruneJobs: [],
-    },
+  const backupConfigResticForm = useForm<z.infer<typeof adminBackupConfigurationResticUpdateSchema>>({
+    initialValues: existingBackupConfig?.backupConfigs?.restic
+      ? {
+          ...existingBackupConfig.backupConfigs.restic,
+          environment: blankSecrets(existingBackupConfig.backupConfigs.restic.environment),
+        }
+      : {
+          repository: '',
+          retryLockSeconds: 0,
+          environment: {},
+          pruneJobs: [],
+        },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationResticSchema),
+    validate: zod4Resolver(adminBackupConfigurationResticUpdateSchema),
   });
 
-  const backupConfigPbsForm = useForm<z.infer<typeof adminBackupConfigurationPbsSchema>>({
+  const backupConfigPbsForm = useForm<z.infer<typeof adminBackupConfigurationPbsUpdateSchema>>({
     initialValues: existingBackupConfig?.backupConfigs?.pbs
       ? {
           ...existingBackupConfig.backupConfigs.pbs,
           namespace: existingBackupConfig.backupConfigs.pbs.namespace ?? '',
           fingerprint: existingBackupConfig.backupConfigs.pbs.fingerprint ?? '',
           backupIdPrefix: existingBackupConfig.backupConfigs.pbs.backupIdPrefix ?? '',
+          tokenSecret: null,
         }
       : {
           url: '',
           datastore: '',
           namespace: '',
           tokenId: '',
-          tokenSecret: '',
+          tokenSecret: null,
           fingerprint: '',
           backupIdPrefix: '',
         },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationPbsSchema),
+    validate: zod4Resolver(adminBackupConfigurationPbsUpdateSchema),
   });
 
-  const backupConfigKopiaForm = useForm<z.infer<typeof adminBackupConfigurationKopiaSchema>>({
+  const backupConfigKopiaForm = useForm<z.infer<typeof adminBackupConfigurationKopiaUpdateSchema>>({
     initialValues: existingBackupConfig?.backupConfigs?.kopia
       ? {
           ...existingBackupConfig.backupConfigs.kopia,
           fingerprint: existingBackupConfig.backupConfigs.kopia.fingerprint ?? '',
+          password: null,
           tags: existingBackupConfig.backupConfigs.kopia.tags ?? {},
         }
       : {
           url: '',
           username: '',
-          password: '',
+          password: null,
           fingerprint: '',
           tags: {},
         },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationKopiaSchema),
+    validate: zod4Resolver(adminBackupConfigurationKopiaUpdateSchema),
   });
 
   const onSubmit = async () => {
@@ -125,15 +136,21 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
 
     try {
       const backupConfigs = {
-        s3: form.values.backupDisk === 's3' ? backupConfigS3Form.values : null,
-        restic: form.values.backupDisk === 'restic' ? backupConfigResticForm.values : null,
+        s3:
+          form.values.backupDisk === 's3'
+            ? adminBackupConfigurationS3UpdateSchema.parse(backupConfigS3Form.values)
+            : null,
+        restic:
+          form.values.backupDisk === 'restic'
+            ? adminBackupConfigurationResticUpdateSchema.parse(backupConfigResticForm.values)
+            : null,
         pbs:
           form.values.backupDisk === 'proxmox-backup-server'
-            ? adminBackupConfigurationPbsSchema.parse(backupConfigPbsForm.values)
+            ? adminBackupConfigurationPbsUpdateSchema.parse(backupConfigPbsForm.values)
             : null,
         kopia:
           form.values.backupDisk === 'kopia'
-            ? adminBackupConfigurationKopiaSchema.parse(backupConfigKopiaForm.values)
+            ? adminBackupConfigurationKopiaUpdateSchema.parse(backupConfigKopiaForm.values)
             : null,
       };
 
@@ -261,10 +278,42 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
                 {...form.getInputProps('backupDisk')}
               />
             </div>
-            {form.values.backupDisk === 's3' ? <BackupS3 form={backupConfigS3Form} /> : null}
-            {form.values.backupDisk === 'restic' ? <BackupRestic form={backupConfigResticForm} /> : null}
-            {form.values.backupDisk === 'proxmox-backup-server' ? <BackupPBS form={backupConfigPbsForm} /> : null}
-            {form.values.backupDisk === 'kopia' ? <BackupKopia form={backupConfigKopiaForm} /> : null}
+            {form.values.backupDisk === 's3' ? (
+              <BackupS3
+                form={backupConfigS3Form}
+                secretKept={storedSecretsKept(existingBackupConfig?.backupConfigs?.s3, backupConfigS3Form.values, {
+                  endpoint: sameUrlOrigin,
+                })}
+              />
+            ) : null}
+            {form.values.backupDisk === 'restic' ? (
+              <BackupRestic
+                form={backupConfigResticForm}
+                secretKept={storedSecretsKept(
+                  existingBackupConfig?.backupConfigs?.restic,
+                  backupConfigResticForm.values,
+                  { repository: Object.is },
+                )}
+              />
+            ) : null}
+            {form.values.backupDisk === 'proxmox-backup-server' ? (
+              <BackupPBS
+                form={backupConfigPbsForm}
+                secretKept={storedSecretsKept(existingBackupConfig?.backupConfigs?.pbs, backupConfigPbsForm.values, {
+                  url: sameUrlOrigin,
+                })}
+              />
+            ) : null}
+            {form.values.backupDisk === 'kopia' ? (
+              <BackupKopia
+                form={backupConfigKopiaForm}
+                secretKept={storedSecretsKept(
+                  existingBackupConfig?.backupConfigs?.kopia,
+                  backupConfigKopiaForm.values,
+                  { url: sameUrlOrigin },
+                )}
+              />
+            ) : null}
           </div>
 
           <Group justify='flex-end'>

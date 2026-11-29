@@ -76,7 +76,6 @@ mod post {
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
-        censor::Censor,
         models::{
             CreatableModel, IntoAdminApiObject,
             admin_activity::GetAdminActivityLogger,
@@ -84,6 +83,7 @@ mod post {
             user::GetPermissionManager,
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::ViewSecrets,
     };
     use utoipa::ToSchema;
 
@@ -105,7 +105,7 @@ mod post {
     ) -> ApiResponseResult {
         permissions.has_admin_permission("database-hosts.create")?;
 
-        let mut database_host = match DatabaseHost::create(&state, data).await {
+        let database_host = match DatabaseHost::create(&state, data).await {
             Ok(database_host) => database_host,
             Err(err) if err.is_unique_violation() => {
                 return ApiResponse::error("database host with name already exists")
@@ -114,8 +114,6 @@ mod post {
             }
             Err(err) => return ApiResponse::from(err).ok(),
         };
-
-        database_host.credentials.censor();
 
         activity_logger
             .log(
@@ -131,7 +129,7 @@ mod post {
                     "public_host": database_host.public_host,
                     "public_port": database_host.public_port,
 
-                    "credentials": database_host.credentials,
+                    "credentials": database_host.credentials.clone().view(),
                 }),
             )
             .await;

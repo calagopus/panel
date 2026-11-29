@@ -218,6 +218,7 @@ export default function AdminNodeConfiguration({ node }: { node: z.infer<typeof 
               yaml,
               setYaml,
               lockedPaths: liveConfig?.lockedPaths ?? [],
+              secretPaths: liveConfig?.secretPaths ?? [],
               liveConfigError,
               saving,
               doSave,

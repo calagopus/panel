@@ -2,9 +2,12 @@ use clap::{Args, FromArgMatches};
 use colored::Colorize;
 use compact_str::ToCompactString;
 use dialoguer::{Input, theme::ColorfulTheme};
-use shared::models::{
-    BaseModel, ByUuid, backup_configuration::BackupConfiguration, server::Server,
-    server_backup::ServerBackup,
+use shared::{
+    models::{
+        BaseModel, ByUuid, backup_configuration::BackupConfiguration, server::Server,
+        server_backup::ServerBackup,
+    },
+    secret::StoredSecrets,
 };
 use std::io::IsTerminal;
 
@@ -68,12 +71,12 @@ impl shared::extensions::commands::CliCommand<ImportArgs> for ImportCommand {
                     return Ok(1);
                 };
 
-                let Some(mut s3) = backup_configuration.backup_configs.s3 else {
+                let Some(s3) = backup_configuration.backup_configs.s3 else {
                     eprintln!("{}", "backup configuration does not have S3 config".red());
                     return Ok(1);
                 };
 
-                s3.decrypt(&state.database).await?;
+                let s3 = s3.decrypt(&state.database).await?;
 
                 let (s3_client, bucket) = s3.into_client();
                 let storage_url_retriever = state.storage.retrieve_urls().await?;

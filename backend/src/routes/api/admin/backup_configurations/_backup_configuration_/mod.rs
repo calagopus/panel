@@ -19,6 +19,7 @@ mod locations;
 mod nodes;
 mod servers;
 mod stats;
+mod test;
 
 pub type GetBackupConfiguration = shared::extract::ConsumingExtension<BackupConfiguration>;
 
@@ -225,6 +226,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(patch::route))
         .nest("/duplicate", duplicate::router(state))
         .nest("/stats", stats::router(state))
+        .nest("/test", test::router(state))
         .nest("/backups", backups::router(state))
         .nest("/database-agent-hosts", database_agent_hosts::router(state))
         .nest("/locations", locations::router(state))

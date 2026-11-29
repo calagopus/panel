@@ -1,18 +1,40 @@
 import { z } from 'zod';
 import type { FieldDef } from '@/elements/form-engine/index.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminSettingsEmailSchema } from '@/lib/schemas/admin/settings.ts';
+import { adminSettingsEmailSchema, adminSettingsEmailUpdateSchema } from '@/lib/schemas/admin/settings.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import type { DiscriminatedVariant } from '../DiscriminatedSettingsForm.tsx';
 
-type EmailFormValues = z.infer<typeof adminSettingsEmailSchema>;
+type EmailFormValues = z.infer<typeof adminSettingsEmailUpdateSchema>;
 type MailMode = EmailFormValues['type'];
 
 export const emailEmptyFormValues: EmailFormValues = { type: 'none' };
 
-export const emailToFormValues = (mode: EmailFormValues): Partial<EmailFormValues> => ({ ...mode });
+export const emailToFormValues = (mode: z.infer<typeof adminSettingsEmailSchema>): Partial<EmailFormValues> =>
+  mode.type === 'smtp'
+    ? { ...mode, username: null, clearUsername: false, password: null, clearPassword: false }
+    : { ...mode };
 
-export function useEmailModeVariants(): Partial<Record<MailMode, DiscriminatedVariant<EmailFormValues>>> {
+export const emailFormValuesToPayload = (values: EmailFormValues): EmailFormValues => {
+  if (values.type !== 'smtp') {
+    return values;
+  }
+
+  const { clearUsername, clearPassword, ...smtp } = values;
+  return {
+    ...smtp,
+    username: secretPatch(smtp.username, clearUsername),
+    password: secretPatch(smtp.password, clearPassword),
+  };
+};
+
+export function useEmailModeVariants({
+  usernameKept = false,
+  passwordKept = false,
+}: { usernameKept?: boolean; passwordKept?: boolean } = {}): Partial<
+  Record<MailMode, DiscriminatedVariant<EmailFormValues>>
+> {
   const { t } = useTranslations();
 
   const fromFields: FieldDef<EmailFormValues>[] = [
@@ -27,7 +49,9 @@ export function useEmailModeVariants(): Partial<Record<MailMode, DiscriminatedVa
         host: '',
         port: 587,
         username: null,
+        clearUsername: false,
         password: null,
+        clearPassword: false,
         tlsMode: 'start_tls',
         skipCertValidation: false,
         heloDomain: null,
@@ -59,8 +83,22 @@ export function useEmailModeVariants(): Partial<Record<MailMode, DiscriminatedVa
           label: t('pages.admin.settings.tabs.mail.page.smtp.form.heloDomain', {}),
           description: t('pages.admin.settings.tabs.mail.page.smtp.form.heloDomainDescription', {}),
         },
-        { type: 'text', name: 'username', label: t('common.form.username', {}), props: ignorePasswordManagerProps },
-        { type: 'password', name: 'password', label: t('common.form.password', {}) },
+        {
+          type: 'secret',
+          kind: 'text',
+          name: 'username',
+          label: t('common.form.username', {}),
+          stored: usernameKept,
+          clearName: 'clearUsername',
+          props: ignorePasswordManagerProps,
+        },
+        {
+          type: 'secret',
+          name: 'password',
+          label: t('common.form.password', {}),
+          stored: passwordKept,
+          clearName: 'clearPassword',
+        },
         ...fromFields,
       ],
     },

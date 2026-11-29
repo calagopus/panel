@@ -7,6 +7,7 @@ use crate::{
     jwt::BasePayload,
     models::{InsertQueryBuilder, UpdateQueryBuilder, server_variable::ServerVariable},
     prelude::*,
+    secret::StoredSecrets,
     storage::StorageUrlRetriever,
 };
 use compact_str::ToCompactString;
@@ -1095,9 +1096,9 @@ impl ServerBackup {
         }
 
         if matches!(self.disk, BackupDisk::S3)
-            && let Some(mut s3_configuration) = backup_configuration.backup_configs.s3
+            && let Some(s3_configuration) = backup_configuration.backup_configs.s3
         {
-            s3_configuration.decrypt(&state.database).await?;
+            let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
             let (client, bucket) = s3_configuration.into_client();
 
@@ -1500,11 +1501,11 @@ impl ServerBackup {
             .fetch_cached(&state.database)
             .await?;
 
-        let Some(mut s3_configuration) = backup_configuration.backup_configs.s3 else {
+        let Some(s3_configuration) = backup_configuration.backup_configs.s3 else {
             return Ok(None);
         };
 
-        s3_configuration.decrypt(&state.database).await?;
+        let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
         let compression_type = s3_configuration.compression_type;
         let (client, bucket) = s3_configuration.into_client();
@@ -2450,7 +2451,7 @@ impl ServerBackup {
         }
 
         if self.disk == BackupDisk::S3 {
-            let Some(mut s3_configuration) =
+            let Some(s3_configuration) =
                 backup_configuration.and_then(|c| c.backup_configs.s3.clone())
             else {
                 if options.force {
@@ -2464,7 +2465,7 @@ impl ServerBackup {
                 ));
             };
 
-            s3_configuration.decrypt(&state.database).await?;
+            let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
             let compression_type = s3_configuration.compression_type;
             let (client, bucket) = s3_configuration.into_client();

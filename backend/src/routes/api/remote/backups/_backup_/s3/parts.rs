@@ -14,6 +14,7 @@ mod get {
             server_backup::{BackupDisk, ServerBackup},
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::StoredSecrets,
     };
     use std::time::Duration;
     use utoipa::ToSchema;
@@ -77,7 +78,7 @@ mod get {
             }
         };
 
-        let mut s3_configuration = match backup_configuration.backup_configs.s3 {
+        let s3_configuration = match backup_configuration.backup_configs.s3 {
             Some(config) => config,
             None => {
                 return ApiResponse::error("S3 configuration not found")
@@ -85,7 +86,7 @@ mod get {
                     .ok();
             }
         };
-        s3_configuration.decrypt(&state.database).await?;
+        let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
         let server_uuid = match &backup.0.server {
             Some(server) => server.uuid,

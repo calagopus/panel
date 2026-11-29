@@ -7,6 +7,7 @@ export interface NodeLiveConfigState {
   yaml: string | null;
   setYaml: (value: string) => void;
   lockedPaths: string[];
+  secretPaths: string[];
   liveConfigError: string | null;
   saving: boolean;
   doSave: () => void;
@@ -22,7 +23,7 @@ export default function NodeLiveConfigurationSection({
   liveConfig: NodeLiveConfigState;
 }) {
   const { t } = useTranslations();
-  const { yaml, setYaml, lockedPaths, liveConfigError, saving, doSave } = liveConfig;
+  const { yaml, setYaml, lockedPaths, secretPaths, liveConfigError, saving, doSave } = liveConfig;
 
   return (
     <LiveYamlConfigSection
@@ -31,6 +32,7 @@ export default function NodeLiveConfigurationSection({
       updateAction='nodes.update'
       yaml={yaml}
       lockedPaths={lockedPaths}
+      secretPaths={secretPaths}
       onYamlChange={setYaml}
       onSave={doSave}
       saving={saving}

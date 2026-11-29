@@ -16,6 +16,7 @@ import { ReactNode } from 'react';
 import type { IconLike } from '@/elements/data-display/Icon.tsx';
 import type { MultiSelectProps as WrappedMultiSelectProps } from '@/elements/input/MultiSelect.tsx';
 import type { PasswordInputProps as WrappedPasswordInputProps } from '@/elements/input/PasswordInput.tsx';
+import type { SecretInputKind, SecretInputProps } from '@/elements/input/SecretInput.tsx';
 import type { SelectProps as WrappedSelectProps } from '@/elements/input/Select.tsx';
 import { LazyString } from '@/lib/lazy.ts';
 
@@ -56,6 +57,16 @@ export interface TextFieldDef<T extends Record<string, unknown>> extends BaseFie
 export interface PasswordFieldDef<T extends Record<string, unknown>> extends BaseFieldDef<T> {
   type: 'password';
   props?: Partial<WrappedPasswordInputProps>;
+}
+
+export interface SecretFieldDef<T extends Record<string, unknown>> extends BaseFieldDef<T> {
+  type: 'secret';
+  kind?: SecretInputKind;
+  rows?: number;
+  stored?: boolean;
+  // boolean form field that removes the stored secret when set
+  clearName?: string;
+  props?: Partial<SecretInputProps>;
 }
 
 export interface TextAreaFieldDef<T extends Record<string, unknown>> extends BaseFieldDef<T> {
@@ -187,6 +198,7 @@ export interface SectionFieldDef<T extends Record<string, unknown>> {
 export type FieldDef<T extends Record<string, unknown> = Record<string, unknown>> =
   | TextFieldDef<T>
   | PasswordFieldDef<T>
+  | SecretFieldDef<T>
   | TextAreaFieldDef<T>
   | NumberFieldDef<T>
   | SwitchFieldDef<T>

@@ -9,6 +9,7 @@ mod get {
         ApiError, GetState,
         models::server_backup::{BackupDisk, ServerBackupKind},
         response::{ApiResponse, ApiResponseResult},
+        secret::StoredSecrets,
     };
     use utoipa::ToSchema;
 
@@ -55,7 +56,7 @@ mod get {
             }
         };
 
-        let mut pbs_configuration = match backup_configuration.backup_configs.pbs {
+        let pbs_configuration = match backup_configuration.backup_configs.pbs {
             Some(config) => config,
             None => {
                 return ApiResponse::error("proxmox backup server configuration not found")
@@ -63,14 +64,14 @@ mod get {
                     .ok();
             }
         };
-        pbs_configuration.decrypt(&state.database).await?;
+        let pbs_configuration = pbs_configuration.decrypt(&state.database).await?;
 
         ApiResponse::new_serialized(Response {
             url: pbs_configuration.url,
             datastore: pbs_configuration.datastore,
             namespace: pbs_configuration.namespace,
             token_id: pbs_configuration.token_id,
-            token_secret: pbs_configuration.token_secret,
+            token_secret: pbs_configuration.token_secret.into_exposed(),
             fingerprint: pbs_configuration.fingerprint,
             backup_id_prefix: pbs_configuration.backup_id_prefix,
             server_uuid: backup.0.server.map(|server| server.uuid),

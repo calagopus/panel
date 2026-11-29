@@ -1,7 +1,10 @@
 use crate::{
-    censor::{CENSORED_PLACEHOLDER, Censor},
     models::{InsertQueryBuilder, UpdateQueryBuilder},
     prelude::*,
+    secret::{
+        OptionalSecret, Plain, PlainSecrets, ResolveSecrets, Secret, SecretMode, Stored,
+        StoredSecrets, ViewSecrets, secrets,
+    },
 };
 use compact_str::ToCompactString;
 use futures_util::StreamExt;
@@ -143,9 +146,10 @@ pub struct SshHostKey {
     pub fingerprint: compact_str::CompactString,
 }
 
+#[secrets]
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum EggRepositoryCredentials {
+pub enum EggRepositoryCredentials<M: SecretMode = Stored> {
     None,
     Password {
         #[garde(length(chars, min = 1, max = 255))]
@@ -153,25 +157,22 @@ pub enum EggRepositoryCredentials {
         username: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
-        password: compact_str::CompactString,
+        password: Secret<M>,
     },
     PrivateKey {
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
         username: compact_str::CompactString,
-        #[garde(
-            length(chars, min = 1, max = 16384),
-            custom(crate::git::validate_private_key)
-        )]
+        #[garde(length(chars, min = 1, max = 16384))]
         #[schema(min_length = 1, max_length = 16384)]
-        private_key: String,
-        #[garde(inner(length(chars, min = 1, max = 255)))]
+        private_key: Secret<M>,
+        #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]
-        passphrase: Option<compact_str::CompactString>,
+        passphrase: OptionalSecret<M>,
     },
 }
 
-impl EggRepositoryCredentials {
+impl<M: SecretMode> EggRepositoryCredentials<M> {
     fn validate_scheme_for_url(&self, git_repository: &str) -> Result<(), anyhow::Error> {
         let scheme = gix::url::parse(git_repository)
             .map(|url| url.scheme)
@@ -206,7 +207,9 @@ impl EggRepositoryCredentials {
 
         Ok(())
     }
+}
 
+impl EggRepositoryCredentials<Plain> {
     fn validate_key_material(&self) -> Result<(), anyhow::Error> {
         if let EggRepositoryCredentials::PrivateKey {
             private_key,
@@ -214,108 +217,31 @@ impl EggRepositoryCredentials {
             ..
         } = self
         {
-            crate::git::parse_private_key(private_key, passphrase.as_deref()).map_err(|err| {
-                crate::response::DisplayError::new(format!("private key is unusable: {err}"))
-            })?;
-        }
-
-        Ok(())
-    }
-
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        match self {
-            EggRepositoryCredentials::None => {}
-            EggRepositoryCredentials::Password { password, .. } => {
-                *password = database.encrypt_base64(password.clone()).await?;
-            }
-            EggRepositoryCredentials::PrivateKey {
-                private_key,
-                passphrase,
-                ..
-            } => {
-                *private_key = database.encrypt_base64(private_key.clone()).await?.into();
-
-                if let Some(passphrase) = passphrase {
-                    *passphrase = database.encrypt_base64(passphrase.clone()).await?;
-                }
-            }
-        }
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        match self {
-            EggRepositoryCredentials::None => {}
-            EggRepositoryCredentials::Password { password, .. } => {
-                if let Some(decrypted) = database.decrypt_base64_optional(&password).await? {
-                    *password = decrypted;
-                }
-            }
-            EggRepositoryCredentials::PrivateKey {
-                private_key,
-                passphrase,
-                ..
-            } => {
-                if let Some(decrypted) = database.decrypt_base64_optional(&private_key).await? {
-                    *private_key = decrypted.into();
-                }
-
-                if let Some(passphrase) = passphrase
-                    && let Some(decrypted) = database.decrypt_base64_optional(&passphrase).await?
-                {
-                    *passphrase = decrypted;
-                }
-            }
+            crate::git::parse_private_key(private_key.expose(), passphrase.expose()).map_err(
+                |err| crate::response::DisplayError::new(format!("private key is unusable: {err}")),
+            )?;
         }
 
         Ok(())
     }
 }
 
-impl Censor for EggRepositoryCredentials {
-    fn censor(&mut self) {
-        match self {
-            EggRepositoryCredentials::None => {}
-            EggRepositoryCredentials::Password { password, .. } => {
-                *password = CENSORED_PLACEHOLDER.into();
-            }
-            EggRepositoryCredentials::PrivateKey {
-                private_key,
-                passphrase,
-                ..
-            } => {
-                *private_key = CENSORED_PLACEHOLDER.into();
-
-                if let Some(passphrase) = passphrase {
-                    *passphrase = CENSORED_PLACEHOLDER.into();
-                }
-            }
-        }
-    }
-}
-
-impl From<EggRepositoryCredentials> for crate::git::GitCredentials {
-    fn from(value: EggRepositoryCredentials) -> Self {
+impl From<EggRepositoryCredentials<Plain>> for crate::git::GitCredentials {
+    fn from(value: EggRepositoryCredentials<Plain>) -> Self {
         match value {
             EggRepositoryCredentials::None => Self::None,
-            EggRepositoryCredentials::Password { username, password } => {
-                Self::Password { username, password }
-            }
+            EggRepositoryCredentials::Password { username, password } => Self::Password {
+                username,
+                password: password.into_exposed(),
+            },
             EggRepositoryCredentials::PrivateKey {
                 username,
                 private_key,
                 passphrase,
             } => Self::PrivateKey {
                 username,
-                private_key,
-                passphrase,
+                private_key: private_key.into_exposed().into_string(),
+                passphrase: passphrase.into_exposed(),
             },
         }
     }
@@ -514,8 +440,7 @@ impl EggRepository {
     pub async fn sync(&self, state: &crate::State) -> Result<usize, anyhow::Error> {
         let git_repository = self.git_repository.clone();
 
-        let mut credentials = self.credentials.clone();
-        credentials.decrypt(&state.database).await?;
+        let credentials = self.credentials.clone().decrypt(&state.database).await?;
 
         let url = gix::url::parse(git_repository.as_str())?;
         let ssh_host_key = match (&url.scheme, &self.ssh_host_key) {
@@ -818,13 +743,11 @@ impl IntoAdminApiObject for EggRepository {
     type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
-        mut self,
+        self,
         state: &crate::State,
         _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiEggRepository::init_hooks(&self, state).await?;
-
-        self.credentials.censor();
 
         let default_nest = match self.default_nest {
             Some(default_nest) => Some(
@@ -843,7 +766,7 @@ impl IntoAdminApiObject for EggRepository {
                 name: self.name,
                 description: self.description,
                 git_repository: self.git_repository,
-                credentials: self.credentials,
+                credentials: self.credentials.view(),
                 ssh_host_key: self.ssh_host_key,
                 default_nest,
                 auto_sync: self.auto_sync,
@@ -870,7 +793,7 @@ pub struct CreateEggRepositoryOptions {
     #[schema(example = "https://github.com/example/repo.git", format = "uri")]
     pub git_repository: compact_str::CompactString,
     #[garde(dive)]
-    pub credentials: Option<EggRepositoryCredentials>,
+    pub credentials: Option<EggRepositoryCredentialsInput>,
     #[garde(inner(length(chars, max = 8192), custom(crate::git::validate_ssh_host_key)))]
     #[schema(max_length = 8192)]
     pub ssh_host_key: Option<compact_str::CompactString>,
@@ -906,10 +829,13 @@ impl CreatableModel for EggRepository {
 
         let credentials = options
             .credentials
-            .get_or_insert(EggRepositoryCredentials::None);
+            .get_or_insert(EggRepositoryCredentials::None)
+            .clone()
+            .resolve(None)
+            .map_err(|err| err.at("credentials"))?;
         credentials.validate_scheme_for_url(&options.git_repository)?;
         credentials.validate_key_material()?;
-        credentials.encrypt(&state.database).await?;
+        let credentials = credentials.encrypt(&state.database).await?;
 
         let ssh_host_key =
             normalize_ssh_host_key(&options.git_repository, options.ssh_host_key.as_deref())?;
@@ -958,7 +884,7 @@ pub struct UpdateEggRepositoryOptions {
     #[schema(example = "https://github.com/example/repo.git", format = "uri")]
     pub git_repository: Option<compact_str::CompactString>,
     #[garde(dive)]
-    pub credentials: Option<EggRepositoryCredentials>,
+    pub credentials: Option<EggRepositoryCredentialsInput>,
     #[garde(inner(inner(length(chars, max = 8192), custom(crate::git::validate_ssh_host_key))))]
     #[schema(max_length = 8192)]
     #[serde(
@@ -997,11 +923,11 @@ impl UpdatableModel for EggRepository {
     ) -> Result<(), crate::database::DatabaseError> {
         options.validate()?;
 
-        if options
+        let origin_changed = options
             .git_repository
             .as_deref()
-            .is_some_and(|git_repository| !same_origin(git_repository, &self.git_repository))
-        {
+            .is_some_and(|git_repository| !same_origin(git_repository, &self.git_repository));
+        if origin_changed {
             if options.credentials.is_none() {
                 options.credentials = Some(EggRepositoryCredentials::None);
             }
@@ -1020,17 +946,30 @@ impl UpdatableModel for EggRepository {
             .as_deref()
             .unwrap_or(&self.git_repository);
 
-        match &mut options.credentials {
+        let credentials = match options.credentials.take() {
             Some(credentials) => {
+                let stored = if origin_changed {
+                    None
+                } else {
+                    Some(self.credentials.clone().decrypt(&state.database).await?)
+                };
+                let credentials = credentials
+                    .resolve(stored)
+                    .map_err(|err| err.at("credentials"))?;
                 credentials.validate_scheme_for_url(git_repository)?;
                 credentials.validate_key_material()?;
-                credentials.encrypt(&state.database).await?;
+
+                Some(credentials.encrypt(&state.database).await?)
             }
-            None => self.credentials.validate_scheme_for_url(git_repository)?,
-        }
+            None => {
+                self.credentials.validate_scheme_for_url(git_repository)?;
+
+                None
+            }
+        };
 
         if options.git_repository.is_some()
-            || options.credentials.is_some()
+            || credentials.is_some()
             || options.ssh_host_key.is_some()
         {
             let ssh_host_key = match &options.ssh_host_key {
@@ -1060,11 +999,7 @@ impl UpdatableModel for EggRepository {
             )
             .set(
                 "credentials",
-                options
-                    .credentials
-                    .as_ref()
-                    .map(serde_json::to_value)
-                    .transpose()?,
+                credentials.as_ref().map(serde_json::to_value).transpose()?,
             )
             .set(
                 "default_nest_uuid",
@@ -1084,7 +1019,7 @@ impl UpdatableModel for EggRepository {
         if let Some(git_repository) = options.git_repository {
             self.git_repository = git_repository;
         }
-        if let Some(credentials) = options.credentials {
+        if let Some(credentials) = credentials {
             self.credentials = credentials;
         }
         if let Some(ssh_host_key) = options.ssh_host_key {
@@ -1223,7 +1158,7 @@ pub struct AdminApiEggRepository {
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,
     pub git_repository: compact_str::CompactString,
-    pub credentials: EggRepositoryCredentials,
+    pub credentials: EggRepositoryCredentialsView,
     pub ssh_host_key: Option<compact_str::CompactString>,
     pub default_nest: Option<super::nest::AdminApiNest>,
     pub auto_sync: bool,

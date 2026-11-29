@@ -2,13 +2,21 @@ import { UseFormReturnType } from '@mantine/form';
 import { z } from 'zod';
 import { type FieldDef, FormEngine } from '@/elements/form-engine/index.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminEggRepositoryCredentialsPrivateKeySchema } from '@/lib/schemas/admin/eggRepositories.ts';
+import { adminEggRepositoryCredentialsPrivateKeyUpdateSchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-type CredentialsValues = { credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeySchema> };
+type CredentialsValues = { credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeyUpdateSchema> };
 type CredentialsForm = UseFormReturnType<CredentialsValues>;
 
-export default function CredentialPrivateKey({ form }: { form: CredentialsForm }) {
+export default function CredentialPrivateKey({
+  form,
+  secretKept = false,
+  passphraseKept = false,
+}: {
+  form: CredentialsForm;
+  secretKept?: boolean;
+  passphraseKept?: boolean;
+}) {
   const { t } = useTranslations();
 
   const fields: FieldDef<CredentialsValues>[] = [
@@ -20,14 +28,18 @@ export default function CredentialPrivateKey({ form }: { form: CredentialsForm }
       props: ignorePasswordManagerProps,
     },
     {
-      type: 'password',
+      type: 'secret',
       name: 'credentials.passphrase',
       label: t('pages.admin.eggRepositories.tabs.general.page.form.passphrase', {}),
+      stored: passphraseKept,
+      clearName: 'credentials.clearPassphrase',
     },
     {
-      type: 'textarea',
+      type: 'secret',
+      kind: 'textarea',
       name: 'credentials.privateKey',
       label: t('pages.admin.eggRepositories.tabs.general.page.form.privateKey', {}),
+      stored: secretKept,
       required: true,
       rows: 8,
       colSpan: 'full',

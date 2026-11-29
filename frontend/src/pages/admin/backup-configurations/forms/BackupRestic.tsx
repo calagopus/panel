@@ -11,20 +11,20 @@ import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import { type FieldDef, FormEngine } from '@/elements/form-engine/index.ts';
 import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import MultiSelect from '@/elements/input/MultiSelect.tsx';
-import PasswordInput from '@/elements/input/PasswordInput.tsx';
+import SecretInput from '@/elements/input/SecretInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminBackupConfigurationResticSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationResticUpdateSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import BackupProviderSection from './BackupProviderSection.tsx';
 
-type ResticFormValues = z.infer<typeof adminBackupConfigurationResticSchema>;
+type ResticFormValues = z.infer<typeof adminBackupConfigurationResticUpdateSchema>;
 type ResticForm = UseFormReturnType<ResticFormValues>;
 type NodeResource = ReturnType<typeof useInfiniteSearchableResource<z.infer<typeof adminNodeSchema>>>;
 
@@ -77,7 +77,15 @@ function PruneJobRow({ form, index, nodes }: { form: ResticForm; index: number; 
   );
 }
 
-export default function BackupRestic({ form, onRemove }: { form: ResticForm; onRemove?: () => void }) {
+export default function BackupRestic({
+  form,
+  secretKept = false,
+  onRemove,
+}: {
+  form: ResticForm;
+  secretKept?: boolean;
+  onRemove?: () => void;
+}) {
   const { t } = useTranslations();
   const canReadNodes = useAdminCan('nodes.read');
   const pruneJobs = form.values.pruneJobs ?? [];
@@ -111,19 +119,23 @@ export default function BackupRestic({ form, onRemove }: { form: ResticForm; onR
       <Stack>
         <FormEngine form={form} fields={fields} />
 
-        <PasswordInput
-          withAsterisk
+        <SecretInput
+          withAsterisk={!secretKept}
           label={t('common.form.password', {})}
+          stored={secretKept}
           withGenerator
-          value={form.values.environment?.RESTIC_PASSWORD || ''}
+          value={form.values.environment?.RESTIC_PASSWORD ?? null}
           onChange={(e) => form.setFieldValue('environment.RESTIC_PASSWORD', e.target.value)}
         />
 
         <MultiKeyValueInput
           label={t('pages.admin.backupConfigurations.tabs.general.page.restic.form.environmentVariables', {})}
           allowReordering={false}
-          options={form.values.environment}
+          options={Object.fromEntries(
+            Object.entries(form.values.environment).map(([key, value]) => [key, value ?? '']),
+          )}
           onChange={(e) => form.setFieldValue('environment', e)}
+          placeholderValue={secretKept ? t('common.elements.secretInput.keepDescription', {}) : undefined}
           transformValue={(key, value) => (key === 'AWS_SECRET_ACCESS_KEY' ? '*'.repeat(value.length) : value)}
           hideKey={(key) => key === 'RESTIC_PASSWORD'}
         />

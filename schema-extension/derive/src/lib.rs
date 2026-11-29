@@ -217,6 +217,15 @@ fn expand(
             fn name() -> ::std::borrow::Cow<'static, str> {
                 ::std::borrow::Cow::Borrowed(stringify!(#ident))
             }
+
+            fn schemas(
+                schemas: &mut ::std::vec::Vec<(
+                    ::std::string::String,
+                    ::utoipa::openapi::RefOr<::utoipa::openapi::schema::Schema>,
+                )>,
+            ) {
+                <#inner_struct as ::utoipa::ToSchema>::schemas(schemas)
+            }
         }
         impl ::utoipa::PartialSchema for #ident {
             fn schema() -> ::utoipa::openapi::RefOr<::utoipa::openapi::Schema> {

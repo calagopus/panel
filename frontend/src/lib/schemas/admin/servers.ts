@@ -173,7 +173,6 @@ const adminServerDatabaseBaseShape = {
   name: z.string(),
   isLocked: z.boolean(),
   username: z.string(),
-  password: z.string(),
   host: z.string(),
   port: z.number(),
   type: databaseType,

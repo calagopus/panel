@@ -5,6 +5,7 @@ import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import TagsInput from '@/elements/input/TagsInput.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { adminOAuthProviderSchema, adminOAuthProviderUpdateSchema } from '@/lib/schemas/admin/oauthProviders.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type OAuthFormValues = z.infer<typeof adminOAuthProviderUpdateSchema>;
@@ -45,7 +46,8 @@ export const oauthProviderToFormValues = (
   description: provider.description,
   icon: provider.icon,
   clientId: provider.clientId,
-  clientSecret: provider.clientSecret,
+  clientSecret: null,
+  clearClientSecret: false,
   authUrl: provider.authUrl,
   tokenUrl: provider.tokenUrl,
   infoUrl: provider.infoUrl,
@@ -69,10 +71,19 @@ export const oauthProviderToFormValues = (
   pkce: provider.pkce,
 });
 
+export const oauthProviderFormValuesToPayload = ({
+  clearClientSecret,
+  ...values
+}: OAuthFormValues): OAuthFormValues => ({
+  ...values,
+  clientSecret: secretPatch(values.clientSecret, clearClientSecret),
+});
+
 export function useOAuthProviderFormFields({
   lockIdentity = false,
   lockApiLinkable = false,
-}: { lockIdentity?: boolean; lockApiLinkable?: boolean } = {}): {
+  clientSecretKept = false,
+}: { lockIdentity?: boolean; lockApiLinkable?: boolean; clientSecretKept?: boolean } = {}): {
   fieldsTop: FieldDef<OAuthFormValues>[];
   fieldsMain: FieldDef<OAuthFormValues>[];
 } {
@@ -103,10 +114,12 @@ export function useOAuthProviderFormFields({
       ...identity,
     },
     {
-      type: 'password',
+      type: 'secret',
       name: 'clientSecret',
       label: t('pages.admin.oAuthProviders.tabs.general.page.form.clientSecret', {}),
       description: t('pages.admin.oAuthProviders.tabs.general.page.form.clientSecretDescription', {}),
+      stored: clientSecretKept,
+      clearName: 'clearClientSecret',
     },
     {
       type: 'text',

@@ -1,22 +1,25 @@
 import { UseFormReturnType } from '@mantine/form';
 import { z } from 'zod';
-import PasswordInput from '@/elements/input/PasswordInput.tsx';
+import SecretInput from '@/elements/input/SecretInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
-import { adminDatabaseCredentialsConnectionStringSchema } from '@/lib/schemas/admin/databaseHosts.ts';
+import { adminDatabaseCredentialsConnectionStringUpdateSchema } from '@/lib/schemas/admin/databaseHosts.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export default function CredentialConnectionString({
   form,
+  secretKept = false,
 }: {
-  form: UseFormReturnType<{ credentials: z.infer<typeof adminDatabaseCredentialsConnectionStringSchema> }>;
+  form: UseFormReturnType<{ credentials: z.infer<typeof adminDatabaseCredentialsConnectionStringUpdateSchema> }>;
+  secretKept?: boolean;
 }) {
   const { t } = useTranslations();
 
   return (
     <Stack mt='md'>
-      <PasswordInput
-        withAsterisk
+      <SecretInput
+        withAsterisk={!secretKept}
         label={t('pages.admin.databaseHosts.tabs.general.page.form.connectionString', {})}
+        stored={secretKept}
         placeholder='mysql://username:password@host:port'
         key={form.key('credentials.connectionString')}
         {...form.getInputProps('credentials.connectionString')}

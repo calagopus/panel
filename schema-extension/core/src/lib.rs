@@ -16,10 +16,12 @@ pub type ExtensionValidatorFn = Box<
         + Sync,
 >;
 
-pub fn register_validator<T: Extendible, E>(validators: &RwLock<Vec<ExtensionValidatorFn>>)
-where
+pub fn register_validator<
+    T: Extendible,
     E: serde::de::DeserializeOwned + garde::Validate<Context = ()> + 'static,
-{
+>(
+    validators: &RwLock<Vec<ExtensionValidatorFn>>,
+) {
     let validator: ExtensionValidatorFn = Box::new(|overlay, parent, report| {
         let value = serde_json::Value::Object(overlay.clone());
         match serde_json::from_value::<E>(value) {

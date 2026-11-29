@@ -224,15 +224,14 @@ impl<'a> AsyncWalkDir<'a> {
         None
     }
 
-    pub async fn run_multithreaded<F, Fut>(
+    pub async fn run_multithreaded<
+        F: Fn(WalkEntry) -> Fut + Send + Sync + 'static,
+        Fut: futures_util::Future<Output = Result<(), anyhow::Error>> + Send + 'static,
+    >(
         &mut self,
         threads: usize,
         func: Arc<F>,
-    ) -> Result<(), anyhow::Error>
-    where
-        F: Fn(WalkEntry) -> Fut + Send + Sync + 'static,
-        Fut: futures_util::Future<Output = Result<(), anyhow::Error>> + Send + 'static,
-    {
+    ) -> Result<(), anyhow::Error> {
         let semaphore = Arc::new(Semaphore::new(threads));
         let error = Arc::new(RwLock::new(None));
 

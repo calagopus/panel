@@ -14,15 +14,17 @@ import { FormEngine, useFormEngine } from '@/elements/form-engine/index.ts';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { backupDiskLabelMapping } from '@/lib/enums.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import {
-  adminBackupConfigurationKopiaSchema,
-  adminBackupConfigurationPbsSchema,
-  adminBackupConfigurationResticSchema,
-  adminBackupConfigurationS3Schema,
+  adminBackupConfigurationKopiaUpdateSchema,
+  adminBackupConfigurationPbsUpdateSchema,
+  adminBackupConfigurationResticUpdateSchema,
+  adminBackupConfigurationS3UpdateSchema,
   adminBackupConfigurationSchema,
   adminBackupConfigurationUpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { blankSecrets, storedSecretsKept } from '@/lib/secrets.ts';
 import BackupPBS from '@/pages/admin/backup-configurations/forms/BackupPBS.tsx';
 import BackupRestic from '@/pages/admin/backup-configurations/forms/BackupRestic.tsx';
 import BackupS3 from '@/pages/admin/backup-configurations/forms/BackupS3.tsx';
@@ -97,28 +99,34 @@ export default function BackupConfigurationCreateOrUpdate({
     },
   );
 
-  const s3Form = useFormEngine<z.infer<typeof adminBackupConfigurationS3Schema>>('admin.backupConfigurations.s3', {
-    schema: adminBackupConfigurationS3Schema,
-    initialValues: backupConfigurationS3EmptyFormValues,
-  });
+  const s3Form = useFormEngine<z.infer<typeof adminBackupConfigurationS3UpdateSchema>>(
+    'admin.backupConfigurations.s3',
+    {
+      schema: adminBackupConfigurationS3UpdateSchema,
+      initialValues: backupConfigurationS3EmptyFormValues,
+    },
+  );
 
-  const resticForm = useFormEngine<z.infer<typeof adminBackupConfigurationResticSchema>>(
+  const resticForm = useFormEngine<z.infer<typeof adminBackupConfigurationResticUpdateSchema>>(
     'admin.backupConfigurations.restic',
     {
-      schema: adminBackupConfigurationResticSchema,
+      schema: adminBackupConfigurationResticUpdateSchema,
       initialValues: backupConfigurationResticEmptyFormValues,
     },
   );
 
-  const pbsForm = useFormEngine<z.infer<typeof adminBackupConfigurationPbsSchema>>('admin.backupConfigurations.pbs', {
-    schema: adminBackupConfigurationPbsSchema,
-    initialValues: backupConfigurationPbsEmptyFormValues,
-  });
+  const pbsForm = useFormEngine<z.infer<typeof adminBackupConfigurationPbsUpdateSchema>>(
+    'admin.backupConfigurations.pbs',
+    {
+      schema: adminBackupConfigurationPbsUpdateSchema,
+      initialValues: backupConfigurationPbsEmptyFormValues,
+    },
+  );
 
-  const kopiaForm = useFormEngine<z.infer<typeof adminBackupConfigurationKopiaSchema>>(
+  const kopiaForm = useFormEngine<z.infer<typeof adminBackupConfigurationKopiaUpdateSchema>>(
     'admin.backupConfigurations.kopia',
     {
-      schema: adminBackupConfigurationKopiaSchema,
+      schema: adminBackupConfigurationKopiaUpdateSchema,
       initialValues: backupConfigurationKopiaEmptyFormValues,
     },
   );
@@ -193,16 +201,27 @@ export default function BackupConfigurationCreateOrUpdate({
 
     const configs = contextBackupConfiguration.backupConfigs;
     if (configs?.s3) {
-      s3Form.setValues(configs.s3);
+      s3Form.setValues({ ...configs.s3, accessKey: null, secretKey: null });
     }
     if (configs?.restic) {
-      resticForm.setValues({ ...configs.restic, pruneJobs: configs.restic.pruneJobs ?? [] });
+      resticForm.setValues({
+        ...configs.restic,
+        environment: blankSecrets(configs.restic.environment),
+        pruneJobs: configs.restic.pruneJobs ?? [],
+      });
     }
     if (configs?.pbs) {
-      pbsForm.setValues(blankNulls(configs.pbs, ['namespace', 'fingerprint', 'backupIdPrefix']));
+      pbsForm.setValues({
+        ...blankNulls(configs.pbs, ['namespace', 'fingerprint', 'backupIdPrefix']),
+        tokenSecret: null,
+      });
     }
     if (configs?.kopia) {
-      kopiaForm.setValues({ ...blankNulls(configs.kopia, ['fingerprint']), tags: configs.kopia.tags ?? {} });
+      kopiaForm.setValues({
+        ...blankNulls(configs.kopia, ['fingerprint']),
+        password: null,
+        tags: configs.kopia.tags ?? {},
+      });
     }
   }, [contextBackupConfiguration?.uuid]);
 
@@ -257,6 +276,7 @@ export default function BackupConfigurationCreateOrUpdate({
         <BackupConfigurationTestModal
           opened={openModal === 'test'}
           onClose={() => setOpenModal(null)}
+          backupConfigUuid={contextBackupConfiguration?.uuid ?? null}
           buildTest={() => ({ backupDisk, backupConfigs: buildBackupConfigs() })}
         />
       )}
@@ -323,24 +343,36 @@ export default function BackupConfigurationCreateOrUpdate({
         {providerVisible(flags.s3) && (
           <BackupS3
             form={s3Form}
+            secretKept={storedSecretsKept(contextBackupConfiguration?.backupConfigs?.s3, s3Form.values, {
+              endpoint: sameUrlOrigin,
+            })}
             onRemove={backupDisk !== PROVIDER_DISKS.s3 ? () => setRemoveProvider('s3') : undefined}
           />
         )}
         {providerVisible(flags.restic) && (
           <BackupRestic
             form={resticForm}
+            secretKept={storedSecretsKept(contextBackupConfiguration?.backupConfigs?.restic, resticForm.values, {
+              repository: Object.is,
+            })}
             onRemove={backupDisk !== PROVIDER_DISKS.restic ? () => setRemoveProvider('restic') : undefined}
           />
         )}
         {providerVisible(flags.pbs) && (
           <BackupPBS
             form={pbsForm}
+            secretKept={storedSecretsKept(contextBackupConfiguration?.backupConfigs?.pbs, pbsForm.values, {
+              url: sameUrlOrigin,
+            })}
             onRemove={backupDisk !== PROVIDER_DISKS.pbs ? () => setRemoveProvider('proxmox-backup-server') : undefined}
           />
         )}
         {providerVisible(flags.kopia) && (
           <BackupKopia
             form={kopiaForm}
+            secretKept={storedSecretsKept(contextBackupConfiguration?.backupConfigs?.kopia, kopiaForm.values, {
+              url: sameUrlOrigin,
+            })}
             onRemove={backupDisk !== PROVIDER_DISKS.kopia ? () => setRemoveProvider('kopia') : undefined}
           />
         )}

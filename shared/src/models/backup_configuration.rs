@@ -1,7 +1,11 @@
 use crate::{
-    censor::{CENSORED_PLACEHOLDER, Censor},
-    models::{InsertQueryBuilder, UpdateQueryBuilder},
+    models::{InsertQueryBuilder, UpdateQueryBuilder, server_backup::BackupDisk},
     prelude::*,
+    response::ApiResponse,
+    secret::{
+        Plain, PlainSecrets, ResolveSecrets, Secret, SecretMode, Stored, StoredSecrets,
+        ViewSecrets, same_url_origin, secrets,
+    },
 };
 use aws_sdk_s3::{
     Client as S3Client,
@@ -10,6 +14,7 @@ use aws_sdk_s3::{
         timeout::TimeoutConfig,
     },
 };
+use axum::http::StatusCode;
 use garde::Validate;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -24,14 +29,15 @@ fn default_compression_type() -> wings_api::CompressionType {
     wings_api::CompressionType::Gz
 }
 
+#[secrets]
 #[derive(ToSchema, Serialize, Deserialize, Validate, Clone)]
-pub struct BackupConfigsS3 {
+pub struct BackupConfigsS3<M: SecretMode = Stored> {
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
-    pub access_key: compact_str::CompactString,
+    pub access_key: Secret<M>,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
-    pub secret_key: compact_str::CompactString,
+    pub secret_key: Secret<M>,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
     pub bucket: compact_str::CompactString,
@@ -40,6 +46,7 @@ pub struct BackupConfigsS3 {
     pub region: compact_str::CompactString,
     #[garde(length(chars, min = 1, max = 255), url)]
     #[schema(min_length = 1, max_length = 255, format = "uri")]
+    #[secrets(endpoint = same_url_origin)]
     pub endpoint: compact_str::CompactString,
     #[garde(skip)]
     pub path_style: bool,
@@ -50,35 +57,11 @@ pub struct BackupConfigsS3 {
     pub part_size: u64,
 }
 
-impl BackupConfigsS3 {
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        self.secret_key = base32::encode(
-            base32::Alphabet::Z,
-            &database.encrypt(self.secret_key.clone()).await?,
-        )
-        .into();
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        if let Some(decoded) = base32::decode(base32::Alphabet::Z, &self.secret_key) {
-            self.secret_key = database.decrypt(decoded).await?;
-        }
-
-        Ok(())
-    }
-
+impl BackupConfigsS3<Plain> {
     pub fn into_client(self) -> (S3Client, compact_str::CompactString) {
         let credentials = Credentials::new(
-            self.access_key,
-            self.secret_key,
+            self.access_key.into_exposed(),
+            self.secret_key.into_exposed(),
             None,
             None,
             "calagopus-static",
@@ -109,54 +92,35 @@ pub struct BackupConfigsResticPruneJob {
     pub nodes: Vec<uuid::Uuid>,
 }
 
+#[secrets]
 #[derive(ToSchema, Serialize, Deserialize, Validate, Clone)]
-pub struct BackupConfigsRestic {
+pub struct BackupConfigsRestic<M: SecretMode = Stored> {
     #[garde(length(chars, min = 3, max = 255))]
     #[schema(min_length = 3, max_length = 255)]
+    #[secrets(endpoint)]
     pub repository: compact_str::CompactString,
     #[garde(skip)]
     pub retry_lock_seconds: u64,
 
     #[garde(skip)]
-    pub environment: IndexMap<compact_str::CompactString, compact_str::CompactString>,
+    pub environment: IndexMap<compact_str::CompactString, Secret<M>>,
     #[garde(length(max = 50))]
     #[schema(inline, max_items = 50)]
     #[serde(default)]
     pub prune_jobs: Vec<BackupConfigsResticPruneJob>,
 }
 
-impl BackupConfigsRestic {
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        for value in self.environment.values_mut() {
-            *value =
-                base32::encode(base32::Alphabet::Z, &database.encrypt(value.clone()).await?).into();
-        }
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        for value in self.environment.values_mut() {
-            if let Some(decoded) = base32::decode(base32::Alphabet::Z, value) {
-                *value = database.decrypt(decoded).await?;
-            }
-        }
-
-        Ok(())
-    }
-
+impl BackupConfigsRestic<Plain> {
     pub fn into_wings_configuration(self) -> wings_api::ResticBackupConfiguration {
         wings_api::ResticBackupConfiguration {
             repository: self.repository,
             password_file: None,
             retry_lock_seconds: self.retry_lock_seconds,
-            environment: self.environment,
+            environment: self
+                .environment
+                .into_iter()
+                .map(|(key, value)| (key, value.into_exposed()))
+                .collect(),
         }
     }
 }
@@ -209,10 +173,12 @@ fn validate_pbs_token_id(
     Ok(())
 }
 
+#[secrets]
 #[derive(ToSchema, Serialize, Deserialize, Validate, Clone)]
-pub struct BackupConfigsPbs {
+pub struct BackupConfigsPbs<M: SecretMode = Stored> {
     #[garde(length(chars, min = 1, max = 255), url)]
     #[schema(min_length = 1, max_length = 255, format = "uri")]
+    #[secrets(endpoint = same_url_origin)]
     pub url: compact_str::CompactString,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
@@ -225,7 +191,7 @@ pub struct BackupConfigsPbs {
     pub token_id: compact_str::CompactString,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
-    pub token_secret: compact_str::CompactString,
+    pub token_secret: Secret<M>,
     #[garde(custom(validate_fingerprint))]
     #[schema(min_length = 64, max_length = 95)]
     #[serde(default)]
@@ -233,32 +199,6 @@ pub struct BackupConfigsPbs {
     #[garde(inner(length(chars, min = 1, max = 255)))]
     #[schema(min_length = 1, max_length = 255)]
     pub backup_id_prefix: Option<compact_str::CompactString>,
-}
-
-impl BackupConfigsPbs {
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        self.token_secret = base32::encode(
-            base32::Alphabet::Z,
-            &database.encrypt(self.token_secret.clone()).await?,
-        )
-        .into();
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        if let Some(decoded) = base32::decode(base32::Alphabet::Z, &self.token_secret) {
-            self.token_secret = database.decrypt(decoded).await?;
-        }
-
-        Ok(())
-    }
 }
 
 fn validate_kopia_username(
@@ -301,17 +241,19 @@ fn validate_kopia_tags(
     Ok(())
 }
 
+#[secrets]
 #[derive(ToSchema, Serialize, Deserialize, Validate, Clone)]
-pub struct BackupConfigKopia {
+pub struct BackupConfigKopia<M: SecretMode = Stored> {
     #[garde(length(chars, min = 1, max = 255), url)]
     #[schema(min_length = 1, max_length = 255, format = "uri")]
+    #[secrets(endpoint = same_url_origin)]
     pub url: compact_str::CompactString,
     #[garde(length(chars, min = 1, max = 255), custom(validate_kopia_username))]
     #[schema(min_length = 1, max_length = 255)]
     pub username: compact_str::CompactString,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
-    pub password: compact_str::CompactString,
+    pub password: Secret<M>,
     #[garde(custom(validate_fingerprint))]
     #[schema(min_length = 64, max_length = 95)]
     #[serde(default)]
@@ -320,119 +262,155 @@ pub struct BackupConfigKopia {
     pub tags: IndexMap<compact_str::CompactString, compact_str::CompactString>,
 }
 
-impl BackupConfigKopia {
-    pub async fn encrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        self.password = base32::encode(
-            base32::Alphabet::Z,
-            &database.encrypt(self.password.clone()).await?,
-        )
-        .into();
-
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        if let Some(decoded) = base32::decode(base32::Alphabet::Z, &self.password) {
-            self.password = database.decrypt(decoded).await?;
-        }
-
-        Ok(())
-    }
-}
-
+#[secrets]
 #[derive(ToSchema, Serialize, Deserialize, Default, Validate, Clone)]
-pub struct BackupConfigs {
+pub struct BackupConfigs<M: SecretMode = Stored> {
     #[garde(dive)]
-    pub s3: Option<BackupConfigsS3>,
+    pub s3: Option<BackupConfigsS3<M>>,
     #[garde(dive)]
-    pub restic: Option<BackupConfigsRestic>,
+    pub restic: Option<BackupConfigsRestic<M>>,
     #[garde(dive)]
-    pub pbs: Option<BackupConfigsPbs>,
+    pub pbs: Option<BackupConfigsPbs<M>>,
     #[garde(dive)]
-    pub kopia: Option<BackupConfigKopia>,
+    pub kopia: Option<BackupConfigKopia<M>>,
 }
 
-impl BackupConfigs {
-    pub async fn encrypt(
-        &mut self,
+impl BackupConfigs<Plain> {
+    pub async fn test_on_node(
+        self,
         database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        if let Some(s3) = &mut self.s3 {
-            s3.encrypt(database).await?;
-        }
-        if let Some(restic) = &mut self.restic {
-            restic.encrypt(database).await?;
-        }
-        if let Some(pbs) = &mut self.pbs {
-            pbs.encrypt(database).await?;
-        }
-        if let Some(kopia) = &mut self.kopia {
-            kopia.encrypt(database).await?;
+        node: &super::node::Node,
+        backup_disk: BackupDisk,
+    ) -> Result<wings_api::system_backups_test::post::Response, ApiResponse> {
+        const TEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(70);
+
+        let mut s3_probe = None;
+        let target = match backup_disk {
+            BackupDisk::Local => wings_api::BackupTestTarget::Wings,
+            BackupDisk::DdupBak => wings_api::BackupTestTarget::DdupBak,
+            BackupDisk::Btrfs => wings_api::BackupTestTarget::Btrfs,
+            BackupDisk::Zfs => wings_api::BackupTestTarget::Zfs,
+            BackupDisk::Restic => wings_api::BackupTestTarget::Restic {
+                configuration: self.restic.map(|restic| restic.into_wings_configuration()),
+            },
+            BackupDisk::S3 => {
+                let Some(s3) = self.s3 else {
+                    return Err(ApiResponse::error("s3 configuration is required")
+                        .with_status(StatusCode::BAD_REQUEST));
+                };
+
+                let (client, bucket) = s3.into_client();
+                let key = format!(".calagopus-test/{}", uuid::Uuid::new_v4());
+
+                let presigned = match client
+                    .put_object()
+                    .bucket(&*bucket)
+                    .key(&key)
+                    .presigned(aws_sdk_s3::presigning::PresigningConfig::expires_in(
+                        std::time::Duration::from_mins(5),
+                    )?)
+                    .await
+                {
+                    Ok(presigned) => presigned,
+                    Err(err) => {
+                        return Ok(wings_api::system_backups_test::post::Response {
+                            successful: false,
+                            duration_ms: 0,
+                            error: Some(compact_str::format_compact!(
+                                "failed to presign the s3 test upload: {}",
+                                aws_sdk_s3::error::DisplayErrorContext(err)
+                            )),
+                        });
+                    }
+                };
+                let upload_url = presigned.uri().into();
+
+                s3_probe = Some((client, bucket, key));
+
+                wings_api::BackupTestTarget::S3 {
+                    configuration: wings_api::S3TestConfiguration { upload_url },
+                }
+            }
+            BackupDisk::ProxmoxBackupServer => {
+                let Some(pbs) = self.pbs else {
+                    return Err(ApiResponse::error(
+                        "proxmox backup server configuration is required",
+                    )
+                    .with_status(StatusCode::BAD_REQUEST));
+                };
+
+                wings_api::BackupTestTarget::ProxmoxBackupServer {
+                    configuration: wings_api::PbsRepositoryConfiguration {
+                        url: pbs.url,
+                        datastore: pbs.datastore,
+                        namespace: pbs.namespace,
+                        token_id: pbs.token_id,
+                        token_secret: pbs.token_secret.into_exposed(),
+                        fingerprint: pbs.fingerprint,
+                    },
+                }
+            }
+            BackupDisk::Kopia => {
+                let Some(kopia) = self.kopia else {
+                    return Err(ApiResponse::error("kopia configuration is required")
+                        .with_status(StatusCode::BAD_REQUEST));
+                };
+
+                wings_api::BackupTestTarget::Kopia {
+                    configuration: wings_api::KopiaBackupConfiguration {
+                        url: kopia.url,
+                        username: kopia.username,
+                        password: kopia.password.into_exposed(),
+                        fingerprint: kopia.fingerprint,
+                        tags: kopia.tags,
+                    },
+                }
+            }
+        };
+
+        let client = node.api_client(database).await?;
+        let mut result = match tokio::time::timeout(
+            TEST_TIMEOUT,
+            client.post_system_backups_test(&target),
+        )
+        .await
+        {
+            Ok(Ok(result)) => result,
+            Ok(Err(wings_api::client::ApiHttpError::Http(StatusCode::NOT_FOUND, _))) => {
+                return Err(
+                    ApiResponse::error("this node does not support backup tests")
+                        .with_status(StatusCode::NOT_IMPLEMENTED),
+                );
+            }
+            Ok(Err(err)) => return Err(err.into()),
+            Err(_) => {
+                return Err(
+                    ApiResponse::error("node did not answer the backup test in time")
+                        .with_status(StatusCode::EXPECTATION_FAILED),
+                );
+            }
+        };
+
+        if let Some((client, bucket, key)) = s3_probe {
+            let deleted = client
+                .delete_object()
+                .bucket(&*bucket)
+                .key(&key)
+                .send()
+                .await;
+
+            if let Err(err) = deleted
+                && result.successful
+            {
+                result.successful = false;
+                result.error = Some(compact_str::format_compact!(
+                    "the node uploaded the test object, but the panel could not delete it: {}",
+                    aws_sdk_s3::error::DisplayErrorContext(err)
+                ));
+            }
         }
 
-        Ok(())
-    }
-
-    pub async fn decrypt(
-        &mut self,
-        database: &crate::database::Database,
-    ) -> Result<(), anyhow::Error> {
-        if let Some(s3) = &mut self.s3 {
-            s3.decrypt(database).await?;
-        }
-        if let Some(restic) = &mut self.restic {
-            restic.decrypt(database).await?;
-        }
-        if let Some(pbs) = &mut self.pbs {
-            pbs.decrypt(database).await?;
-        }
-        if let Some(kopia) = &mut self.kopia {
-            kopia.decrypt(database).await?;
-        }
-
-        Ok(())
-    }
-}
-
-impl Censor for BackupConfigsS3 {
-    fn censor(&mut self) {
-        self.secret_key = CENSORED_PLACEHOLDER.into();
-    }
-}
-
-impl Censor for BackupConfigsRestic {
-    fn censor(&mut self) {
-        // Mirrors `encrypt`/`decrypt`, which treat every environment value as a secret.
-        for value in self.environment.values_mut() {
-            *value = CENSORED_PLACEHOLDER.into();
-        }
-    }
-}
-
-impl Censor for BackupConfigsPbs {
-    fn censor(&mut self) {
-        self.token_secret = CENSORED_PLACEHOLDER.into();
-    }
-}
-
-impl Censor for BackupConfigKopia {
-    fn censor(&mut self) {
-        self.password = CENSORED_PLACEHOLDER.into();
-    }
-}
-
-impl Censor for BackupConfigs {
-    fn censor(&mut self) {
-        self.s3.censor();
-        self.restic.censor();
-        self.pbs.censor();
-        self.kopia.censor();
+        Ok(result)
     }
 }
 
@@ -614,13 +592,11 @@ impl IntoAdminApiObject for BackupConfiguration {
     type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
-        mut self,
+        self,
         state: &crate::State,
         _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiBackupConfiguration::init_hooks(&self, state).await?;
-
-        self.backup_configs.decrypt(&state.database).await?;
 
         let api_object = finish_extendible!(
             AdminApiBackupConfiguration {
@@ -630,7 +606,7 @@ impl IntoAdminApiObject for BackupConfiguration {
                 maintenance_enabled: self.maintenance_enabled,
                 shared: self.shared,
                 backup_disk: self.backup_disk,
-                backup_configs: self.backup_configs,
+                backup_configs: self.backup_configs.view(),
                 created: self.created.and_utc(),
             },
             api_object,
@@ -697,7 +673,7 @@ pub struct CreateBackupConfigurationOptions {
     #[garde(skip)]
     pub backup_disk: super::server_backup::BackupDisk,
     #[garde(dive)]
-    pub backup_configs: BackupConfigs,
+    pub backup_configs: BackupConfigsInput,
 }
 
 #[async_trait::async_trait]
@@ -723,7 +699,13 @@ impl CreatableModel for BackupConfiguration {
 
         Self::run_create_handlers(&mut options, &mut query_builder, state, transaction).await?;
 
-        options.backup_configs.encrypt(&state.database).await?;
+        let backup_configs = options
+            .backup_configs
+            .clone()
+            .resolve(None)
+            .map_err(|err| err.at("backup_configs"))?
+            .encrypt(&state.database)
+            .await?;
 
         query_builder
             .set("name", &options.name)
@@ -731,10 +713,7 @@ impl CreatableModel for BackupConfiguration {
             .set("maintenance_enabled", options.maintenance_enabled)
             .set("shared", options.shared)
             .set("backup_disk", options.backup_disk)
-            .set(
-                "backup_configs",
-                serde_json::to_value(&options.backup_configs)?,
-            );
+            .set("backup_configs", serde_json::to_value(&backup_configs)?);
 
         let row = query_builder
             .returning(&Self::columns_sql(None))
@@ -769,7 +748,7 @@ pub struct UpdateBackupConfigurationOptions {
     #[garde(skip)]
     pub backup_disk: Option<super::server_backup::BackupDisk>,
     #[garde(dive)]
-    pub backup_configs: Option<BackupConfigs>,
+    pub backup_configs: Option<BackupConfigsInput>,
 }
 
 #[async_trait::async_trait]
@@ -796,6 +775,21 @@ impl UpdatableModel for BackupConfiguration {
         self.run_update_handlers(&mut options, &mut query_builder, state, transaction)
             .await?;
 
+        let backup_configs = match options.backup_configs.take() {
+            Some(backup_configs) => {
+                let stored = self.backup_configs.clone().decrypt(&state.database).await?;
+
+                Some(
+                    backup_configs
+                        .resolve(Some(stored))
+                        .map_err(|err| err.at("backup_configs"))?
+                        .encrypt(&state.database)
+                        .await?,
+                )
+            }
+            None => None,
+        };
+
         query_builder
             .set("name", options.name.as_ref())
             .set(
@@ -807,13 +801,10 @@ impl UpdatableModel for BackupConfiguration {
             .set("backup_disk", options.backup_disk)
             .set(
                 "backup_configs",
-                if let Some(backup_configs) = &mut options.backup_configs {
-                    backup_configs.encrypt(&state.database).await?;
-
-                    Some(serde_json::to_value(backup_configs)?)
-                } else {
-                    None
-                },
+                backup_configs
+                    .as_ref()
+                    .map(serde_json::to_value)
+                    .transpose()?,
             )
             .where_eq("uuid", self.uuid);
 
@@ -834,7 +825,7 @@ impl UpdatableModel for BackupConfiguration {
         if let Some(backup_disk) = options.backup_disk {
             self.backup_disk = backup_disk;
         }
-        if let Some(backup_configs) = options.backup_configs {
+        if let Some(backup_configs) = backup_configs {
             self.backup_configs = backup_configs;
         }
 
@@ -951,7 +942,7 @@ pub struct AdminApiBackupConfiguration {
     pub shared: bool,
 
     pub backup_disk: super::server_backup::BackupDisk,
-    pub backup_configs: BackupConfigs,
+    pub backup_configs: BackupConfigsView,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

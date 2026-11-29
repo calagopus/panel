@@ -14,6 +14,7 @@ import MultiSelect from '@/elements/input/MultiSelect.tsx';
 import MultiSelectGroup from '@/elements/input/MultiSelectGroup.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import PasswordInput from '@/elements/input/PasswordInput.tsx';
+import SecretInput from '@/elements/input/SecretInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import SizeInput from '@/elements/input/SizeInput.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -110,6 +111,35 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
           {...field.props}
         />
       );
+
+    case 'secret': {
+      const { clearName } = field;
+      const setValue = f.setFieldValue as (n: string, v: unknown) => void;
+      const cleared = !!clearName && getByPath(f.getValues(), clearName) === true;
+      const { onChange, ...inputProps } = f.getInputProps(field.name);
+
+      return (
+        <SecretInput
+          className={colSpanClass}
+          label={fieldLabel(field)}
+          description={resolveString(field.description)}
+          withAsterisk={field.required && !field.stored}
+          kind={field.kind}
+          rows={field.rows}
+          stored={field.stored}
+          cleared={cleared}
+          onClearedChange={clearName ? (next) => setValue(clearName, next) : undefined}
+          key={`${f.key(field.name)}:${clearName ? f.key(clearName) : ''}`}
+          {...inputProps}
+          onChange={(event) => {
+            onChange(event);
+            // a clear flag left over from a since-dropped stored secret must not discard the new value
+            if (cleared && clearName) setValue(clearName, false);
+          }}
+          {...field.props}
+        />
+      );
+    }
 
     case 'textarea':
       return (

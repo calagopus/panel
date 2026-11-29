@@ -5,7 +5,6 @@ mod get {
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
-        censor::Censor,
         models::{node::GetNode, user::GetPermissionManager},
         response::{ApiResponse, ApiResponseResult},
     };
@@ -15,6 +14,7 @@ mod get {
     struct Response {
         config: wings_api::Config,
         locked_paths: &'static [&'static str],
+        secret_paths: Vec<String>,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -30,16 +30,19 @@ mod get {
 
         let mut config = node.fetch_configuration(&state.database).await?;
 
-        if permissions
+        let secret_paths = if permissions
             .has_admin_permission("nodes.read-token")
             .is_err()
         {
-            config.censor();
-        }
+            shared::censor::remove_paths(&mut config.0, wings_api::SECRET_CONFIG_PATHS)
+        } else {
+            Vec::new()
+        };
 
         ApiResponse::new_serialized(Response {
             config,
             locked_paths: wings_api::FORBIDDEN_CONFIG_PATHS,
+            secret_paths,
         })
         .ok()
     }
@@ -75,16 +78,10 @@ mod patch {
         permissions.has_admin_permission("nodes.update")?;
 
         wings_api::strip_config_paths(&mut data);
-        if permissions
-            .has_admin_permission("nodes.read-token")
-            .is_err()
-        {
-            shared::censor::strip_censored_paths(&mut data, wings_api::SECRET_CONFIG_PATHS);
-        }
 
         let applied = node.update_configuration(&state.database, &data).await?;
 
-        shared::censor::censor_paths(&mut data, wings_api::SECRET_CONFIG_PATHS);
+        shared::censor::redact_paths(&mut data, wings_api::SECRET_CONFIG_PATHS);
 
         activity_logger
             .log(

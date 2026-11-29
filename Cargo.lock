@@ -7774,6 +7774,7 @@ dependencies = [
  "serde_with",
  "sha1 0.11.0",
  "sha2 0.11.2",
+ "shared-derive",
  "simple_crypt",
  "sntpc",
  "sntpc-net-tokio",
@@ -7799,6 +7800,15 @@ dependencies = [
  "wings-api",
  "xxhash-rust",
  "zip",
+]
+
+[[package]]
+name = "shared-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

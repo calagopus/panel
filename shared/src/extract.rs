@@ -18,20 +18,13 @@ impl IntoResponse for ConsumingExtensionError {
 
 pub struct ConsumingExtension<T>(pub T);
 
-impl<T> ConsumingExtension<T>
-where
-    T: Send + Sync + 'static,
-{
+impl<T: Send + Sync + 'static> ConsumingExtension<T> {
     fn from_extensions(extensions: &mut Extensions) -> Option<Self> {
         extensions.remove().map(ConsumingExtension)
     }
 }
 
-impl<T, S> FromRequestParts<S> for ConsumingExtension<T>
-where
-    T: Send + Sync + 'static,
-    S: Send + Sync,
-{
+impl<T: Send + Sync + 'static, S: Send + Sync> FromRequestParts<S> for ConsumingExtension<T> {
     type Rejection = ConsumingExtensionError;
 
     async fn from_request_parts(req: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
@@ -44,10 +37,8 @@ where
     }
 }
 
-impl<T, S> OptionalFromRequestParts<S> for ConsumingExtension<T>
-where
-    T: Send + Sync + 'static,
-    S: Send + Sync,
+impl<T: Send + Sync + 'static, S: Send + Sync> OptionalFromRequestParts<S>
+    for ConsumingExtension<T>
 {
     type Rejection = Infallible;
 
@@ -59,10 +50,7 @@ where
     }
 }
 
-impl<T> Deref for ConsumingExtension<T>
-where
-    T: Send + Sync + 'static,
-{
+impl<T: Send + Sync + 'static> Deref for ConsumingExtension<T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
@@ -70,10 +58,7 @@ where
     }
 }
 
-impl<T> DerefMut for ConsumingExtension<T>
-where
-    T: Send + Sync + 'static,
-{
+impl<T: Send + Sync + 'static> DerefMut for ConsumingExtension<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }

@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
 import { backupDiskLabelMapping } from '@/lib/enums.ts';
 import {
-  adminBackupConfigurationKopiaSchema,
-  adminBackupConfigurationPbsSchema,
-  adminBackupConfigurationResticSchema,
-  adminBackupConfigurationS3Schema,
+  adminBackupConfigurationKopiaUpdateSchema,
+  adminBackupConfigurationPbsUpdateSchema,
+  adminBackupConfigurationResticUpdateSchema,
+  adminBackupConfigurationS3UpdateSchema,
   adminBackupConfigurationSchema,
   adminBackupConfigurationUpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
@@ -21,9 +21,9 @@ export const backupConfigurationEmptyFormValues: BackupConfigFormValues = {
   backupDisk: 'local',
 };
 
-export const backupConfigurationS3EmptyFormValues: z.infer<typeof adminBackupConfigurationS3Schema> = {
-  accessKey: '',
-  secretKey: '',
+export const backupConfigurationS3EmptyFormValues: z.infer<typeof adminBackupConfigurationS3UpdateSchema> = {
+  accessKey: null,
+  secretKey: null,
   bucket: '',
   region: '',
   endpoint: '',
@@ -32,27 +32,27 @@ export const backupConfigurationS3EmptyFormValues: z.infer<typeof adminBackupCon
   pathStyle: true,
 };
 
-export const backupConfigurationResticEmptyFormValues: z.infer<typeof adminBackupConfigurationResticSchema> = {
+export const backupConfigurationResticEmptyFormValues: z.infer<typeof adminBackupConfigurationResticUpdateSchema> = {
   repository: '',
   retryLockSeconds: 0,
   environment: {},
   pruneJobs: [],
 };
 
-export const backupConfigurationPbsEmptyFormValues: z.infer<typeof adminBackupConfigurationPbsSchema> = {
+export const backupConfigurationPbsEmptyFormValues: z.infer<typeof adminBackupConfigurationPbsUpdateSchema> = {
   url: '',
   datastore: '',
   namespace: '',
   tokenId: '',
-  tokenSecret: '',
+  tokenSecret: null,
   fingerprint: '',
   backupIdPrefix: '',
 };
 
-export const backupConfigurationKopiaEmptyFormValues: z.infer<typeof adminBackupConfigurationKopiaSchema> = {
+export const backupConfigurationKopiaEmptyFormValues: z.infer<typeof adminBackupConfigurationKopiaUpdateSchema> = {
   url: '',
   username: '',
-  password: '',
+  password: null,
   fingerprint: '',
   tags: {},
 };

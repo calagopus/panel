@@ -2,29 +2,24 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, de::DeserializeOwned};
 
 #[inline]
-pub fn deserialize_defaultable<'de, T, D>(deserializer: D) -> Result<T, D::Error>
-where
-    T: DeserializeOwned + Default,
-    D: Deserializer<'de>,
-{
+pub fn deserialize_defaultable<'de, T: DeserializeOwned + Default, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<T, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
 
     Ok(serde_json::from_value(value).unwrap_or_default())
 }
 
 #[inline]
-pub fn deserialize_non_null_option<'de, T, D>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    T: Deserialize<'de>,
-    D: Deserializer<'de>,
-{
+pub fn deserialize_non_null_option<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
     T::deserialize(deserializer).map(Some)
 }
 
-pub fn deserialize_stringable_option<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+pub fn deserialize_stringable_option<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
     let value = serde_json::Value::deserialize(deserializer).unwrap_or_default();
     Ok(match value {
         serde_json::Value::Null => None,
@@ -34,12 +29,9 @@ where
     })
 }
 
-pub fn deserialize_string_option<'de, D>(
+pub fn deserialize_string_option<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<Option<compact_str::CompactString>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<Option<compact_str::CompactString>, D::Error> {
     let value: Option<compact_str::CompactString> =
         Option::deserialize(deserializer).unwrap_or_default();
     Ok(value.filter(|s| !s.is_empty()))
@@ -47,12 +39,9 @@ where
 
 /// Normalises a free-text search term so it can be matched against a uuid column as an
 /// anchored prefix
-pub fn deserialize_search_option<'de, D>(
+pub fn deserialize_search_option<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<Option<compact_str::CompactString>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<Option<compact_str::CompactString>, D::Error> {
     let value: Option<compact_str::CompactString> =
         Option::deserialize(deserializer).unwrap_or_default();
 
@@ -64,12 +53,9 @@ where
         .filter(|s| !s.is_empty()))
 }
 
-pub fn deserialize_array_or_not<'de, D, T: DeserializeOwned>(
+pub fn deserialize_array_or_not<'de, D: Deserializer<'de>, T: DeserializeOwned>(
     deserializer: D,
-) -> Result<Vec<T>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<Vec<T>, D::Error> {
     let value = serde_json::Value::deserialize(deserializer).unwrap_or_default();
     let value: Vec<T> = match value {
         serde_json::Value::Array(values) => {
@@ -84,15 +70,12 @@ where
 
 pub fn deserialize_map_or_not<
     'de,
-    D,
+    D: Deserializer<'de>,
     K: DeserializeOwned + std::hash::Hash + Eq,
     V: DeserializeOwned,
 >(
     deserializer: D,
-) -> Result<IndexMap<K, V>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<IndexMap<K, V>, D::Error> {
     let value = serde_json::Value::deserialize(deserializer).unwrap_or_default();
     let value: IndexMap<K, V> = match value {
         serde_json::Value::Object(map) => serde_json::from_value(serde_json::Value::Object(map))
@@ -112,12 +95,9 @@ where
     Ok(value)
 }
 
-pub fn deserialize_pre_stringified<'de, D, T: DeserializeOwned>(
+pub fn deserialize_pre_stringified<'de, D: Deserializer<'de>, T: DeserializeOwned>(
     deserializer: D,
-) -> Result<T, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<T, D::Error> {
     let value: serde_json::Value = serde_json::Value::deserialize(deserializer)?;
     let value: T = match value {
         serde_json::Value::String(value) => {
@@ -129,12 +109,9 @@ where
     Ok(value)
 }
 
-pub fn deserialize_nest_egg_config_stop<'de, D>(
+pub fn deserialize_nest_egg_config_stop<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<crate::models::nest_egg::NestEggConfigStop, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<crate::models::nest_egg::NestEggConfigStop, D::Error> {
     let value: serde_json::Value = serde_json::Value::deserialize(deserializer)?;
     let value: crate::models::nest_egg::NestEggConfigStop = match value {
         serde_json::Value::String(value) => {
@@ -163,15 +140,12 @@ fn true_fn() -> bool {
     true
 }
 
-pub fn deserialize_nest_egg_config_files<'de, D>(
+pub fn deserialize_nest_egg_config_files<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<
     IndexMap<compact_str::CompactString, crate::models::nest_egg::ExportedNestEggConfigsFilesFile>,
     D::Error,
->
-where
-    D: Deserializer<'de>,
-{
+> {
     let value: serde_json::Value = serde_json::Value::deserialize(deserializer)?;
     let value: serde_json::Value = match value {
         serde_json::Value::String(value) => serde_json::from_str(&value).unwrap_or_default(),
@@ -236,12 +210,9 @@ where
     }
 }
 
-pub fn deserialize_nest_egg_variable_rules<'de, D>(
+pub fn deserialize_nest_egg_variable_rules<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<Vec<compact_str::CompactString>, D::Error>
-where
-    D: Deserializer<'de>,
-{
+) -> Result<Vec<compact_str::CompactString>, D::Error> {
     let value: serde_json::Value = serde_json::Value::deserialize(deserializer)?;
     let value: Vec<compact_str::CompactString> = match value {
         serde_json::Value::String(value) => value.split('|').map(|v| v.into()).collect(),
@@ -251,10 +222,9 @@ where
     Ok(value)
 }
 
-pub fn deserialize_public_key<'de, D>(deserializer: D) -> Result<russh::keys::PublicKey, D::Error>
-where
-    D: Deserializer<'de>,
-{
+pub fn deserialize_public_key<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<russh::keys::PublicKey, D::Error> {
     let value = compact_str::CompactString::deserialize(deserializer)?;
     let public_key = russh::keys::PublicKey::from_openssh(value.trim())
         .map_err(|_| serde::de::Error::custom("invalid public key"))?;

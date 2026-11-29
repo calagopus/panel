@@ -2,17 +2,19 @@ import { UseFormReturnType } from '@mantine/form';
 import { z } from 'zod';
 import { type FieldDef, FormEngine } from '@/elements/form-engine/index.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminBackupConfigurationPbsSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationPbsUpdateSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import BackupProviderSection from './BackupProviderSection.tsx';
 
-type PbsFormValues = z.infer<typeof adminBackupConfigurationPbsSchema>;
+type PbsFormValues = z.infer<typeof adminBackupConfigurationPbsUpdateSchema>;
 
 export default function BackupPBS({
   form,
+  secretKept = false,
   onRemove,
 }: {
   form: UseFormReturnType<PbsFormValues>;
+  secretKept?: boolean;
   onRemove?: () => void;
 }) {
   const { t } = useTranslations();
@@ -39,9 +41,10 @@ export default function BackupPBS({
       props: { placeholder: 'root@pam!mytoken', ...ignorePasswordManagerProps },
     },
     {
-      type: 'password',
+      type: 'secret',
       name: 'tokenSecret',
       label: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.tokenSecret', {}),
+      stored: secretKept,
       required: true,
     },
     {

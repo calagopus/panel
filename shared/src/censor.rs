@@ -1,49 +1,8 @@
-pub const CENSORED_PLACEHOLDER: &str = "";
-
-/// Implemented by values carrying secrets, so each one names its own instead of a central list
-/// having to track them.
-///
-/// Censoring happens in place and on an owned value rather than during serialization: the same
-/// [`serde::Serialize`] impls back both the API responses and the `jsonb` columns these values are
-/// stored in, so a serializer that censored would write the placeholder to the database.
-pub trait Censor {
-    /// Overwrite every secret this value carries, leaving everything else intact.
-    fn censor(&mut self);
-
-    #[inline]
-    fn censored(mut self) -> Self
-    where
-        Self: Sized,
-    {
-        self.censor();
-        self
-    }
-}
-
-impl<T: Censor> Censor for Option<T> {
-    fn censor(&mut self) {
-        if let Some(value) = self {
-            value.censor();
-        }
-    }
-}
-
-impl Censor for wings_api::Config {
-    fn censor(&mut self) {
-        censor_paths(&mut self.0, wings_api::SECRET_CONFIG_PATHS);
-    }
-}
-
-impl Censor for db_agent_api::Config {
-    fn censor(&mut self) {
-        censor_paths(&mut self.0, db_agent_api::SECRET_CONFIG_PATHS);
-    }
-}
-
 fn walk_path(
     value: &mut serde_json::Value,
     segments: &[&str],
-    leaf: &mut impl FnMut(&mut serde_json::Map<String, serde_json::Value>, &str),
+    prefix: &mut Vec<String>,
+    leaf: &mut impl FnMut(&mut serde_json::Map<String, serde_json::Value>, &str, &[String]),
 ) {
     let serde_json::Value::Object(map) = value else {
         return;
@@ -61,39 +20,54 @@ fn walk_path(
     };
 
     for key in keys {
+        prefix.push(key.clone());
         if rest.is_empty() {
-            leaf(map, &key);
+            leaf(map, &key, prefix);
         } else if let Some(next) = map.get_mut(&key) {
-            walk_path(next, rest, leaf);
+            walk_path(next, rest, prefix, leaf);
         }
+        prefix.pop();
     }
 }
 
-/// Overwrite every non-null value at `paths` (dot separated, `*` matching every key of a map).
-pub fn censor_paths(value: &mut serde_json::Value, paths: &[&str]) {
+fn for_each_set(
+    value: &mut serde_json::Value,
+    paths: &[&str],
+    mut leaf: impl FnMut(&mut serde_json::Map<String, serde_json::Value>, &str, &[String]),
+) {
     for path in paths {
         let segments: Vec<&str> = path.split('.').collect();
-        walk_path(value, &segments, &mut |map, key| {
-            if let Some(entry) = map.get_mut(key)
-                && !entry.is_null()
-            {
-                *entry = CENSORED_PLACEHOLDER.into();
-            }
-        });
+        walk_path(
+            value,
+            &segments,
+            &mut Vec::new(),
+            &mut |map, key, concrete| {
+                if map.get(key).is_some_and(|entry| !entry.is_null()) {
+                    leaf(map, key, concrete);
+                }
+            },
+        );
     }
 }
 
-/// Drop every value at `paths` still holding [`CENSORED_PLACEHOLDER`] from a merge patch, so
-/// saving back a censored config leaves the real secrets in place.
-pub fn strip_censored_paths(patch: &mut serde_json::Value, paths: &[&str]) {
-    for path in paths {
-        let segments: Vec<&str> = path.split('.').collect();
-        walk_path(patch, &segments, &mut |map, key| {
-            if map.get(key).and_then(serde_json::Value::as_str) == Some(CENSORED_PLACEHOLDER) {
-                map.remove(key);
-            }
-        });
-    }
+/// Remove every non-null value at `paths` (dot separated, `*` matching every key of a map) and
+/// return the concrete paths removed. A config sent back without them keeps them, since the daemons
+/// apply updates as a JSON merge patch.
+pub fn remove_paths(value: &mut serde_json::Value, paths: &[&str]) -> Vec<String> {
+    let mut removed = Vec::new();
+    for_each_set(value, paths, |map, key, concrete| {
+        map.remove(key);
+        removed.push(concrete.join("."));
+    });
+
+    removed
+}
+
+/// Replace every non-null value at `paths` with `true`, the way a set secret shows anywhere else.
+pub fn redact_paths(value: &mut serde_json::Value, paths: &[&str]) {
+    for_each_set(value, paths, |map, key, _| {
+        map.insert(key.to_string(), serde_json::Value::Bool(true));
+    });
 }
 
 #[cfg(test)]
@@ -101,37 +75,45 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    // censor_paths
+    // remove_paths
     #[test]
-    fn censor_paths_replaces_values_at_wildcard_paths_and_keeps_siblings() {
+    fn remove_paths_drops_set_values_at_wildcard_paths_and_reports_them() {
         let mut value = json!({
             "token": "abc",
             "registries": {
                 "ghcr.io": { "username": "alice", "password": "p1" },
                 "docker.io": { "username": "bob", "password": "p2" },
             },
-            "headers": { "X-A": "1", "X-B": "2" },
+            "headers": { "X-A": "1" },
             "name": "node",
         });
 
-        censor_paths(&mut value, &["token", "registries.*.password", "headers.*"]);
+        let removed = remove_paths(&mut value, &["token", "registries.*.password", "headers.*"]);
 
         assert_eq!(
             value,
             json!({
-                "token": CENSORED_PLACEHOLDER,
                 "registries": {
-                    "ghcr.io": { "username": "alice", "password": CENSORED_PLACEHOLDER },
-                    "docker.io": { "username": "bob", "password": CENSORED_PLACEHOLDER },
+                    "ghcr.io": { "username": "alice" },
+                    "docker.io": { "username": "bob" },
                 },
-                "headers": { "X-A": CENSORED_PLACEHOLDER, "X-B": CENSORED_PLACEHOLDER },
+                "headers": {},
                 "name": "node",
             })
+        );
+        assert_eq!(
+            removed,
+            [
+                "token",
+                "registries.ghcr.io.password",
+                "registries.docker.io.password",
+                "headers.X-A",
+            ]
         );
     }
 
     #[test]
-    fn censor_paths_keeps_nulls_and_ignores_missing_or_non_object_paths() {
+    fn remove_paths_keeps_nulls_and_ignores_missing_or_non_object_paths() {
         let mut value = json!({
             "token": null,
             "registries": "not an object",
@@ -139,7 +121,7 @@ mod tests {
         });
         let expected = value.clone();
 
-        censor_paths(
+        let removed = remove_paths(
             &mut value,
             &[
                 "token",
@@ -150,55 +132,36 @@ mod tests {
         );
 
         assert_eq!(value, expected);
+        assert!(removed.is_empty());
     }
 
-    // strip_censored_paths
+    // redact_paths
     #[test]
-    fn strip_censored_paths_removes_only_placeholders() {
-        let mut patch = json!({
-            "token": CENSORED_PLACEHOLDER,
-            "token_id": 5,
-            "registries": {
-                "ghcr.io": { "username": "alice", "password": CENSORED_PLACEHOLDER },
-                "docker.io": { "username": "bob", "password": "new-secret" },
-            },
-            "name": "node",
+    fn redact_paths_marks_set_values_true_and_leaves_nulls() {
+        let mut value = json!({
+            "token": "abc",
+            "token_id": null,
+            "remote_headers": { "Authorization": "Bearer x" },
+            "debug": true,
         });
 
-        strip_censored_paths(&mut patch, &["token", "token_id", "registries.*.password"]);
+        redact_paths(&mut value, &["token", "token_id", "remote_headers.*"]);
 
         assert_eq!(
-            patch,
+            value,
             json!({
-                "token_id": 5,
-                "registries": {
-                    "ghcr.io": { "username": "alice" },
-                    "docker.io": { "username": "bob", "password": "new-secret" },
-                },
-                "name": "node",
+                "token": true,
+                "token_id": null,
+                "remote_headers": { "Authorization": true },
+                "debug": true,
             })
         );
     }
 
+    // wings_api::SECRET_CONFIG_PATHS
     #[test]
-    fn a_censored_config_stripped_back_carries_no_secret_overwrites() {
-        let original = json!({
-            "token": "abc",
-            "remote_headers": { "Authorization": "Bearer x" },
-            "debug": true,
-        });
-        let mut patch = original.clone();
-
-        censor_paths(&mut patch, &["token", "remote_headers.*"]);
-        strip_censored_paths(&mut patch, &["token", "remote_headers.*"]);
-
-        assert_eq!(patch, json!({ "remote_headers": {}, "debug": true }));
-    }
-
-    // Censor for wings_api::Config
-    #[test]
-    fn wings_config_censors_every_secret_and_keeps_the_rest() {
-        let mut config = wings_api::Config(json!({
+    fn wings_secret_paths_cover_every_secret_and_keep_the_rest() {
+        let mut config = json!({
             "token_id": "id",
             "token": "secret",
             "remote": "https://panel.example",
@@ -212,52 +175,50 @@ mod tests {
                 "data": "/var/lib/pterodactyl/volumes",
                 "backups": { "restic": { "repository": "/repo", "environment": { "RESTIC_PASSWORD": "r" } } },
             },
-        }));
+        });
 
-        config.censor();
+        remove_paths(&mut config, wings_api::SECRET_CONFIG_PATHS);
 
         assert_eq!(
-            config.0,
+            config,
             json!({
-                "token_id": CENSORED_PLACEHOLDER,
-                "token": CENSORED_PLACEHOLDER,
                 "remote": "https://panel.example",
-                "remote_headers": { "X-Auth": CENSORED_PLACEHOLDER },
+                "remote_headers": {},
                 "docker": {
                     "network": { "name": "pterodactyl_nw" },
-                    "registries": { "ghcr.io": { "username": "alice", "password": CENSORED_PLACEHOLDER } },
-                    "log_config": { "type": "local", "config": { "max-size": CENSORED_PLACEHOLDER } },
+                    "registries": { "ghcr.io": { "username": "alice" } },
+                    "log_config": { "type": "local", "config": {} },
                 },
                 "system": {
                     "data": "/var/lib/pterodactyl/volumes",
-                    "backups": { "restic": { "repository": "/repo", "environment": { "RESTIC_PASSWORD": CENSORED_PLACEHOLDER } } },
+                    "backups": { "restic": { "repository": "/repo", "environment": {} } },
                 },
             })
         );
     }
 
-    // Censor for db_agent_api::Config
+    // db_agent_api::SECRET_CONFIG_PATHS
     #[test]
-    fn db_agent_config_censors_every_secret_and_keeps_the_rest() {
-        let mut config = db_agent_api::Config(json!({
+    fn db_agent_secret_paths_cover_every_secret_and_keep_the_rest() {
+        let mut config = json!({
             "api": { "host": "0.0.0.0", "port": 8080, "token": "secret" },
             "database": { "url": "postgres://u:p@localhost/db", "max_connections": 5 },
             "docker": {
                 "registries": { "ghcr.io": { "username": "alice", "password": "p" } },
                 "log_config": { "type": "local", "config": { "max-size": "5m" } },
             },
-        }));
+        });
 
-        config.censor();
+        remove_paths(&mut config, db_agent_api::SECRET_CONFIG_PATHS);
 
         assert_eq!(
-            config.0,
+            config,
             json!({
-                "api": { "host": "0.0.0.0", "port": 8080, "token": CENSORED_PLACEHOLDER },
-                "database": { "url": CENSORED_PLACEHOLDER, "max_connections": 5 },
+                "api": { "host": "0.0.0.0", "port": 8080 },
+                "database": { "max_connections": 5 },
                 "docker": {
-                    "registries": { "ghcr.io": { "username": "alice", "password": CENSORED_PLACEHOLDER } },
-                    "log_config": { "type": "local", "config": { "max-size": CENSORED_PLACEHOLDER } },
+                    "registries": { "ghcr.io": { "username": "alice" } },
+                    "log_config": { "type": "local", "config": {} },
                 },
             })
         );

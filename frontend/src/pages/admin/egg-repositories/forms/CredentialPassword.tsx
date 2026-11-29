@@ -2,13 +2,19 @@ import { UseFormReturnType } from '@mantine/form';
 import { z } from 'zod';
 import { type FieldDef, FormEngine } from '@/elements/form-engine/index.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminEggRepositoryCredentialsPasswordSchema } from '@/lib/schemas/admin/eggRepositories.ts';
+import { adminEggRepositoryCredentialsPasswordUpdateSchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-type CredentialsValues = { credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordSchema> };
+type CredentialsValues = { credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordUpdateSchema> };
 type CredentialsForm = UseFormReturnType<CredentialsValues>;
 
-export default function CredentialPassword({ form }: { form: CredentialsForm }) {
+export default function CredentialPassword({
+  form,
+  secretKept = false,
+}: {
+  form: CredentialsForm;
+  secretKept?: boolean;
+}) {
   const { t } = useTranslations();
 
   const fields: FieldDef<CredentialsValues>[] = [
@@ -20,9 +26,10 @@ export default function CredentialPassword({ form }: { form: CredentialsForm }) 
       props: ignorePasswordManagerProps,
     },
     {
-      type: 'password',
+      type: 'secret',
       name: 'credentials.password',
       label: t('pages.admin.eggRepositories.tabs.general.page.form.password', {}),
+      stored: secretKept,
       required: true,
     },
   ];

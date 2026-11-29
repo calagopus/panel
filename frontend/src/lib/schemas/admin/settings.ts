@@ -4,7 +4,7 @@ import { ruleMessage } from '@/lib/schemas/rules.ts';
 import { serverTrashSettingsSchema } from '@/lib/schemas/server/settings.ts';
 import { twoFactorMethod } from '@/lib/schemas/user.ts';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
-import { eggConfigurationRouteItemSchema, hostnameSchema } from '../generic.ts';
+import { eggConfigurationRouteItemSchema, hostnameSchema, secretInput, secretSet } from '../generic.ts';
 
 export const adminSettingsApplicationSchema = z.object({
   name: z.string().min(1).max(64),
@@ -48,13 +48,13 @@ export const adminSettingsCaptchaProviderNoneSchema = z.object({
 export const adminSettingsCaptchaProviderTurnstileSchema = z.object({
   type: z.literal('turnstile'),
   siteKey: z.string().min(1).max(255),
-  secretKey: z.string().min(1).max(255),
+  secretKey: secretSet,
 });
 
 export const adminSettingsCaptchaProviderRecaptchaSchema = z.object({
   type: z.literal('recaptcha'),
   siteKey: z.string().min(1).max(255),
-  secretKey: z.string().min(1).max(255),
+  secretKey: secretSet,
   v3: z.boolean(),
   threshold: z.number().min(0).max(1).default(0.5),
 });
@@ -62,13 +62,13 @@ export const adminSettingsCaptchaProviderRecaptchaSchema = z.object({
 export const adminSettingsCaptchaProviderHcaptchaSchema = z.object({
   type: z.literal('hcaptcha'),
   siteKey: z.string().min(1).max(255),
-  secretKey: z.string().min(1).max(255),
+  secretKey: secretSet,
 });
 
 export const adminSettingsCaptchaProviderFriendlyCaptchaSchema = z.object({
   type: z.literal('friendly_captcha'),
   siteKey: z.string().min(1).max(255),
-  apiKey: z.string().min(1).max(255),
+  apiKey: secretSet,
 });
 
 export const adminSettingsCaptchaProviderCapSchema = z.object({
@@ -92,7 +92,7 @@ export const adminSettingsCaptchaProviderCapSchema = z.object({
       /^[a-zA-Z0-9_-]+$/,
       ruleMessage((t) => t('common.form.rule.captchaSiteKey', {})),
     ),
-  secretKey: z.string().min(1).max(255),
+  secretKey: secretSet,
 });
 
 export const adminSettingsCaptchaProviderSchema = z.discriminatedUnion('type', [
@@ -104,6 +104,36 @@ export const adminSettingsCaptchaProviderSchema = z.discriminatedUnion('type', [
   adminSettingsCaptchaProviderCapSchema,
 ]);
 
+export const adminSettingsCaptchaProviderTurnstileUpdateSchema = adminSettingsCaptchaProviderTurnstileSchema.extend({
+  secretKey: secretInput(),
+});
+
+export const adminSettingsCaptchaProviderRecaptchaUpdateSchema = adminSettingsCaptchaProviderRecaptchaSchema.extend({
+  secretKey: secretInput(),
+});
+
+export const adminSettingsCaptchaProviderHcaptchaUpdateSchema = adminSettingsCaptchaProviderHcaptchaSchema.extend({
+  secretKey: secretInput(),
+});
+
+export const adminSettingsCaptchaProviderFriendlyCaptchaUpdateSchema =
+  adminSettingsCaptchaProviderFriendlyCaptchaSchema.extend({
+    apiKey: secretInput(),
+  });
+
+export const adminSettingsCaptchaProviderCapUpdateSchema = adminSettingsCaptchaProviderCapSchema.extend({
+  secretKey: secretInput(),
+});
+
+export const adminSettingsCaptchaProviderUpdateSchema = z.discriminatedUnion('type', [
+  adminSettingsCaptchaProviderNoneSchema,
+  adminSettingsCaptchaProviderTurnstileUpdateSchema,
+  adminSettingsCaptchaProviderRecaptchaUpdateSchema,
+  adminSettingsCaptchaProviderHcaptchaUpdateSchema,
+  adminSettingsCaptchaProviderFriendlyCaptchaUpdateSchema,
+  adminSettingsCaptchaProviderCapUpdateSchema,
+]);
+
 export const adminSettingsEmailNoneSchema = z.object({
   type: z.literal('none'),
 });
@@ -112,8 +142,8 @@ export const adminSettingsEmailSmtpSchema = z.object({
   type: z.literal('smtp'),
   host: hostnameSchema,
   port: z.number().min(1),
-  username: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
-  password: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+  username: secretSet.nullable(),
+  password: secretSet.nullable(),
   tlsMode: z.enum(['none', 'start_tls', 'implicit_tls']),
   skipCertValidation: z.boolean(),
   heloDomain: z.preprocess(nullableString, hostnameSchema.nullable()),
@@ -138,6 +168,20 @@ export const adminSettingsEmailFilesystemSchema = z.object({
 export const adminSettingsEmailSchema = z.discriminatedUnion('type', [
   adminSettingsEmailNoneSchema,
   adminSettingsEmailSmtpSchema,
+  adminSettingsEmailSendmailSchema,
+  adminSettingsEmailFilesystemSchema,
+]);
+
+export const adminSettingsEmailSmtpUpdateSchema = adminSettingsEmailSmtpSchema.extend({
+  username: secretInput().optional(),
+  clearUsername: z.boolean().optional(),
+  password: secretInput().optional(),
+  clearPassword: z.boolean().optional(),
+});
+
+export const adminSettingsEmailUpdateSchema = z.discriminatedUnion('type', [
+  adminSettingsEmailNoneSchema,
+  adminSettingsEmailSmtpUpdateSchema,
   adminSettingsEmailSendmailSchema,
   adminSettingsEmailFilesystemSchema,
 ]);
@@ -298,8 +342,8 @@ export const adminSettingsStorageFilesystemSchema = z.object({
 
 export const adminSettingsStorageS3Schema = z.object({
   type: z.literal('s3'),
-  accessKey: z.string().min(1).max(512),
-  secretKey: z.string().min(1).max(512),
+  accessKey: secretSet,
+  secretKey: secretSet,
   bucket: z.string().min(1).max(63),
   region: z.string().min(1).max(63),
   publicUrl: z.url({ protocol: /^https?$/ }).max(255),
@@ -310,6 +354,16 @@ export const adminSettingsStorageS3Schema = z.object({
 export const adminSettingsStorageSchema = z.discriminatedUnion('type', [
   adminSettingsStorageFilesystemSchema,
   adminSettingsStorageS3Schema,
+]);
+
+export const adminSettingsStorageS3UpdateSchema = adminSettingsStorageS3Schema.extend({
+  accessKey: secretInput(512),
+  secretKey: secretInput(512),
+});
+
+export const adminSettingsStorageUpdateSchema = z.discriminatedUnion('type', [
+  adminSettingsStorageFilesystemSchema,
+  adminSettingsStorageS3UpdateSchema,
 ]);
 
 export const adminSettingsWebauthnSchema = z.object({
@@ -394,8 +448,15 @@ export const adminSettingsMetadataSchema = z.object({
 });
 
 export const adminSettingsUpdatesSchema = z.object({
-  wingsReleaseToken: z.preprocess(nullableString, z.string().min(1).max(1024).nullable()),
-  dbAgentReleaseToken: z.preprocess(nullableString, z.string().min(1).max(1024).nullable()),
+  wingsReleaseToken: secretSet.nullable(),
+  dbAgentReleaseToken: secretSet.nullable(),
+});
+
+export const adminSettingsUpdatesUpdateSchema = z.object({
+  wingsReleaseToken: secretInput(1024).optional(),
+  clearWingsReleaseToken: z.boolean().optional(),
+  dbAgentReleaseToken: secretInput(1024).optional(),
+  clearDbAgentReleaseToken: z.boolean().optional(),
 });
 
 export const twoFactorRequirement = z.enum(['admins', 'all_users', 'none']);

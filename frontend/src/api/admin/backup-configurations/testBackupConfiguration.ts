@@ -7,10 +7,13 @@ import {
 import { parseFromApi, serializeForApi } from '@/lib/serialization/api-transform.ts';
 
 export default async (
+  backupConfigUuid: string | null,
   testData: z.infer<typeof adminBackupConfigurationTestSchema>,
 ): Promise<z.infer<typeof adminBackupConfigurationTestResultSchema>> => {
   const { data } = await axiosInstance.post(
-    '/api/admin/backup-configurations/test',
+    backupConfigUuid === null
+      ? '/api/admin/backup-configurations/test'
+      : `/api/admin/backup-configurations/${backupConfigUuid}/test`,
     serializeForApi(adminBackupConfigurationTestSchema, testData),
   );
   return parseFromApi(adminBackupConfigurationTestResultSchema, data);

@@ -460,6 +460,13 @@
           "tooManyPatterns": "Ein Muster pro Zeile. Bei mehr als {max} Mustern werden Treffer nicht automatisch gezählt.",
           "unanchoredException": "`{pattern}` trifft in jeder Tiefe zu, verwende `{anchored}`, um nur im Hauptverzeichnis zu treffen."
         },
+        "secretInput": {
+          "storedPlaceholder": "Gespeichert, zum Ersetzen tippen",
+          "keepDescription": "Leer lassen, um den gespeicherten Wert beizubehalten.",
+          "remove": "Gespeicherten Wert entfernen",
+          "removed": "Wird beim Speichern entfernt",
+          "undoRemove": "Gespeicherten Wert behalten"
+        },
         "cronInput": {
           "segments": {
             "second": "Sekunde",
@@ -1060,6 +1067,9 @@
         "toast": {
           "ignored": "Konfiguration übernommen, außer für diese Einstellungen, die nur in der Konfigurationsdatei auf dem Rechner selbst geändert werden können: {paths}"
         }
+      },
+      "secretConfigPaths": {
+        "notice": "Diese Secrets sind gesetzt, werden aber nicht angezeigt. Lass sie weg, um sie zu behalten, oder füge eines hinzu, um es zu ersetzen:"
       },
       "chartLegend": {
         "hide": "{series} ausblenden",
@@ -3026,7 +3036,8 @@
                 },
                 "alert": {
                   "noneInUse": "E-Mail-Zwei-Faktor oder E-Mail-Bestätigung ist aktiviert, daher kann der Anbieter nicht auf Keiner gesetzt werden. Deaktiviere sie zuerst im {link}.",
-                  "noneInUseLink": "Tab Anwendung"
+                  "noneInUseLink": "Tab Anwendung",
+                  "credentialsCleared": "Wenn Host oder Port des SMTP-Servers geändert werden, werden der gespeicherte Benutzername und das Passwort gelöscht. Gib sie unten erneut ein, falls der neue Server sie benötigt."
                 },
                 "modal": {
                   "sendTestEmail": {
@@ -3108,7 +3119,7 @@
                   "preview": "Vorschau",
                   "desktop": "Desktop",
                   "mobile": "Mobil",
-                  "sampleData": "Mit Beispieldaten und den gespeicherten Variablen gerendert, ungespeicherte Änderungen an Variablen sind nicht enthalten. Geheimnisse in den Einstellungen werden zensiert angezeigt.",
+                  "sampleData": "Mit Beispieldaten und den gespeicherten Variablen gerendert, ungespeicherte Änderungen an Variablen sind nicht enthalten. Secrets in den Einstellungen erscheinen als true, nie mit ihrem Wert.",
                   "unavailable": "Diese Vorlage stellt keine Vorschaudaten bereit und kann daher nicht in der Vorschau angezeigt werden.",
                   "disabled": "Diese Vorlage ist deaktiviert und wird nicht versendet.",
                   "error": "Vorlage konnte nicht gerendert werden"

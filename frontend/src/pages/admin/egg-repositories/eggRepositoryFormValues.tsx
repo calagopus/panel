@@ -8,13 +8,14 @@ import NestSelect from '@/elements/input/NestSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
 import { eggRepositoryCredentialTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
 import {
-  adminEggRepositoryCredentialsPasswordSchema,
-  adminEggRepositoryCredentialsPrivateKeySchema,
+  adminEggRepositoryCredentialsPasswordUpdateSchema,
+  adminEggRepositoryCredentialsPrivateKeyUpdateSchema,
   adminEggRepositoryCredentialsSchema,
   adminEggRepositoryCredentialsUpdateSchema,
   adminEggRepositorySchema,
   adminEggRepositoryUpdateSchema,
 } from '@/lib/schemas/admin/eggRepositories.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import NestCreateField from '@/pages/admin/nests/NestCreateField.tsx';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -23,16 +24,36 @@ import CredentialPrivateKey from './forms/CredentialPrivateKey.tsx';
 import SshHostKey from './forms/SshHostKey.tsx';
 
 type EggRepositoryFormValues = z.infer<typeof adminEggRepositoryUpdateSchema>;
+type EggRepositoryCredentials = z.infer<typeof adminEggRepositoryCredentialsSchema>;
+type EggRepositoryCredentialsFormValues = z.infer<typeof adminEggRepositoryCredentialsUpdateSchema>;
 
 export type AdminEggRepositoryCredentialType = z.infer<typeof adminEggRepositoryCredentialsUpdateSchema>['type'];
 
 export const adminEggRepositoryCredentialsDefaults: Record<
   AdminEggRepositoryCredentialType,
-  z.infer<typeof adminEggRepositoryCredentialsSchema>
+  EggRepositoryCredentialsFormValues
 > = {
   none: { type: 'none' },
-  password: { type: 'password', username: '', password: '' },
-  private_key: { type: 'private_key', username: 'git', privateKey: '', passphrase: null },
+  password: { type: 'password', username: '', password: null },
+  private_key: { type: 'private_key', username: 'git', privateKey: null, passphrase: null, clearPassphrase: false },
+};
+
+const credentialsForType = (
+  type: AdminEggRepositoryCredentialType,
+  stored?: EggRepositoryCredentials,
+): EggRepositoryCredentialsFormValues => {
+  if (stored?.type !== type) {
+    return adminEggRepositoryCredentialsDefaults[type];
+  }
+
+  switch (stored.type) {
+    case 'none':
+      return stored;
+    case 'password':
+      return { ...stored, password: null };
+    case 'private_key':
+      return { ...stored, privateKey: null, passphrase: null, clearPassphrase: false };
+  }
 };
 
 const defaultPorts: Record<string, string> = { 'http:': '80', 'https:': '443', 'ssh:': '22' };
@@ -83,6 +104,18 @@ export const eggRepositoryToFormValues = (
   defaultNestUuid: eggRepository.defaultNest?.uuid ?? null,
   autoSync: eggRepository.autoSync,
 });
+
+export const eggRepositoryFormValuesToPayload = (values: EggRepositoryFormValues): EggRepositoryFormValues => {
+  if (values.credentials?.type !== 'private_key') {
+    return values;
+  }
+
+  const { clearPassphrase, ...credentials } = values.credentials;
+  return {
+    ...values,
+    credentials: { ...credentials, passphrase: secretPatch(credentials.passphrase, clearPassphrase) },
+  };
+};
 
 export function useEggRepositoryFormFields(
   contextEggRepository?: z.infer<typeof adminEggRepositorySchema>,
@@ -148,6 +181,11 @@ export function useEggRepositoryFormFields(
       colSpan: 'full',
       render: (f) => {
         const origin = repositoryOrigin(f.values.gitRepository);
+        // the backend only keeps stored secrets for the same credential type and origin
+        const secretKept =
+          !!contextEggRepository &&
+          contextEggRepository.credentials.type === f.values.credentials?.type &&
+          origin === repositoryOrigin(contextEggRepository.gitRepository);
 
         return (
           <>
@@ -166,7 +204,10 @@ export function useEggRepositoryFormFields(
               onToggle={(enabled) =>
                 f.setValues({
                   credentials: enabled
-                    ? (contextEggRepository?.credentials ?? adminEggRepositoryCredentialsDefaults.none)
+                    ? credentialsForType(
+                        contextEggRepository?.credentials.type ?? 'none',
+                        contextEggRepository?.credentials,
+                      )
                     : undefined,
                 })
               }
@@ -181,7 +222,10 @@ export function useEggRepositoryFormFields(
                 onChange={(value) => {
                   if (value && value !== f.values.credentials?.type) {
                     f.setValues({
-                      credentials: adminEggRepositoryCredentialsDefaults[value as AdminEggRepositoryCredentialType],
+                      credentials: credentialsForType(
+                        value as AdminEggRepositoryCredentialType,
+                        contextEggRepository?.credentials,
+                      ),
                     });
                   }
                 }}
@@ -191,16 +235,23 @@ export function useEggRepositoryFormFields(
                 <CredentialPassword
                   form={
                     f as UseFormReturnType<{
-                      credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordSchema>;
+                      credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordUpdateSchema>;
                     }>
                   }
+                  secretKept={secretKept}
                 />
               ) : f.values.credentials?.type === 'private_key' ? (
                 <CredentialPrivateKey
                   form={
                     f as UseFormReturnType<{
-                      credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeySchema>;
+                      credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeyUpdateSchema>;
                     }>
+                  }
+                  secretKept={secretKept}
+                  passphraseKept={
+                    secretKept &&
+                    contextEggRepository?.credentials.type === 'private_key' &&
+                    !!contextEggRepository.credentials.passphrase
                   }
                 />
               ) : null}

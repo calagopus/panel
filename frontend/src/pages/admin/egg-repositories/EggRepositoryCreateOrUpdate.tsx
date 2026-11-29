@@ -18,6 +18,7 @@ import { useHostAction } from '@/plugins/useHostAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import {
   eggRepositoryEmptyFormValues,
+  eggRepositoryFormValuesToPayload,
   eggRepositoryToFormValues,
   useEggRepositoryFormFields,
 } from './eggRepositoryFormValues.tsx';
@@ -43,9 +44,10 @@ export default function EggRepositoryCreateOrUpdate({
     z.infer<typeof adminEggRepositorySchema>
   >({
     form,
-    createFn: () => createEggRepository(form.getTransformedValues()),
+    createFn: () => createEggRepository(eggRepositoryFormValuesToPayload(form.getTransformedValues())),
     updateFn: contextEggRepository
-      ? () => updateEggRepository(contextEggRepository.uuid, form.getTransformedValues())
+      ? () =>
+          updateEggRepository(contextEggRepository.uuid, eggRepositoryFormValuesToPayload(form.getTransformedValues()))
       : undefined,
     deleteFn: contextEggRepository ? () => deleteEggRepository(contextEggRepository.uuid) : undefined,
     doUpdate: !!contextEggRepository,

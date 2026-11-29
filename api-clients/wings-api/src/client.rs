@@ -47,10 +47,7 @@ impl AsyncRead for AsyncResponseReader {
 }
 
 impl<'de> Deserialize<'de> for AsyncResponseReader {
-    fn deserialize<D>(_deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
         Ok(Self(Box::new(tokio::io::empty())))
     }
 }

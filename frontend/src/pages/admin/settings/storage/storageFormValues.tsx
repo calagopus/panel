@@ -3,18 +3,21 @@ import { z } from 'zod';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
-import { adminSettingsStorageSchema } from '@/lib/schemas/admin/settings.ts';
+import { adminSettingsStorageSchema, adminSettingsStorageUpdateSchema } from '@/lib/schemas/admin/settings.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import type { DiscriminatedVariant } from '../DiscriminatedSettingsForm.tsx';
 
-type StorageFormValues = z.infer<typeof adminSettingsStorageSchema>;
+type StorageFormValues = z.infer<typeof adminSettingsStorageUpdateSchema>;
 type StorageDriver = StorageFormValues['type'];
 
 export const storageEmptyFormValues: StorageFormValues = { type: 'filesystem', path: '' };
 
-export const storageToFormValues = (driver: StorageFormValues): Partial<StorageFormValues> => ({ ...driver });
+export const storageToFormValues = (driver: z.infer<typeof adminSettingsStorageSchema>): Partial<StorageFormValues> =>
+  driver.type === 's3' ? { ...driver, accessKey: null, secretKey: null } : { ...driver };
 
-export function useStorageDriverVariants(): Partial<Record<StorageDriver, DiscriminatedVariant<StorageFormValues>>> {
+export function useStorageDriverVariants({ secretKept = false }: { secretKept?: boolean } = {}): Partial<
+  Record<StorageDriver, DiscriminatedVariant<StorageFormValues>>
+> {
   const { t } = useTranslations();
 
   return {
@@ -25,7 +28,15 @@ export function useStorageDriverVariants(): Partial<Record<StorageDriver, Discri
     },
     s3: {
       formId: 'admin.settings.storage.s3',
-      defaults: { accessKey: '', secretKey: '', bucket: '', region: '', publicUrl: '', endpoint: '', pathStyle: false },
+      defaults: {
+        accessKey: null,
+        secretKey: null,
+        bucket: '',
+        region: '',
+        publicUrl: '',
+        endpoint: '',
+        pathStyle: false,
+      },
       before: (
         <Alert
           icon={faInfoCircle}
@@ -48,13 +59,21 @@ export function useStorageDriverVariants(): Partial<Record<StorageDriver, Discri
       ),
       fields: [
         {
-          type: 'text',
+          type: 'secret',
+          kind: 'text',
           name: 'accessKey',
           label: t('common.form.accessKey', {}),
+          stored: secretKept,
           required: true,
           props: ignorePasswordManagerProps,
         },
-        { type: 'password', name: 'secretKey', label: t('common.form.secretKey', {}), required: true },
+        {
+          type: 'secret',
+          name: 'secretKey',
+          label: t('common.form.secretKey', {}),
+          stored: secretKept,
+          required: true,
+        },
         { type: 'text', name: 'bucket', label: t('common.form.bucket', {}), required: true },
         { type: 'text', name: 'region', label: t('common.form.region', {}), required: true },
         { type: 'text', name: 'publicUrl', label: t('common.form.publicUrl', {}), required: true },

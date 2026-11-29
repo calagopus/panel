@@ -271,11 +271,11 @@ impl Mail {
                     });
                 }
 
-                if let Some(username) = username {
+                if let Some(username) = username.expose() {
                     transport = transport.credentials(
                         lettre::transport::smtp::authentication::Credentials::new(
                             username.to_string(),
-                            password.clone().unwrap_or_default().into(),
+                            password.expose().unwrap_or_default().to_string(),
                         ),
                     );
                 }
@@ -375,7 +375,10 @@ impl Mail {
         let (settings, context) = {
             let settings = self.settings.get().await?;
 
-            (settings.censored(), preview_context(&settings))
+            (
+                serde_json::to_value(settings.view())?,
+                preview_context(&settings),
+            )
         };
 
         let language = compact_str::CompactString::from(language);
@@ -567,7 +570,14 @@ impl Mail {
         context: minijinja::Value,
     ) -> Result<(), anyhow::Error> {
         let (settings, transport) = self.get_transport().await?;
-        let rendered = render(&*settings, language, variables, subject, body, &context)?;
+        let rendered = render(
+            &settings.view(),
+            language,
+            variables,
+            subject,
+            body,
+            &context,
+        )?;
         drop(settings);
 
         transport
@@ -592,7 +602,14 @@ impl Mail {
             }
         };
 
-        let rendered = match render(&*settings, language, variables, subject, body, &context) {
+        let rendered = match render(
+            &settings.view(),
+            language,
+            variables,
+            subject,
+            body,
+            &context,
+        ) {
             Ok(rendered) => rendered,
             Err(err) => {
                 tracing::error!(

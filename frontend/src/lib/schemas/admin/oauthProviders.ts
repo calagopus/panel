@@ -2,6 +2,7 @@ import { ZodType, z } from 'zod';
 import { adminFullUserSchema } from '@/lib/schemas/admin/users.ts';
 import { userTeamMemberManagement } from '@/lib/schemas/user/teams.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
+import { secretSet } from '../generic.ts';
 
 export const adminOAuthProviderSchema = z.looseObject({
   uuid: z.string(),
@@ -9,7 +10,7 @@ export const adminOAuthProviderSchema = z.looseObject({
   description: z.preprocess(nullableString, z.string().max(1024).nullable()),
   icon: z.preprocess(nullableString, z.string().max(128).nullable()).default(null),
   clientId: z.string().min(3).max(255),
-  clientSecret: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
+  clientSecret: secretSet.nullable(),
   authUrl: z.string().min(3).max(255),
   tokenUrl: z.string().min(3).max(255),
   infoUrl: z.string().min(3).max(255),
@@ -35,10 +36,15 @@ export const adminOAuthProviderSchema = z.looseObject({
 });
 
 export const adminOAuthProviderUpdateSchema = z.lazy(() =>
-  adminOAuthProviderSchema.omit({
-    uuid: true,
-    created: true,
-  }),
+  adminOAuthProviderSchema
+    .omit({
+      uuid: true,
+      created: true,
+    })
+    .extend({
+      clientSecret: z.preprocess(nullableString, z.string().min(3).max(255).nullable()).optional(),
+      clearClientSecret: z.boolean().optional(),
+    }),
 );
 
 export const adminOAuthProviderDiscoverySchema = adminOAuthProviderSchema.pick({

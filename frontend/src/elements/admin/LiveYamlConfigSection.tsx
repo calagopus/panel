@@ -1,4 +1,4 @@
-import { faExclamationTriangle, faLock } from '@fortawesome/free-solid-svg-icons';
+import { faExclamationTriangle, faKey, faLock } from '@fortawesome/free-solid-svg-icons';
 import { ReactNode } from 'react';
 import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
@@ -17,6 +17,7 @@ export default function LiveYamlConfigSection({
   updateAction,
   yaml,
   lockedPaths,
+  secretPaths,
   onYamlChange,
   onSave,
   saving,
@@ -29,6 +30,7 @@ export default function LiveYamlConfigSection({
   updateAction: string;
   yaml: string | null;
   lockedPaths: string[];
+  secretPaths: string[];
   onYamlChange: (value: string) => void;
   onSave: () => void;
   saving: boolean;
@@ -65,6 +67,18 @@ export default function LiveYamlConfigSection({
                 {t('elements.lockedConfigPaths.notice', {})}
                 <div className='flex flex-wrap gap-1'>
                   {lockedPaths.map((path) => (
+                    <Code key={path}>{path}</Code>
+                  ))}
+                </div>
+              </Stack>
+            </Alert>
+          )}
+          {secretPaths.length > 0 && (
+            <Alert color='blue' icon={faKey}>
+              <Stack gap='xs'>
+                {t('elements.secretConfigPaths.notice', {})}
+                <div className='flex flex-wrap gap-1'>
+                  {secretPaths.map((path) => (
                     <Code key={path}>{path}</Code>
                   ))}
                 </div>

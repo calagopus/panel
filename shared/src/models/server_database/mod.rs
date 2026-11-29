@@ -548,7 +548,6 @@ impl ServerDatabase {
                 name: self.name,
                 is_locked: self.locked,
                 username: self.username,
-                password: self.password.decrypt(&state.database).await?,
                 created: self.created.and_utc(),
             },
             api_object,
@@ -595,7 +594,6 @@ impl IntoAdminApiObject for ServerDatabase {
                 name: self.name,
                 is_locked: self.locked,
                 username: self.username,
-                password: self.password.decrypt(&state.database).await?,
                 created: self.created.and_utc(),
             },
             api_object,
@@ -1179,7 +1177,6 @@ pub struct AdminApiServerServerDatabase {
     pub is_locked: bool,
 
     pub username: compact_str::CompactString,
-    pub password: compact_str::CompactString,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }
@@ -1201,7 +1198,6 @@ pub struct AdminApiServerDatabase {
     pub is_locked: bool,
 
     pub username: compact_str::CompactString,
-    pub password: compact_str::CompactString,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

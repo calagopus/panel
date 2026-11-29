@@ -6,7 +6,6 @@ mod get {
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
-        censor::Censor,
         models::user::GetPermissionManager,
         response::{ApiResponse, ApiResponseResult},
     };
@@ -16,6 +15,7 @@ mod get {
     struct Response {
         config: db_agent_api::Config,
         locked_paths: &'static [&'static str],
+        secret_paths: Vec<String>,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -33,16 +33,19 @@ mod get {
             .fetch_configuration(&state.database)
             .await?;
 
-        if permissions
+        let secret_paths = if permissions
             .has_admin_permission("database-agent-hosts.read-token")
             .is_err()
         {
-            config.censor();
-        }
+            shared::censor::remove_paths(&mut config.0, db_agent_api::SECRET_CONFIG_PATHS)
+        } else {
+            Vec::new()
+        };
 
         ApiResponse::new_serialized(Response {
             config,
             locked_paths: db_agent_api::FORBIDDEN_CONFIG_PATHS,
+            secret_paths,
         })
         .ok()
     }
@@ -77,18 +80,12 @@ mod patch {
         permissions.has_admin_permission("database-agent-hosts.update")?;
 
         db_agent_api::strip_config_paths(&mut data);
-        if permissions
-            .has_admin_permission("database-agent-hosts.read-token")
-            .is_err()
-        {
-            shared::censor::strip_censored_paths(&mut data, db_agent_api::SECRET_CONFIG_PATHS);
-        }
 
         let applied = database_agent_host
             .update_configuration(&state.database, &data)
             .await?;
 
-        shared::censor::censor_paths(&mut data, db_agent_api::SECRET_CONFIG_PATHS);
+        shared::censor::redact_paths(&mut data, db_agent_api::SECRET_CONFIG_PATHS);
 
         activity_logger
             .log(

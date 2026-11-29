@@ -154,11 +154,7 @@ impl<T: DeserializeOwned, S: Send + Sync> FromRequest<S> for Payload<T> {
     }
 }
 
-impl<T, S> OptionalFromRequest<S> for Payload<T>
-where
-    T: DeserializeOwned,
-    S: Send + Sync,
-{
+impl<T: DeserializeOwned, S: Send + Sync> OptionalFromRequest<S> for Payload<T> {
     type Rejection = PayloadRejection;
 
     async fn from_request(req: Request, state: &S) -> Result<Option<Self>, Self::Rejection> {

@@ -11,6 +11,7 @@ db-agent-api = { workspace = true }
 rule-validator = { workspace = true }
 schema-extension-core = { workspace = true }
 schema-extension-derive = { workspace = true }
+shared-derive = { workspace = true }
 rustis = { workspace = true }
 aws-sdk-s3 = { workspace = true }
 reqwest = { workspace = true, features = ["blocking"] }

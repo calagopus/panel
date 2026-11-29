@@ -6,7 +6,9 @@ import AdminSubContentContainer from '@/elements/containers/AdminSubContentConta
 import Select from '@/elements/input/Select.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import { captchaProviderTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
-import { adminSettingsCaptchaProviderSchema } from '@/lib/schemas/admin/settings.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
+import { adminSettingsCaptchaProviderUpdateSchema } from '@/lib/schemas/admin/settings.ts';
+import { storedSecretsKept } from '@/lib/secrets.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
@@ -17,7 +19,7 @@ import SettingsSaveButton from '../SettingsSaveButton.tsx';
 import { useSettingsSection } from '../useSettingsSection.ts';
 import { captchaEmptyFormValues, captchaToFormValues, useCaptchaProviderVariants } from './captchaFormValues.tsx';
 
-type CaptchaValues = z.infer<typeof adminSettingsCaptchaProviderSchema>;
+type CaptchaValues = z.infer<typeof adminSettingsCaptchaProviderUpdateSchema>;
 
 export default function CaptchaContainer() {
   const { t } = useTranslations();
@@ -26,7 +28,7 @@ export default function CaptchaContainer() {
   const form = useForm<CaptchaValues>({
     initialValues: captchaEmptyFormValues,
     ...liveValidation,
-    validate: zod4Resolver(adminSettingsCaptchaProviderSchema),
+    validate: zod4Resolver(adminSettingsCaptchaProviderUpdateSchema),
   });
 
   useHydrateForm(form, captchaProvider, captchaToFormValues);
@@ -34,13 +36,16 @@ export default function CaptchaContainer() {
 
   const { loading, submit } = useSettingsSection({
     form,
-    schema: adminSettingsCaptchaProviderSchema,
+    schema: adminSettingsCaptchaProviderUpdateSchema,
     storeKey: 'captchaProvider',
     update: updateCaptchaSettings,
     successMessage: t('pages.admin.settings.tabs.captcha.page.toast.updated', {}),
+    refetch: true,
   });
 
-  const variants = useCaptchaProviderVariants();
+  const variants = useCaptchaProviderVariants({
+    secretKept: storedSecretsKept(captchaProvider, form.values, { apiUrl: sameUrlOrigin }),
+  });
 
   return (
     <AdminSubContentContainer title={t('pages.admin.settings.tabs.captcha.page.title', {})} titleOrder={2}>

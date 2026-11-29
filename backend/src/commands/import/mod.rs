@@ -4,7 +4,7 @@ use base64::Engine;
 use colored::Colorize;
 use rsa::{pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts};
 use serde::Deserialize;
-use shared::extensions::commands::CliCommandGroupBuilder;
+use shared::{extensions::commands::CliCommandGroupBuilder, secret::OptionalSecret};
 use spki::der::Decode;
 use sqlx::Row;
 use sqlx::any::AnyPoolOptions;
@@ -623,8 +623,8 @@ async fn apply_settings(
         guard.mail_mode = shared::settings::MailMode::Smtp {
             host: mail.host.clone(),
             port: mail.port,
-            username: mail.username.clone(),
-            password: mail.password.clone(),
+            username: OptionalSecret::new(mail.username.clone()),
+            password: OptionalSecret::new(mail.password.clone()),
             tls_mode: if mail.start_tls {
                 shared::settings::TlsMode::StartTls
             } else {

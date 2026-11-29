@@ -5,28 +5,41 @@ import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
 import Select from '@/elements/input/Select.tsx';
 import { databaseCredentialTypeLabelMapping, databaseTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
+import { sameHost } from '@/lib/network/url.ts';
 import {
-  adminDatabaseCredentialsConnectionStringSchema,
-  adminDatabaseCredentialsDetailsSchema,
+  adminDatabaseCredentialsConnectionStringUpdateSchema,
+  adminDatabaseCredentialsDetailsUpdateSchema,
+  adminDatabaseCredentialsSchema,
   adminDatabaseCredentialsUpdateSchema,
   adminDatabaseHostSchema,
   adminDatabaseHostUpdateSchema,
 } from '@/lib/schemas/admin/databaseHosts.ts';
+import { storedSecretsKept } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import CredentialConnectionString from './forms/CredentialConnectionString.tsx';
 import CredentialDetails from './forms/CredentialDetails.tsx';
 
 type DatabaseHostFormValues = z.infer<typeof adminDatabaseHostUpdateSchema>;
+type DatabaseCredentials = z.infer<typeof adminDatabaseCredentialsSchema>;
+type DatabaseCredentialsFormValues = z.infer<typeof adminDatabaseCredentialsUpdateSchema>;
 
 export type AdminDatabaseCredentialType = z.infer<typeof adminDatabaseCredentialsUpdateSchema>['type'];
 
-export const adminDatabaseCredentialsDefaults: Record<
-  AdminDatabaseCredentialType,
-  z.infer<typeof adminDatabaseCredentialsUpdateSchema>
-> = {
-  connection_string: { type: 'connection_string', connectionString: '' },
-  details: { type: 'details', username: '', password: '', host: '', port: 3306 },
+export const adminDatabaseCredentialsDefaults: Record<AdminDatabaseCredentialType, DatabaseCredentialsFormValues> = {
+  connection_string: { type: 'connection_string', connectionString: null },
+  details: { type: 'details', username: '', password: null, host: '', port: 3306 },
 };
+
+const credentialsToFormValues = (credentials: DatabaseCredentials): DatabaseCredentialsFormValues =>
+  credentials.type === 'details'
+    ? { ...credentials, password: null }
+    : { type: 'connection_string', connectionString: null };
+
+const credentialsForType = (
+  type: AdminDatabaseCredentialType,
+  stored?: DatabaseCredentials,
+): DatabaseCredentialsFormValues =>
+  stored?.type === type ? credentialsToFormValues(stored) : adminDatabaseCredentialsDefaults[type];
 
 export const databaseHostEmptyFormValues: DatabaseHostFormValues = {
   name: '',
@@ -82,7 +95,10 @@ export function useDatabaseHostFormFields(
           onToggle={(enabled) =>
             f.setValues({
               credentials: enabled
-                ? (contextDatabaseHost?.credentials ?? adminDatabaseCredentialsDefaults.connection_string)
+                ? credentialsForType(
+                    contextDatabaseHost?.credentials.type ?? 'connection_string',
+                    contextDatabaseHost?.credentials,
+                  )
                 : undefined,
             })
           }
@@ -96,7 +112,12 @@ export function useDatabaseHostFormFields(
             {...f.getInputProps('credentials.type')}
             onChange={(value) => {
               if (value && value !== f.values.credentials?.type) {
-                f.setValues({ credentials: adminDatabaseCredentialsDefaults[value as AdminDatabaseCredentialType] });
+                f.setValues({
+                  credentials: credentialsForType(
+                    value as AdminDatabaseCredentialType,
+                    contextDatabaseHost?.credentials,
+                  ),
+                });
               }
             }}
           />
@@ -105,17 +126,25 @@ export function useDatabaseHostFormFields(
             <CredentialConnectionString
               form={
                 f as UseFormReturnType<{
-                  credentials: z.infer<typeof adminDatabaseCredentialsConnectionStringSchema>;
+                  credentials: z.infer<typeof adminDatabaseCredentialsConnectionStringUpdateSchema>;
                 }>
               }
+              secretKept={storedSecretsKept(contextDatabaseHost?.credentials, f.values.credentials, {
+                host: sameHost,
+                port: Object.is,
+              })}
             />
           ) : f.values.credentials?.type === 'details' ? (
             <CredentialDetails
               form={
                 f as UseFormReturnType<{
-                  credentials: z.infer<typeof adminDatabaseCredentialsDetailsSchema>;
+                  credentials: z.infer<typeof adminDatabaseCredentialsDetailsUpdateSchema>;
                 }>
               }
+              secretKept={storedSecretsKept(contextDatabaseHost?.credentials, f.values.credentials, {
+                host: sameHost,
+                port: Object.is,
+              })}
             />
           ) : null}
         </CollapsibleSection>

@@ -192,6 +192,7 @@ export default function AdminDatabaseAgentHostConfiguration({
             updateAction='database-agent-hosts.update'
             yaml={yaml}
             lockedPaths={liveConfig?.lockedPaths ?? []}
+            secretPaths={liveConfig?.secretPaths ?? []}
             onYamlChange={setYaml}
             onSave={doSave}
             saving={saving}

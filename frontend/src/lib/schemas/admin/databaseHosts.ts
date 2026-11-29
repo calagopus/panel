@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
-import { databaseType, hostnameSchema } from '../generic.ts';
+import { databaseType, hostnameSchema, secretInput, secretSet } from '../generic.ts';
 
 export const adminDatabaseCredentialsConnectionStringSchema = z.object({
   type: z.literal('connection_string'),
-  connectionString: z.string(),
+  connectionString: secretSet,
 });
 
 export const adminDatabaseCredentialsDetailsSchema = z.object({
   type: z.literal('details'),
   username: z.string(),
-  password: z.string(),
+  password: secretSet,
   host: hostnameSchema,
   port: z.number(),
 });
@@ -32,17 +32,31 @@ export const adminDatabaseHostSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
-export const adminDatabaseCredentialsConnectionStringUpdateSchema = z.object({
+export const adminDatabaseCredentialsConnectionStringCreateSchema = z.object({
   type: z.literal('connection_string'),
-  connectionString: z.url().min(1).max(255),
+  connectionString: z.preprocess((v) => v ?? '', z.url().min(1).max(255)),
 });
 
-export const adminDatabaseCredentialsDetailsUpdateSchema = z.object({
+export const adminDatabaseCredentialsDetailsCreateSchema = z.object({
   type: z.literal('details'),
   username: z.string().min(3).max(255),
-  password: z.string().min(1).max(255),
+  password: z.preprocess((v) => v ?? '', z.string().min(1).max(255)),
   host: hostnameSchema,
   port: z.number().min(1).max(65535),
+});
+
+export const adminDatabaseCredentialsCreateSchema = z.discriminatedUnion('type', [
+  adminDatabaseCredentialsConnectionStringCreateSchema,
+  adminDatabaseCredentialsDetailsCreateSchema,
+]);
+
+export const adminDatabaseCredentialsConnectionStringUpdateSchema =
+  adminDatabaseCredentialsConnectionStringCreateSchema.extend({
+    connectionString: z.preprocess(nullableString, z.url().min(1).max(255).nullable()),
+  });
+
+export const adminDatabaseCredentialsDetailsUpdateSchema = adminDatabaseCredentialsDetailsCreateSchema.extend({
+  password: secretInput(),
 });
 
 export const adminDatabaseCredentialsUpdateSchema = z.discriminatedUnion('type', [
@@ -58,7 +72,7 @@ export const adminDatabaseHostCreateSchema = z.lazy(() =>
       credentials: true,
     })
     .extend({
-      credentials: adminDatabaseCredentialsUpdateSchema,
+      credentials: adminDatabaseCredentialsCreateSchema,
     }),
 );
 

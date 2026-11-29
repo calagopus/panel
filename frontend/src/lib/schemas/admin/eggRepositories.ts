@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
+import { secretInput, secretSet } from '../generic.ts';
 
 export const adminEggRepositoryCredentialsNoneSchema = z.object({
   type: z.literal('none'),
@@ -9,14 +10,14 @@ export const adminEggRepositoryCredentialsNoneSchema = z.object({
 export const adminEggRepositoryCredentialsPasswordSchema = z.object({
   type: z.literal('password'),
   username: z.string(),
-  password: z.string(),
+  password: secretSet,
 });
 
 export const adminEggRepositoryCredentialsPrivateKeySchema = z.object({
   type: z.literal('private_key'),
   username: z.string(),
-  privateKey: z.string(),
-  passphrase: z.preprocess(nullableString, z.string().nullable()),
+  privateKey: secretSet,
+  passphrase: secretSet.nullable(),
 });
 
 export const adminEggRepositoryCredentialsSchema = z.discriminatedUnion('type', [
@@ -41,14 +42,15 @@ export const adminEggRepositorySchema = z.looseObject({
 export const adminEggRepositoryCredentialsPasswordUpdateSchema = z.object({
   type: z.literal('password'),
   username: z.string().min(1).max(255),
-  password: z.string().min(1).max(255),
+  password: secretInput(),
 });
 
 export const adminEggRepositoryCredentialsPrivateKeyUpdateSchema = z.object({
   type: z.literal('private_key'),
   username: z.string().min(1).max(255),
-  privateKey: z.string().min(1).max(16384),
-  passphrase: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+  privateKey: secretInput(16384),
+  passphrase: secretInput().optional(),
+  clearPassphrase: z.boolean().optional(),
 });
 
 export const adminEggRepositoryCredentialsUpdateSchema = z.discriminatedUnion('type', [

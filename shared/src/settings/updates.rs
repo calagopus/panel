@@ -1,19 +1,23 @@
 use super::{
     ExtensionSettings, SettingsDeserializeExt, SettingsDeserializer, SettingsSerializeExt,
-    SettingsSerializer,
+    SettingsSerializer, decrypt_optional_raw_setting, encrypt_optional_raw_setting,
 };
 use crate::{
-    censor::{CENSORED_PLACEHOLDER, Censor},
     models::user::PermissionManager,
-    prelude::{AsyncOptionExt, StringExt},
+    prelude::StringExt,
+    secret::{OptionalSecret, Plain, SecretMode, secrets},
 };
+use garde::Validate;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-#[derive(Clone, ToSchema, Serialize, Deserialize)]
-pub struct AppSettingsUpdates {
-    pub wings_release_token: Option<compact_str::CompactString>,
-    pub db_agent_release_token: Option<compact_str::CompactString>,
+#[secrets]
+#[derive(Clone, ToSchema, Validate, Serialize, Deserialize)]
+pub struct AppSettingsUpdates<M: SecretMode = Plain> {
+    #[garde(length(chars, min = 1, max = 1024))]
+    pub wings_release_token: OptionalSecret<M>,
+    #[garde(length(chars, min = 1, max = 1024))]
+    pub db_agent_release_token: OptionalSecret<M>,
 }
 
 impl AppSettingsUpdates {
@@ -32,24 +36,13 @@ impl AppSettingsUpdates {
     }
 
     fn release_token_for(
-        token: &Option<compact_str::CompactString>,
+        token: &OptionalSecret<Plain>,
         permissions: &PermissionManager,
     ) -> Option<compact_str::CompactString> {
         if permissions.has_admin_permission("settings.read").is_ok() {
-            token.clone()
+            token.expose().map(Into::into)
         } else {
             None
-        }
-    }
-}
-
-impl Censor for AppSettingsUpdates {
-    fn censor(&mut self) {
-        if let Some(wings_release_token) = &mut self.wings_release_token {
-            *wings_release_token = CENSORED_PLACEHOLDER.into();
-        }
-        if let Some(db_agent_release_token) = &mut self.db_agent_release_token {
-            *db_agent_release_token = CENSORED_PLACEHOLDER.into();
         }
     }
 }
@@ -65,19 +58,11 @@ impl SettingsSerializeExt for AppSettingsUpdates {
         Ok(serializer
             .write_raw_setting(
                 "wings_release_token",
-                if let Some(t) = &self.wings_release_token {
-                    base32::encode(base32::Alphabet::Z, &database.encrypt(t.clone()).await?)
-                } else {
-                    "".into()
-                },
+                encrypt_optional_raw_setting(&self.wings_release_token, &database).await?,
             )
             .write_raw_setting(
                 "db_agent_release_token",
-                if let Some(t) = &self.db_agent_release_token {
-                    base32::encode(base32::Alphabet::Z, &database.encrypt(t.clone()).await?)
-                } else {
-                    "".into()
-                },
+                encrypt_optional_raw_setting(&self.db_agent_release_token, &database).await?,
             ))
     }
 }
@@ -86,8 +71,8 @@ impl AppSettingsUpdates {
     #[cfg(test)]
     pub fn mock() -> Self {
         Self {
-            wings_release_token: None,
-            db_agent_release_token: None,
+            wings_release_token: OptionalSecret::default(),
+            db_agent_release_token: OptionalSecret::default(),
         }
     }
 }
@@ -101,30 +86,20 @@ impl SettingsDeserializeExt for AppSettingsUpdatesDeserializer {
         mut deserializer: SettingsDeserializer<'_>,
     ) -> Result<ExtensionSettings, anyhow::Error> {
         Ok(Box::new(AppSettingsUpdates {
-            wings_release_token: if let Some(wings_release_token) = deserializer
-                .take_raw_setting("wings_release_token")
-                .and_then(|s| s.into_optional())
-            {
-                base32::decode(base32::Alphabet::Z, &wings_release_token)
-                    .map(|encrypted| deserializer.database.decrypt(encrypted))
-                    .awaited()
-                    .await
-                    .transpose()?
-            } else {
-                None
-            },
-            db_agent_release_token: if let Some(db_agent_release_token) = deserializer
-                .take_raw_setting("db_agent_release_token")
-                .and_then(|s| s.into_optional())
-            {
-                base32::decode(base32::Alphabet::Z, &db_agent_release_token)
-                    .map(|encrypted| deserializer.database.decrypt(encrypted))
-                    .awaited()
-                    .await
-                    .transpose()?
-            } else {
-                None
-            },
+            wings_release_token: decrypt_optional_raw_setting(
+                deserializer
+                    .take_raw_setting("wings_release_token")
+                    .and_then(|s| s.into_optional()),
+                &deserializer.database,
+            )
+            .await?,
+            db_agent_release_token: decrypt_optional_raw_setting(
+                deserializer
+                    .take_raw_setting("db_agent_release_token")
+                    .and_then(|s| s.into_optional()),
+                &deserializer.database,
+            )
+            .await?,
         }))
     }
 }

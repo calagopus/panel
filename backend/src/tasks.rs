@@ -1,31 +1,34 @@
 use futures_util::StreamExt;
 use rand::RngExt;
-use shared::models::{
-    ByUuid, CreatableModel,
-    admin_activity::AdminActivity,
-    announcement::Announcement,
-    backup_configuration::BackupConfiguration,
-    egg_repository::EggRepository,
-    node::Node,
-    oauth_provider_mapping::OAuthProviderMapping,
-    server_activity::{CreateServerActivityOptions, ServerActivity},
-    server_backup::{BackupDisk, CreateServerBackupOptions, ServerBackup, ServerBackupKind},
-    server_database_instance::ServerDatabaseInstance,
-    system_backup_policy::SystemBackupPolicy,
-    system_backup_policy_run::SystemBackupPolicyRun,
-    system_backup_policy_run_target::{
-        SystemBackupPolicyRunTarget, SystemBackupPolicyRunTargetClaim,
-        SystemBackupPolicyRunTargetReason, SystemBackupPolicyRunTargetStatus,
+use shared::{
+    models::{
+        ByUuid, CreatableModel,
+        admin_activity::AdminActivity,
+        announcement::Announcement,
+        backup_configuration::BackupConfiguration,
+        egg_repository::EggRepository,
+        node::Node,
+        oauth_provider_mapping::OAuthProviderMapping,
+        server_activity::{CreateServerActivityOptions, ServerActivity},
+        server_backup::{BackupDisk, CreateServerBackupOptions, ServerBackup, ServerBackupKind},
+        server_database_instance::ServerDatabaseInstance,
+        system_backup_policy::SystemBackupPolicy,
+        system_backup_policy_run::SystemBackupPolicyRun,
+        system_backup_policy_run_target::{
+            SystemBackupPolicyRunTarget, SystemBackupPolicyRunTargetClaim,
+            SystemBackupPolicyRunTargetReason, SystemBackupPolicyRunTargetStatus,
+        },
+        team_activity::TeamActivity,
+        user_activity::UserActivity,
+        user_api_key::UserApiKey,
+        user_email_verification::UserEmailVerification,
+        user_password_reset::UserPasswordReset,
+        user_security_key::UserSecurityKey,
+        user_server_group::UserServerGroup,
+        user_session::UserSession,
+        user_two_factor_code::UserTwoFactorCode,
     },
-    team_activity::TeamActivity,
-    user_activity::UserActivity,
-    user_api_key::UserApiKey,
-    user_email_verification::UserEmailVerification,
-    user_password_reset::UserPasswordReset,
-    user_security_key::UserSecurityKey,
-    user_server_group::UserServerGroup,
-    user_session::UserSession,
-    user_two_factor_code::UserTwoFactorCode,
+    secret::StoredSecrets,
 };
 use std::str::FromStr;
 
@@ -663,14 +666,16 @@ pub async fn define_background_tasks(
                             continue;
                         }
 
-                        let mut restic = restic.clone();
-                        if let Err(err) = restic.decrypt(&state.database).await {
-                            tracing::error!(
-                                backup_configuration = %config_uuid,
-                                "failed to decrypt restic configuration for prune job: {err:#?}"
-                            );
-                            continue;
-                        }
+                        let restic = match restic.clone().decrypt(&state.database).await {
+                            Ok(restic) => restic,
+                            Err(err) => {
+                                tracing::error!(
+                                    backup_configuration = %config_uuid,
+                                    "failed to decrypt restic configuration for prune job: {err:#?}"
+                                );
+                                continue;
+                            }
+                        };
                         let configuration = restic.into_wings_configuration();
 
                         for node_uuid in due_nodes {

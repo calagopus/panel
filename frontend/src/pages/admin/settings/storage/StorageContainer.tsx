@@ -7,7 +7,9 @@ import Select from '@/elements/input/Select.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { mappingToSelectData, storageDriverTypeLabelMapping } from '@/lib/enums.ts';
-import { adminSettingsStorageSchema } from '@/lib/schemas/admin/settings.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
+import { adminSettingsStorageUpdateSchema } from '@/lib/schemas/admin/settings.ts';
+import { storedSecretsKept } from '@/lib/secrets.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
@@ -18,7 +20,7 @@ import SettingsSaveButton from '../SettingsSaveButton.tsx';
 import { useSettingsSection } from '../useSettingsSection.ts';
 import { storageEmptyFormValues, storageToFormValues, useStorageDriverVariants } from './storageFormValues.tsx';
 
-type StorageValues = z.infer<typeof adminSettingsStorageSchema>;
+type StorageValues = z.infer<typeof adminSettingsStorageUpdateSchema>;
 
 export default function StorageContainer() {
   const { t } = useTranslations();
@@ -27,7 +29,7 @@ export default function StorageContainer() {
   const form = useForm<StorageValues>({
     initialValues: storageEmptyFormValues,
     ...liveValidation,
-    validate: zod4Resolver(adminSettingsStorageSchema),
+    validate: zod4Resolver(adminSettingsStorageUpdateSchema),
   });
 
   useHydrateForm(form, storageDriver, storageToFormValues);
@@ -35,14 +37,17 @@ export default function StorageContainer() {
 
   const { loading, submit, confirmOpened, closeConfirm, confirmSave } = useSettingsSection({
     form,
-    schema: adminSettingsStorageSchema,
+    schema: adminSettingsStorageUpdateSchema,
     storeKey: 'storageDriver',
     update: updateStorageSettings,
     successMessage: t('pages.admin.settings.tabs.storage.page.toast.updated', {}),
+    refetch: true,
     confirmBeforeSave: (values) => values.type !== storageDriver.type,
   });
 
-  const variants = useStorageDriverVariants();
+  const variants = useStorageDriverVariants({
+    secretKept: storedSecretsKept(storageDriver, form.values, { endpoint: sameUrlOrigin }),
+  });
 
   return (
     <AdminSubContentContainer title={t('pages.admin.settings.tabs.storage.page.title', {})} titleOrder={2}>

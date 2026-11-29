@@ -409,13 +409,6 @@ pub fn parse_private_key(
     }
 }
 
-pub fn validate_private_key(private_key: &str, _context: &()) -> Result<(), garde::Error> {
-    match russh::keys::PrivateKey::from_openssh(private_key) {
-        Ok(_) => Ok(()),
-        Err(err) => Err(garde::Error::new(format!("Invalid private key: {err}"))),
-    }
-}
-
 enum SshAuth {
     Password(compact_str::CompactString),
     PrivateKey(Arc<russh::keys::PrivateKey>),

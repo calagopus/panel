@@ -10,6 +10,7 @@ mod get {
         ApiError, GetState,
         models::server_backup::BackupDisk,
         response::{ApiResponse, ApiResponseResult},
+        secret::StoredSecrets,
     };
     use utoipa::ToSchema;
 
@@ -50,7 +51,7 @@ mod get {
             }
         };
 
-        let mut kopia_configuration = match backup_configuration.backup_configs.kopia {
+        let kopia_configuration = match backup_configuration.backup_configs.kopia {
             Some(config) => config,
             None => {
                 return ApiResponse::error("kopia configuration not found")
@@ -58,12 +59,12 @@ mod get {
                     .ok();
             }
         };
-        kopia_configuration.decrypt(&state.database).await?;
+        let kopia_configuration = kopia_configuration.decrypt(&state.database).await?;
 
         ApiResponse::new_serialized(Response {
             url: kopia_configuration.url,
             username: kopia_configuration.username,
-            password: kopia_configuration.password,
+            password: kopia_configuration.password.into_exposed(),
             fingerprint: kopia_configuration.fingerprint,
             tags: kopia_configuration.tags,
         })
