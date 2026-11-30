@@ -397,7 +397,7 @@ impl Cache {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            client.as_ref()
+            ratelimit_client_key(client.as_ref())
         );
 
         let now = chrono::Utc::now().timestamp() as u64;
@@ -521,7 +521,7 @@ impl Cache {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            client.as_ref()
+            ratelimit_client_key(client.as_ref())
         );
 
         let remote = match &self.client {
@@ -1448,5 +1448,46 @@ mod tests {
         let value: Option<String> = client.get(key.as_str()).await.unwrap();
         client.del(key.as_str()).await.unwrap();
         assert_eq!(value.as_deref(), Some("foreign"));
+    }
+}
+
+fn ratelimit_client_key(client: &str) -> std::borrow::Cow<'_, str> {
+    match client.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V6(ip)) if ip.to_ipv4_mapped().is_none() => {
+            let network = u128::from(ip) & (u128::MAX << 64);
+            std::borrow::Cow::Owned(format!("{}/64", std::net::Ipv6Addr::from(network)))
+        }
+        _ => std::borrow::Cow::Borrowed(client),
+    }
+}
+
+#[cfg(test)]
+mod ratelimit_client_key_tests {
+    use super::ratelimit_client_key;
+
+    #[test]
+    fn groups_ipv6_by_64_prefix() {
+        assert_eq!(
+            ratelimit_client_key("2001:db8:1:2:aaaa::1"),
+            "2001:db8:1:2::/64"
+        );
+        assert_eq!(
+            ratelimit_client_key("2001:db8:1:2:ffff:ffff:ffff:ffff"),
+            ratelimit_client_key("2001:db8:1:2::")
+        );
+        assert_ne!(
+            ratelimit_client_key("2001:db8:1:2::"),
+            ratelimit_client_key("2001:db8:1:3::")
+        );
+    }
+
+    #[test]
+    fn keeps_other_identifiers() {
+        assert_eq!(ratelimit_client_key("203.0.113.7"), "203.0.113.7");
+        assert_eq!(
+            ratelimit_client_key("::ffff:203.0.113.7"),
+            "::ffff:203.0.113.7"
+        );
+        assert_eq!(ratelimit_client_key("some-user-uuid"), "some-user-uuid");
     }
 }

@@ -34,6 +34,14 @@ mod delete {
 
         permissions.has_admin_permission("extensions.manage")?;
 
+        if !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can install, remove or rebuild extensions",
+            )
+            .with_status(axum::http::StatusCode::FORBIDDEN)
+            .ok();
+        }
+
         let extension_identifier = MetadataToml::convert_package_name_to_identifier(&package_name);
         if !MetadataToml::is_valid_package_identifier(&extension_identifier) {
             return ApiResponse::error("invalid package name")
