@@ -49,6 +49,7 @@ pub struct TeamPreset {
 
 impl BaseModel for TeamPreset {
     const NAME: &'static str = "team_preset";
+    const TABLE: &'static str = "team_presets";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

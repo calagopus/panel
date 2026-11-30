@@ -22,6 +22,10 @@ pub struct ServerAllocation {
 
 impl BaseModel for ServerAllocation {
     const NAME: &'static str = "server_allocation";
+    const TABLE: &'static str = "server_allocations";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::node_allocation::NodeAllocation,
+    >("allocation_", "allocation_uuid", "uuid")];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -38,7 +42,7 @@ impl BaseModel for ServerAllocation {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "server_allocations.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
@@ -51,13 +55,7 @@ impl BaseModel for ServerAllocation {
                 "server_allocations.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::node_allocation::NodeAllocation::base_columns(Some(
-            "allocation_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -66,7 +64,10 @@ impl BaseModel for ServerAllocation {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            allocation: super::node_allocation::NodeAllocation::map(Some("allocation_"), row)?,
+            allocation: super::node_allocation::NodeAllocation::map(
+                Some(&compact_str::format_compact!("{prefix}allocation_")),
+                row,
+            )?,
             notes: row.try_get(compact_str::format_compact!("{prefix}notes").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
@@ -218,10 +219,11 @@ impl ServerAllocation {
             r#"
             SELECT {}
             FROM server_allocations
-            JOIN node_allocations ON server_allocations.allocation_uuid = node_allocations.uuid
+            {joins}
             WHERE server_allocations.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_optional(database.read())
@@ -239,10 +241,11 @@ impl ServerAllocation {
             r#"
             SELECT {}
             FROM server_allocations
-            JOIN node_allocations ON server_allocations.allocation_uuid = node_allocations.uuid
+            {joins}
             WHERE server_allocations.server_uuid = $1 AND server_allocations.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(allocation_uuid)
@@ -264,7 +267,7 @@ impl ServerAllocation {
             format!(
                 r#"
                 FROM server_allocations
-                JOIN node_allocations ON server_allocations.allocation_uuid = node_allocations.uuid
+                {joins}
                 WHERE server_allocations.server_uuid = $1
                     AND (
                         $2 IS NULL
@@ -275,6 +278,7 @@ impl ServerAllocation {
                     )
                 "#,
                 search_uuid = super::uuid_search_sql(2, "server_allocations.uuid"),
+                joins = Self::joins_sql()
             ),
             "server_allocations.created, node_allocations.ip, node_allocations.port, server_allocations.uuid",
         )
@@ -292,11 +296,12 @@ impl ServerAllocation {
             r#"
             SELECT {}
             FROM server_allocations
-            JOIN node_allocations ON server_allocations.allocation_uuid = node_allocations.uuid
+            {joins}
             WHERE server_allocations.server_uuid = $1
             ORDER BY server_allocations.created, node_allocations.ip, node_allocations.port, server_allocations.uuid
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .fetch_all(database.read())

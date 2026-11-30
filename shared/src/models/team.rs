@@ -200,6 +200,12 @@ impl PreviewSample for Team {
 
 impl BaseModel for Team {
     const NAME: &'static str = "team";
+    const TABLE: &'static str = "teams";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::user::User>(
+        "owner_",
+        "owner_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -236,8 +242,6 @@ impl BaseModel for Team {
                 compact_str::format_compact!("{prefix}created"),
             ),
         ]);
-
-        columns.extend(super::user::User::base_columns(Some("owner_")));
         columns.extend(super::team_preset::TeamPreset::base_columns(Some(
             "membership_preset_",
         )));
@@ -251,7 +255,10 @@ impl BaseModel for Team {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            owner: super::user::User::map(Some("owner_"), row)?,
+            owner: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}owner_")),
+                row,
+            )?,
             name: row.try_get(compact_str::format_compact!("{prefix}name").as_str())?,
             description: row
                 .try_get(compact_str::format_compact!("{prefix}description").as_str())?,
@@ -275,13 +282,16 @@ impl BaseModel for Team {
 }
 
 impl Team {
-    /// The joins every team query shares, `$1` being the user the membership is resolved for.
-    const JOINS_SQL: &'static str = r#"
-        JOIN users ON users.uuid = teams.owner_uuid
-        LEFT JOIN roles ON roles.uuid = users.role_uuid
+    /// The membership joins every team query adds to [`BaseModel::joins_sql`], `$1` being the user
+    /// the membership is resolved for.
+    const MEMBERSHIP_JOINS_SQL: &'static str = r#"
         LEFT JOIN team_members ON team_members.team_uuid = teams.uuid AND team_members.user_uuid = $1
         LEFT JOIN team_presets ON team_presets.uuid = team_members.preset_uuid
     "#;
+
+    fn joins_with_membership_sql() -> compact_str::CompactString {
+        compact_str::format_compact!("{}{}", Self::joins_sql(), Self::MEMBERSHIP_JOINS_SQL)
+    }
 
     /// A team the user owns or was invited to, whether or not they accepted yet.
     pub async fn by_user_uuid_uuid(
@@ -297,7 +307,7 @@ impl Team {
             WHERE teams.uuid = $2 AND (teams.owner_uuid = $1 OR team_members.user_uuid = $1)
             "#,
             Self::columns_sql(None),
-            Self::JOINS_SQL
+            Self::joins_with_membership_sql()
         )))
         .bind(user_uuid)
         .bind(uuid)
@@ -322,7 +332,7 @@ impl Team {
                 {joins}
                 WHERE (teams.owner_uuid = $1 OR team_members.user_uuid = $1) AND {search}
                 "#,
-                joins = Self::JOINS_SQL,
+                joins = Self::joins_with_membership_sql(),
                 search = super::search_sql(2, &["teams.name"], &["teams.uuid"]),
             ),
             "teams.created, teams.uuid",
@@ -347,7 +357,7 @@ impl Team {
                 {joins}
                 WHERE {search}
                 "#,
-                joins = Self::JOINS_SQL,
+                joins = Self::joins_with_membership_sql(),
                 search = super::search_sql(
                     2,
                     &["teams.name", "users.username", "users.email"],
@@ -632,7 +642,7 @@ impl ByUuid for Team {
             WHERE teams.uuid = $2
             "#,
             Self::columns_sql(None),
-            Self::JOINS_SQL
+            Self::joins_with_membership_sql()
         )))
         .bind(None::<uuid::Uuid>)
         .bind(uuid)
@@ -654,7 +664,7 @@ impl ByUuid for Team {
             WHERE teams.uuid = $2
             "#,
             Self::columns_sql(None),
-            Self::JOINS_SQL
+            Self::joins_with_membership_sql()
         )))
         .bind(None::<uuid::Uuid>)
         .bind(uuid)

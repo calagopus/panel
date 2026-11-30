@@ -35,6 +35,7 @@ pub struct UserSession {
 
 impl BaseModel for UserSession {
     const NAME: &'static str = "user_session";
+    const TABLE: &'static str = "user_sessions";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

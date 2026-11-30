@@ -13,6 +13,7 @@ use sqlx::{
 };
 use std::{
     collections::{BTreeMap, HashSet},
+    fmt::Write,
     marker::PhantomData,
     pin::Pin,
     sync::{Arc, LazyLock},
@@ -239,8 +240,108 @@ pub trait SafeModelExtension: ModelExtension {
     fn name() -> &'static str;
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum JoinKind {
+    Inner,
+    Left,
+}
+
+/// A model inlined into its parent through a to-one join, selected under `prefix`.
+pub struct Relation {
+    prefix: &'static str,
+    kind: JoinKind,
+    column: &'static str,
+    references: &'static str,
+    table: &'static str,
+    alias: Option<&'static str>,
+    write_columns: fn(&str, &str, &mut String),
+    write_joins: fn(&str, bool, &mut String),
+}
+
+impl Relation {
+    const fn new<M: BaseModel>(
+        kind: JoinKind,
+        prefix: &'static str,
+        column: &'static str,
+        references: &'static str,
+    ) -> Self {
+        assert!(
+            !M::TABLE.is_empty(),
+            "inlined models must set BaseModel::TABLE"
+        );
+
+        Self {
+            prefix,
+            kind,
+            column,
+            references,
+            table: M::TABLE,
+            alias: None,
+            write_columns: M::write_columns,
+            write_joins: M::write_joins,
+        }
+    }
+
+    /// `JOIN {M::TABLE} ON {M::TABLE}.{references} = {parent}.{column}`. A `column` that is
+    /// already qualified is used verbatim.
+    pub const fn inner<M: BaseModel>(
+        prefix: &'static str,
+        column: &'static str,
+        references: &'static str,
+    ) -> Self {
+        Self::new::<M>(JoinKind::Inner, prefix, column, references)
+    }
+
+    pub const fn left<M: BaseModel>(
+        prefix: &'static str,
+        column: &'static str,
+        references: &'static str,
+    ) -> Self {
+        Self::new::<M>(JoinKind::Left, prefix, column, references)
+    }
+
+    /// Joins the table under `alias`, for a table the query already holds.
+    pub const fn alias(mut self, alias: &'static str) -> Self {
+        self.alias = Some(alias);
+        self
+    }
+
+    fn alias_under(&self, parent_alias: &str, parent_table: &str) -> compact_str::CompactString {
+        match self.alias {
+            Some(alias) => alias.into(),
+            None if parent_alias == parent_table => self.table.into(),
+            None => compact_str::format_compact!("{parent_alias}_{}", self.table),
+        }
+    }
+}
+
+/// Rewrites every `{table}.` qualifier in a column expression to `{alias}.`.
+fn requalify(sql: &mut String, expression: &str, table: &str, alias: &str) {
+    let mut rest = expression;
+
+    while let Some(index) = rest.find(table) {
+        let (before, after) = (&rest[..index], &rest[index + table.len()..]);
+        let bounded = !before
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.');
+
+        sql.push_str(before);
+        sql.push_str(if bounded && after.starts_with('.') {
+            alias
+        } else {
+            table
+        });
+        rest = after;
+    }
+
+    sql.push_str(rest);
+}
+
 pub trait BaseModel: Serialize + DeserializeOwned {
     const NAME: &'static str;
+    const TABLE: &'static str = "";
+    const RELATIONS: &'static [Relation] = &[];
 
     fn get_extension_list() -> &'static ModelExtensionList;
     fn get_extension_data(&self) -> &ModelExtensionData;
@@ -296,10 +397,68 @@ pub trait BaseModel: Serialize + DeserializeOwned {
 
     #[inline]
     fn columns_sql(prefix: Option<&str>) -> compact_str::CompactString {
-        Self::columns(prefix)
-            .iter()
-            .map(|(key, value)| compact_str::format_compact!("{key} as {value}"))
-            .join_compact(", ")
+        let mut sql = String::new();
+        Self::write_columns(Self::TABLE, prefix.unwrap_or_default(), &mut sql);
+
+        sql.into()
+    }
+
+    /// The joins behind [`Self::RELATIONS`], placed after the `FROM`/`JOIN` that brings in
+    /// [`Self::TABLE`].
+    #[inline]
+    fn joins_sql() -> compact_str::CompactString {
+        let mut sql = String::new();
+        Self::write_joins(Self::TABLE, false, &mut sql);
+
+        sql.into()
+    }
+
+    #[doc(hidden)]
+    fn write_columns(alias: &str, prefix: &str, sql: &mut String) {
+        for (key, value) in Self::columns(Some(prefix)) {
+            if !sql.is_empty() {
+                sql.push_str(", ");
+            }
+
+            if alias == Self::TABLE {
+                sql.push_str(key);
+            } else {
+                requalify(sql, key, Self::TABLE, alias);
+            }
+
+            let _ = write!(sql, " as {value}");
+        }
+
+        for relation in Self::RELATIONS {
+            (relation.write_columns)(
+                &relation.alias_under(alias, Self::TABLE),
+                &compact_str::format_compact!("{prefix}{}", relation.prefix),
+                sql,
+            );
+        }
+    }
+
+    #[doc(hidden)]
+    fn write_joins(alias: &str, left: bool, sql: &mut String) {
+        for relation in Self::RELATIONS {
+            let relation_alias = relation.alias_under(alias, Self::TABLE);
+            let left = left || relation.kind == JoinKind::Left;
+
+            sql.push_str(if left { "\nLEFT JOIN " } else { "\nJOIN " });
+            sql.push_str(relation.table);
+            if relation_alias != relation.table {
+                let _ = write!(sql, " AS {relation_alias}");
+            }
+
+            let _ = write!(sql, " ON {relation_alias}.{} = ", relation.references);
+            if relation.column.contains('.') {
+                sql.push_str(relation.column);
+            } else {
+                let _ = write!(sql, "{alias}.{}", relation.column);
+            }
+
+            (relation.write_joins)(&relation_alias, left, sql);
+        }
     }
 
     fn map_extensions(
@@ -1650,4 +1809,251 @@ pub trait IntoAdminApiObject {
         state: &crate::State,
         args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, DatabaseError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    macro_rules! test_model {
+        (
+            $model:ident, $table:literal,
+            columns: [$($expression:literal => $name:literal),* $(,)?],
+            relations: $relations:expr,
+            extensions: [$($extension:expr),* $(,)?] $(,)?
+        ) => {
+            #[derive(Serialize, Deserialize)]
+            struct $model;
+
+            impl BaseModel for $model {
+                const NAME: &'static str = stringify!($model);
+                const TABLE: &'static str = $table;
+                const RELATIONS: &'static [Relation] = $relations;
+
+                fn get_extension_list() -> &'static ModelExtensionList {
+                    static EXTENSIONS: LazyLock<ModelExtensionList> = LazyLock::new(|| {
+                        RwLock::new(vec![
+                            $(Box::new($extension) as Box<dyn ModelExtension + Send + Sync>),*
+                        ])
+                    });
+
+                    &EXTENSIONS
+                }
+
+                fn get_extension_data(&self) -> &ModelExtensionData {
+                    static EXTENSION_DATA: ModelExtensionData = Vec::new();
+
+                    &EXTENSION_DATA
+                }
+
+                fn base_columns(
+                    prefix: Option<&str>,
+                ) -> BTreeMap<&'static str, compact_str::CompactString> {
+                    let prefix = prefix.unwrap_or_default();
+
+                    BTreeMap::from([
+                        $(($expression, compact_str::format_compact!("{prefix}{}", $name))),*
+                    ])
+                }
+
+                fn map(_prefix: Option<&str>, _row: &PgRow) -> Result<Self, DatabaseError> {
+                    unreachable!()
+                }
+            }
+        };
+    }
+
+    struct AvatarExtension;
+
+    impl ModelExtension for AvatarExtension {
+        fn extension_name(&self) -> &'static str {
+            "avatar"
+        }
+
+        fn extended_columns(
+            &self,
+            prefix: &str,
+        ) -> BTreeMap<&'static str, compact_str::CompactString> {
+            BTreeMap::from([(
+                "users.avatar",
+                compact_str::format_compact!("{prefix}avatar"),
+            )])
+        }
+
+        fn map_extended(
+            &self,
+            _prefix: &str,
+            _row: &PgRow,
+        ) -> Result<ModelExtensionMapType, DatabaseError> {
+            unreachable!()
+        }
+    }
+
+    test_model!(
+        TestNode, "nodes",
+        columns: ["nodes.uuid" => "uuid", "nodes.name" => "name"],
+        relations: &[
+            Relation::left::<TestLocation>("loc_", "location_uuid", "uuid"),
+            Relation::inner::<TestUser>("own_", "owner_uuid", "uuid").alias("owner"),
+            Relation::inner::<TestRegion>("reg_", "locations.region_uuid", "uuid"),
+        ],
+        extensions: [],
+    );
+    test_model!(
+        TestLocation, "locations",
+        columns: ["locations.name" => "name"],
+        relations: &[Relation::inner::<TestBackupConfiguration>(
+            "cfg_",
+            "backup_configuration_uuid",
+            "uuid",
+        )],
+        extensions: [],
+    );
+    test_model!(
+        TestBackupConfiguration, "backup_configurations",
+        columns: ["backup_configurations.name" => "name"],
+        relations: &[],
+        extensions: [],
+    );
+    test_model!(
+        TestUser, "users",
+        columns: [
+            "users.username" => "username",
+            "(SELECT COUNT(*) FROM servers WHERE servers.owner_uuid = users.uuid)" => "server_count",
+        ],
+        relations: &[Relation::inner::<TestRole>("role_", "role_uuid", "uuid")],
+        extensions: [AvatarExtension],
+    );
+    test_model!(
+        TestRole, "roles",
+        columns: ["roles.name" => "name"],
+        relations: &[],
+        extensions: [],
+    );
+    test_model!(
+        TestRegion, "regions",
+        columns: ["regions.name" => "name"],
+        relations: &[],
+        extensions: [],
+    );
+
+    fn requalified(expression: &str, table: &str, alias: &str) -> String {
+        let mut sql = String::new();
+        requalify(&mut sql, expression, table, alias);
+
+        sql
+    }
+
+    fn output_aliases(columns_sql: &str) -> Vec<&str> {
+        columns_sql
+            .match_indices(" as ")
+            .filter_map(|(index, needle)| {
+                let rest = &columns_sql[index + needle.len()..];
+                let end = rest
+                    .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .unwrap_or(rest.len());
+
+                (rest[end..].is_empty() || rest[end..].starts_with(", ")).then(|| &rest[..end])
+            })
+            .collect()
+    }
+
+    // requalify
+    #[test]
+    fn requalify_rewrites_only_whole_table_qualifiers() {
+        assert_eq!(requalified("nodes.uuid", "nodes", "n"), "n.uuid");
+        assert_eq!(
+            requalified("lower(nodes.name)", "nodes", "n"),
+            "lower(n.name)"
+        );
+        assert_eq!(
+            requalified("xnodes.a, my_nodes.b, schema.nodes.c", "nodes", "n"),
+            "xnodes.a, my_nodes.b, schema.nodes.c"
+        );
+        assert_eq!(requalified("node.a, nodes.b", "node", "n"), "n.a, nodes.b");
+        assert_eq!(
+            requalified("(SELECT 1 FROM nodes WHERE nodes", "nodes", "n"),
+            "(SELECT 1 FROM nodes WHERE nodes"
+        );
+        assert_eq!(
+            requalified(
+                "COALESCE(nodes.a, (SELECT MAX(x) FROM y WHERE y.id = nodes.id AND nodes.b))",
+                "nodes",
+                "n"
+            ),
+            "COALESCE(n.a, (SELECT MAX(x) FROM y WHERE y.id = n.id AND n.b))"
+        );
+    }
+
+    // BaseModel::joins_sql
+    #[test]
+    fn joins_follow_relation_tree_with_aliases_and_inherited_left() {
+        assert_eq!(
+            TestNode::joins_sql(),
+            concat!(
+                "\nLEFT JOIN locations ON locations.uuid = nodes.location_uuid",
+                "\nLEFT JOIN backup_configurations ON backup_configurations.uuid = locations.backup_configuration_uuid",
+                "\nJOIN users AS owner ON owner.uuid = nodes.owner_uuid",
+                "\nJOIN roles AS owner_roles ON owner_roles.uuid = owner.role_uuid",
+                "\nJOIN regions ON regions.uuid = locations.region_uuid",
+            )
+        );
+    }
+
+    #[test]
+    fn inner_child_stays_inner_without_left_ancestor() {
+        assert_eq!(
+            TestLocation::joins_sql(),
+            "\nJOIN backup_configurations ON backup_configurations.uuid = locations.backup_configuration_uuid"
+        );
+        assert_eq!(TestRole::joins_sql(), "");
+    }
+
+    // BaseModel::columns_sql
+    #[test]
+    fn columns_are_prefixed_and_qualified_to_match_joins() {
+        assert_eq!(
+            TestNode::columns_sql(Some("n_")),
+            [
+                "nodes.name as n_name",
+                "nodes.uuid as n_uuid",
+                "locations.name as n_loc_name",
+                "backup_configurations.name as n_loc_cfg_name",
+                "(SELECT COUNT(*) FROM servers WHERE servers.owner_uuid = owner.uuid) as n_own_server_count",
+                "owner.avatar as n_own_avatar",
+                "owner.username as n_own_username",
+                "owner_roles.name as n_own_role_name",
+                "regions.name as n_reg_name",
+            ]
+            .join(", ")
+        );
+        assert_eq!(
+            TestUser::columns_sql(None),
+            "(SELECT COUNT(*) FROM servers WHERE servers.owner_uuid = users.uuid) as server_count, \
+             users.avatar as avatar, users.username as username, roles.name as role_name"
+        );
+    }
+
+    #[test]
+    fn real_model_columns_have_unique_aliases_within_postgres_limit() {
+        for (model, sql) in [
+            ("Server", server::Server::columns_sql(None)),
+            ("User", user::User::columns_sql(None)),
+            ("TeamMember", team_member::TeamMember::columns_sql(None)),
+            ("Node", node::Node::columns_sql(None)),
+            (
+                "ServerAllocation",
+                server_allocation::ServerAllocation::columns_sql(None),
+            ),
+        ] {
+            let aliases = output_aliases(&sql);
+            assert!(!aliases.is_empty(), "{model}: no aliases parsed");
+
+            let mut seen = HashSet::new();
+            for alias in aliases {
+                assert!(seen.insert(alias), "{model}: duplicate alias {alias}");
+                assert!(alias.len() <= 63, "{model}: alias {alias} exceeds 63 bytes");
+            }
+        }
+    }
 }

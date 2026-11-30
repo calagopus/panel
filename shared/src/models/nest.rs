@@ -39,6 +39,7 @@ impl PreviewSample for Nest {
 
 impl BaseModel for Nest {
     const NAME: &'static str = "nest";
+    const TABLE: &'static str = "nests";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

@@ -434,6 +434,7 @@ pub struct BackupConfiguration {
 
 impl BaseModel for BackupConfiguration {
     const NAME: &'static str = "backup_configuration";
+    const TABLE: &'static str = "backup_configurations";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

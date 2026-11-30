@@ -361,6 +361,7 @@ pub struct OAuthProviderMapping {
 
 impl BaseModel for OAuthProviderMapping {
     const NAME: &'static str = "oauth_provider_mapping";
+    const TABLE: &'static str = "oauth_provider_mappings";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

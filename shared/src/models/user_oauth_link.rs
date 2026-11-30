@@ -24,6 +24,7 @@ pub struct UserOAuthLink {
 
 impl BaseModel for UserOAuthLink {
     const NAME: &'static str = "user_oauth_link";
+    const TABLE: &'static str = "user_oauth_links";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

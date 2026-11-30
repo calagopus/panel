@@ -30,6 +30,7 @@ pub struct Role {
 
 impl BaseModel for Role {
     const NAME: &'static str = "role";
+    const TABLE: &'static str = "roles";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

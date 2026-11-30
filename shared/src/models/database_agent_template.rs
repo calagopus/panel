@@ -68,6 +68,7 @@ pub struct DatabaseAgentTemplate {
 
 impl BaseModel for DatabaseAgentTemplate {
     const NAME: &'static str = "database_agent_template";
+    const TABLE: &'static str = "database_agent_templates";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

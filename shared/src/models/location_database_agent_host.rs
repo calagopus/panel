@@ -20,6 +20,7 @@ pub struct LocationDatabaseAgentHost {
 
 impl BaseModel for LocationDatabaseAgentHost {
     const NAME: &'static str = "location_database_agent_host";
+    const TABLE: &'static str = "location_database_agent_hosts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

@@ -23,6 +23,12 @@ pub struct UserEmailVerification {
 
 impl BaseModel for UserEmailVerification {
     const NAME: &'static str = "user_email_verification";
+    const TABLE: &'static str = "user_email_verifications";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -39,7 +45,7 @@ impl BaseModel for UserEmailVerification {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "user_email_verifications.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
@@ -56,11 +62,7 @@ impl BaseModel for UserEmailVerification {
                 "user_email_verifications.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -69,7 +71,10 @@ impl BaseModel for UserEmailVerification {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            user: super::user::User::map(Some("user_"), row)?,
+            user: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}user_")),
+                row,
+            )?,
             email: row.try_get(compact_str::format_compact!("{prefix}email").as_str())?,
             token: row.try_get(compact_str::format_compact!("{prefix}token").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
@@ -226,12 +231,11 @@ impl UserEmailVerification {
                 AND user_email_verifications.token = crypt($2, user_email_verifications.token)
                 RETURNING *
             )
-            SELECT {}, {} FROM user_email_verifications
-            JOIN users ON users.uuid = user_email_verifications.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            SELECT {} FROM user_email_verifications
+            {joins}
             "#,
             Self::columns_sql(None),
-            super::user::User::columns_sql(Some("user_"))
+            joins = Self::joins_sql()
         )))
         .bind(token_start)
         .bind(token)

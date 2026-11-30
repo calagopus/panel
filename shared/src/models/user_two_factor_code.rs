@@ -21,6 +21,7 @@ pub struct UserTwoFactorCode {
 
 impl BaseModel for UserTwoFactorCode {
     const NAME: &'static str = "user_two_factor_code";
+    const TABLE: &'static str = "user_two_factor_codes";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

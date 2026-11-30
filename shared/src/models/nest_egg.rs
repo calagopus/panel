@@ -381,6 +381,7 @@ impl PreviewSample for NestEgg {
 
 impl BaseModel for NestEgg {
     const NAME: &'static str = "nest_egg";
+    const TABLE: &'static str = "nest_eggs";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

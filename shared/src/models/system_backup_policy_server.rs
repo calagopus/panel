@@ -20,6 +20,7 @@ pub struct SystemBackupPolicyServer {
 
 impl BaseModel for SystemBackupPolicyServer {
     const NAME: &'static str = "system_backup_policy_server";
+    const TABLE: &'static str = "system_backup_policy_servers";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

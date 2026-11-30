@@ -133,6 +133,7 @@ pub struct NodeAllocation {
 
 impl BaseModel for NodeAllocation {
     const NAME: &'static str = "node_allocation";
+    const TABLE: &'static str = "node_allocations";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

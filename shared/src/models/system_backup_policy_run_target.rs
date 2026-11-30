@@ -61,6 +61,7 @@ pub struct SystemBackupPolicyRunTarget {
 
 impl BaseModel for SystemBackupPolicyRunTarget {
     const NAME: &'static str = "system_backup_policy_run_target";
+    const TABLE: &'static str = "system_backup_policy_run_targets";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

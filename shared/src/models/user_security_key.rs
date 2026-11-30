@@ -29,6 +29,7 @@ pub struct UserSecurityKey {
 
 impl BaseModel for UserSecurityKey {
     const NAME: &'static str = "user_security_key";
+    const TABLE: &'static str = "user_security_keys";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

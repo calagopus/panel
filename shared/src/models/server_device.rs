@@ -20,6 +20,7 @@ pub struct ServerDevice {
 
 impl BaseModel for ServerDevice {
     const NAME: &'static str = "server_device";
+    const TABLE: &'static str = "server_devices";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

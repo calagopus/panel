@@ -15,6 +15,7 @@ pub struct UserRecoveryCode {
 
 impl BaseModel for UserRecoveryCode {
     const NAME: &'static str = "user_recovery_code";
+    const TABLE: &'static str = "user_recovery_codes";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

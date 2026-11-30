@@ -135,6 +135,7 @@ pub struct NestEggVariable {
 
 impl BaseModel for NestEggVariable {
     const NAME: &'static str = "nest_egg_variable";
+    const TABLE: &'static str = "nest_egg_variables";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

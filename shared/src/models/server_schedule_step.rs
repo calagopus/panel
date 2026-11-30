@@ -34,6 +34,7 @@ pub struct ServerScheduleStep {
 
 impl BaseModel for ServerScheduleStep {
     const NAME: &'static str = "server_schedule_step";
+    const TABLE: &'static str = "server_schedule_steps";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

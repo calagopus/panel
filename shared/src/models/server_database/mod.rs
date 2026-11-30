@@ -45,6 +45,14 @@ pub struct ServerDatabase {
 
 impl BaseModel for ServerDatabase {
     const NAME: &'static str = "server_database";
+    const TABLE: &'static str = "server_databases";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::database_host::DatabaseHost,
+    >(
+        "database_host_",
+        "database_host_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -61,7 +69,7 @@ impl BaseModel for ServerDatabase {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "server_databases.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
@@ -90,13 +98,7 @@ impl BaseModel for ServerDatabase {
                 "server_databases.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::database_host::DatabaseHost::base_columns(Some(
-            "database_host_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -108,7 +110,10 @@ impl BaseModel for ServerDatabase {
             server: super::server::Server::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}server_uuid").as_str())?,
             ),
-            database_host: super::database_host::DatabaseHost::map(Some("database_host_"), row)?,
+            database_host: super::database_host::DatabaseHost::map(
+                Some(&compact_str::format_compact!("{prefix}database_host_")),
+                row,
+            )?,
             name: row.try_get(compact_str::format_compact!("{prefix}name").as_str())?,
             locked: row.try_get(compact_str::format_compact!("{prefix}locked").as_str())?,
             username: row.try_get(compact_str::format_compact!("{prefix}username").as_str())?,
@@ -137,10 +142,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.server_uuid = $1 AND server_databases.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(uuid)
@@ -159,10 +165,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.database_host_uuid = $1 AND server_databases.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(database_host_uuid)
         .bind(uuid)
@@ -180,12 +187,13 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.username = $1 OR server_databases.name = $1
             ORDER BY server_databases.username = $1 DESC
             LIMIT 1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(identifier)
         .fetch_optional(database.read())
@@ -206,11 +214,12 @@ impl ServerDatabase {
             format!(
                 r#"
                 FROM server_databases
-                JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+                {joins}
                 WHERE server_databases.database_host_uuid = $1 AND {search}
                 "#,
                 search =
                     super::search_sql(2, &["server_databases.name"], &["server_databases.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_databases.created, server_databases.uuid",
         )
@@ -232,11 +241,12 @@ impl ServerDatabase {
             format!(
                 r#"
                 FROM server_databases
-                JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+                {joins}
                 WHERE server_databases.server_uuid = $1 AND {search}
                 "#,
                 search =
                     super::search_sql(2, &["server_databases.name"], &["server_databases.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_databases.created, server_databases.uuid",
         )
@@ -254,10 +264,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.server_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .fetch_all(database.read())
@@ -292,10 +303,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.database_host_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(database_host_uuid)
         .fetch_all(database.read())
@@ -660,10 +672,11 @@ impl ByUuid for ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -680,10 +693,11 @@ impl ByUuid for ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)

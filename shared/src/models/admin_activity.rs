@@ -58,6 +58,12 @@ pub struct AdminActivity {
 
 impl BaseModel for AdminActivity {
     const NAME: &'static str = "admin_activity";
+    const TABLE: &'static str = "admin_activities";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::left::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -74,7 +80,7 @@ impl BaseModel for AdminActivity {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "admin_activities.impersonator_uuid",
                 compact_str::format_compact!("{prefix}impersonator_uuid"),
@@ -99,11 +105,7 @@ impl BaseModel for AdminActivity {
                 "admin_activities.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -112,10 +114,15 @@ impl BaseModel for AdminActivity {
 
         Ok(Self {
             user: if row
-                .try_get::<uuid::Uuid, _>("user_uuid".to_string().as_str())
-                .is_ok()
+                .try_get::<Option<uuid::Uuid>, _>(
+                    compact_str::format_compact!("{prefix}user_uuid").as_str(),
+                )?
+                .is_some()
             {
-                Some(super::user::User::map(Some("user_"), row)?)
+                Some(super::user::User::map(
+                    Some(&compact_str::format_compact!("{prefix}user_")),
+                    row,
+                )?)
             } else {
                 None
             },
@@ -145,12 +152,14 @@ impl AdminActivity {
     ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
         super::PaginatedQueryBuilder::new(
             Self::columns_sql(None),
-            r#"
-            FROM admin_activities
-            LEFT JOIN users ON users.uuid = admin_activities.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            WHERE ($1 IS NULL OR admin_activities.event ILIKE '%' || $1 || '%' OR users.username ILIKE '%' || $1 || '%')
-            "#,
+            format!(
+                r#"
+                FROM admin_activities
+                {joins}
+                WHERE ($1 IS NULL OR admin_activities.event ILIKE '%' || $1 || '%' OR users.username ILIKE '%' || $1 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
             "admin_activities.created DESC, admin_activities.ctid DESC",
         )
         .bind(search)
@@ -167,12 +176,14 @@ impl AdminActivity {
     ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
         super::PaginatedQueryBuilder::new(
             Self::columns_sql(None),
-            r#"
-            FROM admin_activities
-            LEFT JOIN users ON users.uuid = admin_activities.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            WHERE admin_activities.user_uuid = $1 AND ($2 IS NULL OR admin_activities.event ILIKE '%' || $2 || '%' OR users.username ILIKE '%' || $2 || '%')
-            "#,
+            format!(
+                r#"
+                FROM admin_activities
+                {joins}
+                WHERE admin_activities.user_uuid = $1 AND ($2 IS NULL OR admin_activities.event ILIKE '%' || $2 || '%' OR users.username ILIKE '%' || $2 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
             "admin_activities.created DESC, admin_activities.ctid DESC",
         )
         .bind(user_uuid)

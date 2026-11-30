@@ -73,6 +73,7 @@ pub struct ResolvedInstanceSpec {
 
 impl BaseModel for ServerDatabaseInstance {
     const NAME: &'static str = "server_database_agent";
+    const TABLE: &'static str = "server_database_instances";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

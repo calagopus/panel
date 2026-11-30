@@ -39,6 +39,11 @@ pub struct TeamMember {
 
 impl BaseModel for TeamMember {
     const NAME: &'static str = "team_member";
+    const TABLE: &'static str = "team_members";
+    const RELATIONS: &'static [super::Relation] = &[
+        super::Relation::inner::<super::user::User>("user_", "user_uuid", "uuid"),
+        super::Relation::inner::<super::team_preset::TeamPreset>("preset_", "preset_uuid", "uuid"),
+    ];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -55,7 +60,7 @@ impl BaseModel for TeamMember {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "team_members.team_uuid",
                 compact_str::format_compact!("{prefix}team_uuid"),
@@ -76,14 +81,7 @@ impl BaseModel for TeamMember {
                 "team_members.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-        columns.extend(super::team_preset::TeamPreset::base_columns(Some(
-            "preset_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -92,8 +90,14 @@ impl BaseModel for TeamMember {
 
         Ok(Self {
             team_uuid: row.try_get(compact_str::format_compact!("{prefix}team_uuid").as_str())?,
-            user: super::user::User::map(Some("user_"), row)?,
-            preset: super::team_preset::TeamPreset::map(Some("preset_"), row)?,
+            user: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}user_")),
+                row,
+            )?,
+            preset: super::team_preset::TeamPreset::map(
+                Some(&compact_str::format_compact!("{prefix}preset_")),
+                row,
+            )?,
             management: row.try_get(compact_str::format_compact!("{prefix}management").as_str())?,
             inviter: super::user::User::get_fetchable_from_row(
                 row,
@@ -111,12 +115,6 @@ impl BaseModel for TeamMember {
 }
 
 impl TeamMember {
-    const JOINS_SQL: &'static str = r#"
-        JOIN users ON users.uuid = team_members.user_uuid
-        LEFT JOIN roles ON roles.uuid = users.role_uuid
-        JOIN team_presets ON team_presets.uuid = team_members.preset_uuid
-    "#;
-
     pub(super) fn permissions_cache_key(
         team_uuid: uuid::Uuid,
         user_uuid: uuid::Uuid,
@@ -186,7 +184,7 @@ impl TeamMember {
             WHERE team_members.team_uuid = $1 AND team_members.user_uuid = $2
             "#,
             Self::columns_sql(None),
-            Self::JOINS_SQL
+            Self::joins_sql()
         )))
         .bind(team_uuid)
         .bind(user_uuid)
@@ -211,7 +209,7 @@ impl TeamMember {
                 {joins}
                 WHERE team_members.team_uuid = $1 AND {search}
                 "#,
-                joins = Self::JOINS_SQL,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["users.username"], &["users.uuid"]),
             ),
             "team_presets.weight DESC, team_members.created, team_members.user_uuid",
@@ -237,7 +235,7 @@ impl TeamMember {
                 {joins}
                 WHERE team_members.team_uuid = $1 AND team_members.accepted IS NOT NULL AND {search}
                 "#,
-                joins = Self::JOINS_SQL,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["users.username"], &["users.uuid"]),
             ),
             "team_presets.weight DESC, team_members.created, team_members.user_uuid",
@@ -470,7 +468,7 @@ impl TeamMember {
             WHERE team_members.team_uuid = $1 AND team_members.user_uuid = $2
             "#,
             Self::columns_sql(None),
-            Self::JOINS_SQL
+            Self::joins_sql()
         )))
         .bind(options.team.uuid)
         .bind(user_uuid)

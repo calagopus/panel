@@ -27,6 +27,7 @@ pub struct ServerBackupGroup {
 
 impl BaseModel for ServerBackupGroup {
     const NAME: &'static str = "server_backup_group";
+    const TABLE: &'static str = "server_backup_groups";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

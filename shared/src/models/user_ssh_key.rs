@@ -25,6 +25,7 @@ pub struct UserSshKey {
 
 impl BaseModel for UserSshKey {
     const NAME: &'static str = "user_ssh_key";
+    const TABLE: &'static str = "user_ssh_keys";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

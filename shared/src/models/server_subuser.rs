@@ -26,6 +26,12 @@ pub struct ServerSubuser {
 
 impl BaseModel for ServerSubuser {
     const NAME: &'static str = "server_subuser";
+    const TABLE: &'static str = "server_subusers";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -42,7 +48,7 @@ impl BaseModel for ServerSubuser {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "server_subusers.server_uuid",
                 compact_str::format_compact!("{prefix}server_uuid"),
@@ -59,11 +65,7 @@ impl BaseModel for ServerSubuser {
                 "server_subusers.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -71,7 +73,10 @@ impl BaseModel for ServerSubuser {
         let prefix = prefix.unwrap_or_default();
 
         Ok(Self {
-            user: super::user::User::map(Some("user_"), row)?,
+            user: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}user_")),
+                row,
+            )?,
             server: super::server::Server::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}server_uuid").as_str())?,
             ),
@@ -182,11 +187,11 @@ impl ServerSubuser {
             r#"
             SELECT {}
             FROM server_subusers
-            JOIN users ON users.uuid = server_subusers.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE server_subusers.server_uuid = $1 AND server_subusers.user_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(user_uuid)
@@ -208,11 +213,11 @@ impl ServerSubuser {
             format!(
                 r#"
                 FROM server_subusers
-                JOIN users ON users.uuid = server_subusers.user_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE server_subusers.server_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["users.username"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_subusers.created, server_subusers.server_uuid, server_subusers.user_uuid",
         )
@@ -324,11 +329,11 @@ impl ServerSubuser {
             r#"
             SELECT {}
             FROM server_subusers
-            JOIN users ON users.uuid = server_subusers.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE server_subusers.server_uuid = $1 AND users.username = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(username.as_str())

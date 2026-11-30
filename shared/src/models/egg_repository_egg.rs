@@ -25,6 +25,7 @@ pub struct EggRepositoryEgg {
 
 impl BaseModel for EggRepositoryEgg {
     const NAME: &'static str = "egg_repository_egg";
+    const TABLE: &'static str = "egg_repository_eggs";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

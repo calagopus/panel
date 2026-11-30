@@ -102,6 +102,7 @@ pub struct Announcement {
 
 impl BaseModel for Announcement {
     const NAME: &'static str = "announcement";
+    const TABLE: &'static str = "announcements";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

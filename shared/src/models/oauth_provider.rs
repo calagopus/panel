@@ -62,6 +62,7 @@ pub struct OAuthProvider {
 
 impl BaseModel for OAuthProvider {
     const NAME: &'static str = "oauth_provider";
+    const TABLE: &'static str = "oauth_providers";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

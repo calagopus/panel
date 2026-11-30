@@ -57,6 +57,7 @@ pub struct UserActivity {
 
 impl BaseModel for UserActivity {
     const NAME: &'static str = "user_activity";
+    const TABLE: &'static str = "user_activities";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

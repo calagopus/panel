@@ -103,6 +103,10 @@ pub struct Node {
 
 impl BaseModel for Node {
     const NAME: &'static str = "node";
+    const TABLE: &'static str = "nodes";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::location::Location,
+    >("location_", "location_uuid", "uuid")];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -119,7 +123,7 @@ impl BaseModel for Node {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             ("nodes.uuid", compact_str::format_compact!("{prefix}uuid")),
             (
                 "nodes.backup_configuration_uuid",
@@ -165,11 +169,7 @@ impl BaseModel for Node {
                 "nodes.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::location::Location::base_columns(Some("location_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -178,7 +178,10 @@ impl BaseModel for Node {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            location: super::location::Location::map(Some("location_"), row)?,
+            location: super::location::Location::map(
+                Some(&compact_str::format_compact!("{prefix}location_")),
+                row,
+            )?,
             backup_configuration:
                 super::backup_configuration::BackupConfiguration::get_fetchable_from_row(
                     row,
@@ -245,10 +248,11 @@ impl ResolvableModel for Node {
             r#"
             SELECT {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.token_id = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(token_id)
         .fetch_optional(database.read())
@@ -284,10 +288,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE nodes.location_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -309,10 +314,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE nodes.backup_configuration_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -333,10 +339,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE {search}
                 "#,
                 search = super::search_sql(1, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -365,7 +372,7 @@ impl Node {
             )
             SELECT {}, COALESCE(u.used_memory, 0) AS used_memory, COALESCE(u.used_disk, 0) AS used_disk
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             LEFT JOIN server_usage u ON nodes.uuid = u.node_uuid
             WHERE nodes.location_uuid = ANY($1)
             AND nodes.deployment_enabled
@@ -387,6 +394,7 @@ impl Node {
                 )
             "#,
             Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(location_uuids)
         .bind(limits.memory)
@@ -449,10 +457,11 @@ impl Node {
             r#"
             SELECT {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.name = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(name)
         .fetch_optional(database.read())
@@ -1104,11 +1113,12 @@ impl ByUuid for Node {
             r#"
             SELECT {}, {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.uuid = $1
             "#,
             Self::columns_sql(None),
             super::location::Location::columns_sql(Some("location_")),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1125,11 +1135,12 @@ impl ByUuid for Node {
             r#"
             SELECT {}, {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.uuid = $1
             "#,
             Self::columns_sql(None),
             super::location::Location::columns_sql(Some("location_")),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)

@@ -20,6 +20,7 @@ pub struct SystemBackupPolicyDatabaseAgentHost {
 
 impl BaseModel for SystemBackupPolicyDatabaseAgentHost {
     const NAME: &'static str = "system_backup_policy_database_agent_host";
+    const TABLE: &'static str = "system_backup_policy_database_agent_hosts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

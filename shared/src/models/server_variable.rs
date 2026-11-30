@@ -21,6 +21,7 @@ pub struct ServerVariable {
 
 impl BaseModel for ServerVariable {
     const NAME: &'static str = "server_variable";
+    const TABLE: &'static str = "server_variables";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

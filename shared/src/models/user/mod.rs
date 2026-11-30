@@ -88,6 +88,12 @@ impl PreviewSample for User {
 
 impl BaseModel for User {
     const NAME: &'static str = "user";
+    const TABLE: &'static str = "users";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::left::<super::role::Role>(
+        "role_",
+        "role_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -104,7 +110,7 @@ impl BaseModel for User {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             ("users.uuid", compact_str::format_compact!("{prefix}uuid")),
             (
                 "users.external_id",
@@ -176,11 +182,7 @@ impl BaseModel for User {
                 "users.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::role::Role::base_columns(Some("role_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -190,12 +192,15 @@ impl BaseModel for User {
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
             role: if row
-                .try_get::<uuid::Uuid, _>(
+                .try_get::<Option<uuid::Uuid>, _>(
                     compact_str::format_compact!("{prefix}role_uuid").as_str(),
-                )
-                .is_ok()
+                )?
+                .is_some()
             {
-                Some(super::role::Role::map(Some("role_"), row)?)
+                Some(super::role::Role::map(
+                    Some(&compact_str::format_compact!("{prefix}role_")),
+                    row,
+                )?)
             } else {
                 None
             },
@@ -348,10 +353,11 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.external_id = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(external_id)
         .fetch_optional(database.read())
@@ -413,12 +419,13 @@ impl User {
             r#"
             SELECT {}, {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             JOIN user_security_keys ON user_security_keys.user_uuid = users.uuid
             WHERE user_security_keys.credential_id = $1
             "#,
             Self::columns_sql(None),
-            super::user_security_key::UserSecurityKey::columns_sql(Some("security_key_"))
+            super::user_security_key::UserSecurityKey::columns_sql(Some("security_key_")),
+            joins = Self::joins_sql()
         )))
         .bind(credential_id.to_vec())
         .fetch_optional(database.read())
@@ -440,10 +447,11 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.email) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(email)
         .fetch_optional(database.read())
@@ -540,10 +548,11 @@ impl User {
             r#"
             SELECT {}, users.password AS password_hash
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.email) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(email)
         .fetch_optional(database.read())
@@ -560,10 +569,11 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.username) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .fetch_optional(database.read())
@@ -581,10 +591,11 @@ impl User {
             r#"
             SELECT {}, users.password AS password_hash
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.username) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .fetch_optional(database.read())
@@ -758,11 +769,12 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             JOIN user_ssh_keys ON user_ssh_keys.user_uuid = users.uuid
             WHERE lower(users.username) = lower($1) AND user_ssh_keys.fingerprint = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .bind(
@@ -788,10 +800,11 @@ impl User {
             format!(
                 r#"
                 FROM users
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE users.role_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["users.username", "users.email"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "users.created, users.uuid",
         )
@@ -812,10 +825,11 @@ impl User {
             format!(
                 r#"
                 FROM users
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE {search}
                 "#,
                 search = super::search_sql(1, &["users.username", "users.email"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "users.created, users.uuid",
         )
@@ -1610,10 +1624,11 @@ impl ByUuid for User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1630,10 +1645,11 @@ impl ByUuid for User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)

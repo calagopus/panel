@@ -47,6 +47,7 @@ pub struct ServerSchedule {
 
 impl BaseModel for ServerSchedule {
     const NAME: &'static str = "server_schedule";
+    const TABLE: &'static str = "server_schedules";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

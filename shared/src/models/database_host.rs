@@ -266,6 +266,7 @@ pub struct DatabaseHost {
 
 impl BaseModel for DatabaseHost {
     const NAME: &'static str = "database_host";
+    const TABLE: &'static str = "database_hosts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

@@ -38,6 +38,7 @@ pub struct UserApiKey {
 
 impl BaseModel for UserApiKey {
     const NAME: &'static str = "user_api_key";
+    const TABLE: &'static str = "user_api_keys";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

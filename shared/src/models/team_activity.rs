@@ -60,6 +60,12 @@ pub struct TeamActivity {
 
 impl BaseModel for TeamActivity {
     const NAME: &'static str = "team_activity";
+    const TABLE: &'static str = "team_activities";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::left::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -76,7 +82,7 @@ impl BaseModel for TeamActivity {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "team_activities.impersonator_uuid",
                 compact_str::format_compact!("{prefix}impersonator_uuid"),
@@ -101,11 +107,7 @@ impl BaseModel for TeamActivity {
                 "team_activities.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -113,8 +115,16 @@ impl BaseModel for TeamActivity {
         let prefix = prefix.unwrap_or_default();
 
         Ok(Self {
-            user: if row.try_get::<uuid::Uuid, _>("user_uuid").is_ok() {
-                Some(super::user::User::map(Some("user_"), row)?)
+            user: if row
+                .try_get::<Option<uuid::Uuid>, _>(
+                    compact_str::format_compact!("{prefix}user_uuid").as_str(),
+                )?
+                .is_some()
+            {
+                Some(super::user::User::map(
+                    Some(&compact_str::format_compact!("{prefix}user_")),
+                    row,
+                )?)
             } else {
                 None
             },
@@ -145,12 +155,14 @@ impl TeamActivity {
     ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
         super::PaginatedQueryBuilder::new(
             Self::columns_sql(None),
-            r#"
-            FROM team_activities
-            LEFT JOIN users ON users.uuid = team_activities.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            WHERE team_activities.team_uuid = $1 AND ($2 IS NULL OR team_activities.event ILIKE '%' || $2 || '%' OR users.username ILIKE '%' || $2 || '%')
-            "#,
+            format!(
+                r#"
+                FROM team_activities
+                {joins}
+                WHERE team_activities.team_uuid = $1 AND ($2 IS NULL OR team_activities.event ILIKE '%' || $2 || '%' OR users.username ILIKE '%' || $2 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
             "team_activities.created DESC, team_activities.ctid DESC",
         )
         .bind(team_uuid)

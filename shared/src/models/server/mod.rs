@@ -323,6 +323,17 @@ impl PreviewSample for Server {
 
 impl BaseModel for Server {
     const NAME: &'static str = "server";
+    const TABLE: &'static str = "servers";
+    const RELATIONS: &'static [super::Relation] = &[
+        super::Relation::left::<super::server_allocation::ServerAllocation>(
+            "allocation_",
+            "allocation_uuid",
+            "uuid",
+        ),
+        super::Relation::inner::<super::user::User>("owner_", "owner_uuid", "uuid"),
+        super::Relation::inner::<super::nest_egg::NestEgg>("egg_", "egg_uuid", "uuid"),
+        super::Relation::inner::<super::nest::Nest>("nest_", "nest_eggs.nest_uuid", "uuid"),
+    ];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -339,7 +350,7 @@ impl BaseModel for Server {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             ("servers.uuid", compact_str::format_compact!("{prefix}uuid")),
             (
                 "servers.uuid_short",
@@ -366,7 +377,7 @@ impl BaseModel for Server {
                 compact_str::format_compact!("{prefix}team_uuid"),
             ),
             (
-                "teams.name",
+                "(SELECT teams.name FROM teams WHERE teams.uuid = servers.team_uuid)",
                 compact_str::format_compact!("{prefix}team_name"),
             ),
             (
@@ -469,16 +480,7 @@ impl BaseModel for Server {
                 "servers.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::server_allocation::ServerAllocation::base_columns(
-            Some("allocation_"),
-        ));
-        columns.extend(super::user::User::base_columns(Some("owner_")));
-        columns.extend(super::nest_egg::NestEgg::base_columns(Some("egg_")));
-        columns.extend(super::nest::Nest::base_columns(Some("nest_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -502,13 +504,13 @@ impl BaseModel for Server {
             external_id: row
                 .try_get(compact_str::format_compact!("{prefix}external_id").as_str())?,
             allocation: if row
-                .try_get::<uuid::Uuid, _>(
+                .try_get::<Option<uuid::Uuid>, _>(
                     compact_str::format_compact!("{prefix}allocation_uuid").as_str(),
-                )
-                .is_ok()
+                )?
+                .is_some()
             {
                 Some(super::server_allocation::ServerAllocation::map(
-                    Some("allocation_"),
+                    Some(&compact_str::format_compact!("{prefix}allocation_")),
                     row,
                 )?)
             } else {
@@ -526,11 +528,20 @@ impl BaseModel for Server {
                 row,
                 compact_str::format_compact!("{prefix}destination_node_uuid"),
             ),
-            owner: super::user::User::map(Some("owner_"), row)?,
+            owner: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}owner_")),
+                row,
+            )?,
             team_uuid: row.try_get(compact_str::format_compact!("{prefix}team_uuid").as_str())?,
             team_name: row.try_get(compact_str::format_compact!("{prefix}team_name").as_str())?,
-            egg: Box::new(super::nest_egg::NestEgg::map(Some("egg_"), row)?),
-            nest: Box::new(super::nest::Nest::map(Some("nest_"), row)?),
+            egg: Box::new(super::nest_egg::NestEgg::map(
+                Some(&compact_str::format_compact!("{prefix}egg_")),
+                row,
+            )?),
+            nest: Box::new(super::nest::Nest::map(
+                Some(&compact_str::format_compact!("{prefix}nest_")),
+                row,
+            )?),
             backup_configuration:
                 super::backup_configuration::BackupConfiguration::get_fetchable_from_row(
                     row,
@@ -629,16 +640,11 @@ impl ResolvableModel for Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE servers.uuid_short = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid_short as i32)
         .fetch_optional(database.read())
@@ -706,16 +712,11 @@ impl Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE (servers.node_uuid = $1 OR servers.destination_node_uuid = $1) AND servers.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(node_uuid)
         .bind(uuid)
@@ -733,16 +734,11 @@ impl Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE servers.external_id = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(external_id)
         .fetch_optional(database.read())
@@ -759,13 +755,7 @@ impl Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE servers.{} = $1
             "#,
             Self::columns_sql(None),
@@ -773,7 +763,8 @@ impl Server {
                 8 => "uuid_short",
                 36 => "uuid",
                 _ => return Ok(None),
-            }
+            },
+            joins = Self::joins_sql()
         );
 
         let mut row = sqlx::query(sqlx::AssertSqlSafe(query));
@@ -864,13 +855,7 @@ impl Server {
             r#"
             SELECT {}, {access_columns}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             {access_joins}
             WHERE servers.uuid = ANY($3) AND ({accessible} OR $2)
             ORDER BY array_position($3, servers.uuid)
@@ -879,6 +864,7 @@ impl Server {
             access_columns = Self::ACCESS_COLUMNS_SQL,
             access_joins = Self::ACCESS_JOINS_SQL,
             accessible = Self::ACCESSIBLE_SQL,
+            joins = Self::joins_sql()
         )))
         .bind(permissions.user_uuid())
         .bind(permissions.has_admin_permission("servers.read").is_ok())
@@ -905,17 +891,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.owner_uuid = $1 AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(2, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -943,19 +924,14 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE servers.team_uuid = $2 AND ({search} OR {allocation_search})
                 "#,
                 access_joins = Self::ACCESS_JOINS_SQL,
                 search = super::search_sql(3, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(4),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -984,17 +960,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.owner_uuid = $1 AND servers.team_uuid IS DISTINCT FROM $2 AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(3, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(4),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1022,13 +993,7 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE servers.uuid = ANY($2)
                     AND ({accessible} OR $4)
@@ -1036,8 +1001,13 @@ impl Server {
                 "#,
                 access_joins = Self::ACCESS_JOINS_SQL,
                 accessible = Self::ACCESSIBLE_SQL,
-                search = super::search_sql(3, &["servers.name", "users.username", "users.email"], &["servers.uuid"]),
+                search = super::search_sql(
+                    3,
+                    &["servers.name", "users.username", "users.email"],
+                    &["servers.uuid"]
+                ),
                 allocation_search = Self::allocation_search_sql(5),
+                joins = Self::joins_sql()
             ),
             "array_position($2, servers.uuid), servers.created",
         )
@@ -1065,13 +1035,7 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE
                     servers.uuid IN ({accessible_uuids})
@@ -1079,8 +1043,13 @@ impl Server {
                 "#,
                 access_joins = Self::ACCESS_JOINS_SQL,
                 accessible_uuids = Self::ACCESSIBLE_UUIDS_SQL,
-                search = super::search_sql(2, &["servers.name", "users.username", "users.email"], &["servers.uuid"]),
+                search = super::search_sql(
+                    2,
+                    &["servers.name", "users.username", "users.email"],
+                    &["servers.uuid"]
+                ),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1131,13 +1100,7 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE
                     NOT {accessible}
@@ -1145,8 +1108,13 @@ impl Server {
                 "#,
                 access_joins = Self::ACCESS_JOINS_SQL,
                 accessible = Self::ACCESSIBLE_SQL,
-                search = super::search_sql(2, &["servers.name", "users.username", "users.email"], &["servers.uuid"]),
+                search = super::search_sql(
+                    2,
+                    &["servers.name", "users.username", "users.email"],
+                    &["servers.uuid"]
+                ),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1180,13 +1148,7 @@ impl Server {
                 r#"
                 FROM server_tunnels
                 JOIN servers ON servers.uuid = server_tunnels.server_uuid
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE
                     servers.uuid IN ({accessible_uuids})
@@ -1201,6 +1163,7 @@ impl Server {
                 accessible_uuids = Self::ACCESSIBLE_UUIDS_SQL,
                 search = super::search_sql(3, &["servers.name", "users.username", "users.email"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(6),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1235,13 +1198,7 @@ impl Server {
                 r#"
                 FROM server_tunnels
                 JOIN servers ON servers.uuid = server_tunnels.server_uuid
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 {access_joins}
                 WHERE
                     NOT {accessible}
@@ -1256,6 +1213,7 @@ impl Server {
                 accessible = Self::ACCESSIBLE_SQL,
                 search = super::search_sql(3, &["servers.name", "users.username", "users.email"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(6),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1281,16 +1239,11 @@ impl Server {
             SELECT {}
             FROM server_firewalls
             JOIN servers ON servers.uuid = server_firewalls.server_uuid
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE (servers.egg_uuid, servers.node_uuid) IN (SELECT * FROM UNNEST($1::uuid[], $2::uuid[]))
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(egg_uuids)
         .bind(node_uuids)
@@ -1316,17 +1269,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.node_uuid = $1 AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(2, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1352,18 +1300,13 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.node_uuid = $1 AND servers.destination_node_uuid IS NOT NULL
                     AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(2, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1389,17 +1332,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.egg_uuid = $1 AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(2, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1425,17 +1363,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE servers.backup_configuration_uuid = $1 AND ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(2, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(3),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -1505,17 +1438,12 @@ impl Server {
             format!(
                 r#"
                 FROM servers
-                LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-                LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-                JOIN users ON users.uuid = servers.owner_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
-                JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                LEFT JOIN teams ON teams.uuid = servers.team_uuid
+                {joins}
                 WHERE ({search} OR {allocation_search})
                 "#,
                 search = super::search_sql(1, &["servers.name"], &["servers.uuid"]),
                 allocation_search = Self::allocation_search_sql(2),
+                joins = Self::joins_sql()
             ),
             "servers.created, servers.uuid",
         )
@@ -2806,16 +2734,11 @@ impl ByUuid for Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE servers.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -2832,16 +2755,11 @@ impl ByUuid for Server {
             r#"
             SELECT {}
             FROM servers
-            LEFT JOIN server_allocations ON server_allocations.uuid = servers.allocation_uuid
-            LEFT JOIN node_allocations ON node_allocations.uuid = server_allocations.allocation_uuid
-            JOIN users ON users.uuid = servers.owner_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
-            JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-            JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-            LEFT JOIN teams ON teams.uuid = servers.team_uuid
+            {joins}
             WHERE servers.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)

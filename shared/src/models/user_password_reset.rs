@@ -18,6 +18,12 @@ pub struct UserPasswordReset {
 
 impl BaseModel for UserPasswordReset {
     const NAME: &'static str = "user_password_reset";
+    const TABLE: &'static str = "user_password_resets";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -34,7 +40,7 @@ impl BaseModel for UserPasswordReset {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "user_password_resets.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
@@ -47,11 +53,7 @@ impl BaseModel for UserPasswordReset {
                 "user_password_resets.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -60,7 +62,10 @@ impl BaseModel for UserPasswordReset {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            user: super::user::User::map(Some("user_"), row)?,
+            user: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}user_")),
+                row,
+            )?,
             token: row.try_get(compact_str::format_compact!("{prefix}token").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
@@ -154,12 +159,11 @@ impl UserPasswordReset {
                 AND user_password_resets.token = crypt($2, user_password_resets.token)
                 RETURNING *
             )
-            SELECT {}, {} FROM user_password_resets
-            JOIN users ON users.uuid = user_password_resets.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            SELECT {} FROM user_password_resets
+            {joins}
             "#,
             Self::columns_sql(None),
-            super::user::User::columns_sql(Some("user_"))
+            joins = Self::joins_sql()
         )))
         .bind(token_start)
         .bind(token)

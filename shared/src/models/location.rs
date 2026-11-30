@@ -28,6 +28,7 @@ pub struct Location {
 
 impl BaseModel for Location {
     const NAME: &'static str = "location";
+    const TABLE: &'static str = "locations";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

@@ -20,6 +20,7 @@ pub struct NodeDatabaseAgentHost {
 
 impl BaseModel for NodeDatabaseAgentHost {
     const NAME: &'static str = "node_database_agent_host";
+    const TABLE: &'static str = "node_database_agent_hosts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

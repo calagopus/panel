@@ -20,6 +20,14 @@ pub struct NodeDatabaseHost {
 
 impl BaseModel for NodeDatabaseHost {
     const NAME: &'static str = "node_database_host";
+    const TABLE: &'static str = "node_database_hosts";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::database_host::DatabaseHost,
+    >(
+        "database_host_",
+        "database_host_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -36,7 +44,7 @@ impl BaseModel for NodeDatabaseHost {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "node_database_hosts.node_uuid",
                 compact_str::format_compact!("{prefix}node_uuid"),
@@ -45,13 +53,7 @@ impl BaseModel for NodeDatabaseHost {
                 "node_database_hosts.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::database_host::DatabaseHost::base_columns(Some(
-            "database_host_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -62,7 +64,10 @@ impl BaseModel for NodeDatabaseHost {
             node: super::node::Node::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}node_uuid").as_str())?,
             ),
-            database_host: super::database_host::DatabaseHost::map(Some("database_host_"), row)?,
+            database_host: super::database_host::DatabaseHost::map(
+                Some(&compact_str::format_compact!("{prefix}database_host_")),
+                row,
+            )?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
         })
@@ -79,10 +84,11 @@ impl NodeDatabaseHost {
             r#"
             SELECT {}
             FROM node_database_hosts
-            JOIN database_hosts ON node_database_hosts.database_host_uuid = database_hosts.uuid
+            {joins}
             WHERE node_database_hosts.node_uuid = $1 AND node_database_hosts.database_host_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(node_uuid)
         .bind(database_host_uuid)
@@ -101,10 +107,11 @@ impl NodeDatabaseHost {
             r#"
             SELECT {}
             FROM node_database_hosts
-            JOIN database_hosts ON node_database_hosts.database_host_uuid = database_hosts.uuid
+            {joins}
             WHERE node_database_hosts.node_uuid = $1 AND node_database_hosts.database_host_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(node_uuid)
         .bind(database_host_uuid)
@@ -126,10 +133,11 @@ impl NodeDatabaseHost {
             format!(
                 r#"
                 FROM node_database_hosts
-                JOIN database_hosts ON node_database_hosts.database_host_uuid = database_hosts.uuid
+                {joins}
                 WHERE node_database_hosts.node_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["database_hosts.name"], &["database_hosts.uuid"]),
+                joins = Self::joins_sql()
             ),
             "node_database_hosts.created, node_database_hosts.node_uuid, node_database_hosts.database_host_uuid",
         )

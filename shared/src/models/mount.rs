@@ -31,6 +31,7 @@ pub struct Mount {
 
 impl BaseModel for Mount {
     const NAME: &'static str = "mount";
+    const TABLE: &'static str = "mounts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

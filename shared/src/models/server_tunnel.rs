@@ -76,6 +76,7 @@ pub struct ServerTunnel {
 
 impl BaseModel for ServerTunnel {
     const NAME: &'static str = "server_tunnel";
+    const TABLE: &'static str = "server_tunnels";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

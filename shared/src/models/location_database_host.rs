@@ -20,6 +20,14 @@ pub struct LocationDatabaseHost {
 
 impl BaseModel for LocationDatabaseHost {
     const NAME: &'static str = "location_database_host";
+    const TABLE: &'static str = "location_database_hosts";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::database_host::DatabaseHost,
+    >(
+        "database_host_",
+        "database_host_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -36,7 +44,7 @@ impl BaseModel for LocationDatabaseHost {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "location_database_hosts.location_uuid",
                 compact_str::format_compact!("{prefix}location_uuid"),
@@ -45,13 +53,7 @@ impl BaseModel for LocationDatabaseHost {
                 "location_database_hosts.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::database_host::DatabaseHost::base_columns(Some(
-            "database_host_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -62,7 +64,10 @@ impl BaseModel for LocationDatabaseHost {
             location: super::location::Location::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}location_uuid").as_str())?,
             ),
-            database_host: super::database_host::DatabaseHost::map(Some("database_host_"), row)?,
+            database_host: super::database_host::DatabaseHost::map(
+                Some(&compact_str::format_compact!("{prefix}database_host_")),
+                row,
+            )?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
         })
@@ -79,10 +84,11 @@ impl LocationDatabaseHost {
             r#"
             SELECT {}
             FROM location_database_hosts
-            JOIN database_hosts ON location_database_hosts.database_host_uuid = database_hosts.uuid
+            {joins}
             WHERE location_database_hosts.location_uuid = $1 AND location_database_hosts.database_host_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(location_uuid)
         .bind(database_host_uuid)
@@ -101,10 +107,11 @@ impl LocationDatabaseHost {
             r#"
             SELECT {}
             FROM location_database_hosts
-            JOIN database_hosts ON location_database_hosts.database_host_uuid = database_hosts.uuid
+            {joins}
             WHERE location_database_hosts.location_uuid = $1 AND location_database_hosts.database_host_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(location_uuid)
         .bind(database_host_uuid)
@@ -126,10 +133,11 @@ impl LocationDatabaseHost {
             format!(
                 r#"
                 FROM location_database_hosts
-                JOIN database_hosts ON location_database_hosts.database_host_uuid = database_hosts.uuid
+                {joins}
                 WHERE location_database_hosts.location_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["database_hosts.name"], &["database_hosts.uuid"]),
+                joins = Self::joins_sql()
             ),
             "location_database_hosts.created, location_database_hosts.location_uuid, location_database_hosts.database_host_uuid",
         )

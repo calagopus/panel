@@ -164,6 +164,7 @@ pub enum ServerBackupDeletionStatus {
 
 impl BaseModel for ServerBackup {
     const NAME: &'static str = "server_backup";
+    const TABLE: &'static str = "server_backups";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

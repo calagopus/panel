@@ -102,6 +102,7 @@ pub struct UserCommandSnippet {
 
 impl BaseModel for UserCommandSnippet {
     const NAME: &'static str = "user_command_snippet";
+    const TABLE: &'static str = "user_command_snippets";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

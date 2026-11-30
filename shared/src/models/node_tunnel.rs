@@ -28,6 +28,7 @@ pub struct NodeTunnel {
 
 impl BaseModel for NodeTunnel {
     const NAME: &'static str = "node_tunnel";
+    const TABLE: &'static str = "node_tunnels";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =

@@ -20,6 +20,7 @@ pub struct NestEggMount {
 
 impl BaseModel for NestEggMount {
     const NAME: &'static str = "nest_egg_mount";
+    const TABLE: &'static str = "nest_egg_mounts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
