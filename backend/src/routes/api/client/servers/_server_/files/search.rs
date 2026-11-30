@@ -62,7 +62,7 @@ mod post {
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_server_permission("files.read")?;
-        if data.match_context.is_some() {
+        if data.match_context.is_some() || data.content_filter.is_some() {
             permissions.has_server_permission("files.read-content")?;
         }
 
