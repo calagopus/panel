@@ -32,6 +32,7 @@ for (const [path, module] of Object.entries({ ...extensionModulesTs, ...extensio
 }
 
 const baseTheme = {
+  cursorType: 'pointer' as const,
   components: {
     InputWrapper: InputWrapper.extend({
       styles: (_theme, props) =>
