@@ -133,6 +133,7 @@ mod delete {
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.delete")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let backups = if data.delete_backups {
             ServerBackup::all_by_server_uuid(&state.database, server.uuid).await?
@@ -228,6 +229,7 @@ mod patch {
         shared::Payload(data): shared::Payload<UpdateServerOptions>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.update")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let limits = data.limits;
         let feature_limits = data.feature_limits.clone();
