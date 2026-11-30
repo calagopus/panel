@@ -59,8 +59,6 @@ mod get {
 
         let hashes = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_fingerprints(

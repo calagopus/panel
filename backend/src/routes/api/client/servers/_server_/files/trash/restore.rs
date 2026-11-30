@@ -67,8 +67,6 @@ mod post {
             let data = match server
                 .0
                 .node
-                .fetch_cached(&state.database)
-                .await?
                 .api_client(&state.database)
                 .await?
                 .ignoring(server.0.subuser_ignored_files.unwrap_or_default())

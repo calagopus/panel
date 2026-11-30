@@ -321,7 +321,7 @@ impl ExportedNestEgg {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct NestEgg {
     pub uuid: uuid::Uuid,
-    pub nest: Fetchable<super::nest::Nest>,
+    pub nest: super::nest::Nest,
     pub egg_repository_egg: Option<Fetchable<super::egg_repository_egg::EggRepositoryEgg>>,
     pub egg_repository_egg_hash: Option<compact_str::CompactString>,
 
@@ -349,10 +349,10 @@ pub struct NestEgg {
 }
 
 impl PreviewSample for NestEgg {
-    fn preview_sample(_settings: &crate::settings::AppSettings) -> Self {
+    fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
         Self {
             uuid: uuid::Uuid::nil(),
-            nest: super::nest::Nest::get_fetchable(uuid::Uuid::nil()),
+            nest: super::nest::Nest::preview_sample(settings),
             egg_repository_egg: None,
             egg_repository_egg_hash: None,
             name: "Paper".into(),
@@ -382,6 +382,11 @@ impl PreviewSample for NestEgg {
 impl BaseModel for NestEgg {
     const NAME: &'static str = "nest_egg";
     const TABLE: &'static str = "nest_eggs";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::nest::Nest>(
+        "nest_",
+        "nest_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -402,10 +407,6 @@ impl BaseModel for NestEgg {
             (
                 "nest_eggs.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
-            ),
-            (
-                "nest_eggs.nest_uuid",
-                compact_str::format_compact!("{prefix}nest_uuid"),
             ),
             (
                 "nest_eggs.egg_repository_egg_uuid",
@@ -484,9 +485,10 @@ impl BaseModel for NestEgg {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            nest: super::nest::Nest::get_fetchable(
-                row.try_get(compact_str::format_compact!("{prefix}nest_uuid").as_str())?,
-            ),
+            nest: super::nest::Nest::map(
+                Some(&compact_str::format_compact!("{prefix}nest_")),
+                row,
+            )?,
             egg_repository_egg: row
                 .try_get::<Option<uuid::Uuid>, _>(
                     compact_str::format_compact!("{prefix}egg_repository_egg_uuid").as_str(),
@@ -797,9 +799,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             ORDER BY nest_eggs.created, nest_eggs.uuid
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .fetch_all(database.read())
         .await?;
@@ -821,8 +825,10 @@ impl NestEgg {
             format!(
                 r#"
                 FROM nest_eggs
+                {joins}
                 WHERE ($1::uuid IS NULL OR nest_eggs.nest_uuid = $1) AND {search}
                 "#,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["nest_eggs.name"], &["nest_eggs.uuid"]),
             ),
             "nest_eggs.name, nest_eggs.created",
@@ -845,8 +851,10 @@ impl NestEgg {
             format!(
                 r#"
                 FROM nest_eggs
+                {joins}
                 WHERE nest_eggs.nest_uuid = $1 AND {search}
                 "#,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["nest_eggs.name"], &["nest_eggs.uuid"]),
             ),
             "nest_eggs.created, nest_eggs.uuid",
@@ -873,13 +881,14 @@ impl NestEgg {
                     FROM servers
                     JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
                     {access_joins}
-                    JOIN nests ON nests.uuid = nest_eggs.nest_uuid
+                    {joins}
                     WHERE ({accessible} OR $2)
                         AND {search}
                     ORDER BY nest_eggs.uuid
                 ) AS eggs
                 "#,
                 Self::columns_sql(None),
+                joins = Self::joins_sql(),
                 access_joins = super::server::Server::ACCESS_JOINS_SQL,
                 accessible = super::server::Server::ACCESSIBLE_SQL,
                 search = super::search_sql(3, &["nest_eggs.name"], &["nest_eggs.uuid"]),
@@ -902,9 +911,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1 AND nest_eggs.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .bind(uuid)
@@ -923,9 +934,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1 AND nest_eggs.name = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .bind(name)
@@ -943,9 +956,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .fetch_all(database.read())
@@ -1112,9 +1127,11 @@ impl ByUuid for NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1131,9 +1148,11 @@ impl ByUuid for NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)
@@ -1252,10 +1271,11 @@ impl CreatableModel for NestEgg {
             .set("file_denylist", &options.file_denylist);
 
         let row = query_builder
-            .returning(&Self::columns_sql(None))
+            .returning("uuid")
             .fetch_one(&mut **transaction)
             .await?;
-        let mut nest_egg = Self::map(None, &row)?;
+        let mut nest_egg =
+            Self::by_uuid_with_transaction(transaction, row.try_get("uuid")?).await?;
 
         Self::run_after_create_handlers(&mut nest_egg, &options, state, transaction).await?;
 
@@ -1581,10 +1601,11 @@ impl DuplicableModel for NestEgg {
             .set("file_denylist", &self.file_denylist);
 
         let row = query_builder
-            .returning(&Self::columns_sql(None))
+            .returning("uuid")
             .fetch_one(&mut **transaction)
             .await?;
-        let mut nest_egg = Self::map(None, &row)?;
+        let mut nest_egg =
+            Self::by_uuid_with_transaction(transaction, row.try_get("uuid")?).await?;
 
         sqlx::query!(
             "INSERT INTO nest_egg_variables (

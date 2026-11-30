@@ -54,13 +54,13 @@ export default function TeamLookupPopover() {
           />
 
           {server &&
-            (server.teamUuid ? (
+            (server.team ? (
               <>
                 <ResourceLookupResult
                   title={t(`${tr}.result.title`, {})}
                   icon={faPeopleGroup}
                   fields={[
-                    { label: t(`${tr}.result.name`, {}), value: server.teamName ?? t('common.na', {}) },
+                    { label: t(`${tr}.result.name`, {}), value: server.team.name },
                     { label: t(`${tr}.result.owner`, {}), value: server.owner.username },
                   ]}
                 />
@@ -70,7 +70,7 @@ export default function TeamLookupPopover() {
                     leftSection={<FontAwesomeIcon icon={faEye} />}
                     onClick={() => {
                       setOpened(false);
-                      navigate(`/admin/teams/${server.teamUuid}`);
+                      navigate(`/admin/teams/${server.team?.uuid}`);
                     }}
                   >
                     {t(`${tr}.result.viewTeam`, {})}

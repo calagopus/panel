@@ -1451,7 +1451,7 @@ impl<M: ByUuid + Send> Fetchable<M> {
     }
 }
 
-impl<M: ByUuid + IntoAdminApiRefObject + Send> Fetchable<M> {
+impl<M: IntoAdminApiRefObject + Send> Fetchable<M> {
     #[inline]
     pub async fn fetch_admin_ref_cached(
         &self,
@@ -1793,7 +1793,13 @@ pub trait IntoApiObject {
     ) -> Result<Self::ApiObject, DatabaseError>;
 }
 
-pub trait IntoAdminApiRefObject {
+pub trait IntoApiRefObject: ByUuid {
+    type ApiRefObject: Send;
+
+    fn into_api_ref_object(self) -> Self::ApiRefObject;
+}
+
+pub trait IntoAdminApiRefObject: ByUuid {
     type AdminApiRefObject: Send;
 
     fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject;

@@ -46,8 +46,6 @@ mod delete {
         tokio::spawn(async move {
             match server
                 .node
-                .fetch_cached(&state.database)
-                .await?
                 .api_client(&state.database)
                 .await?
                 .delete_servers_server_files_operations_operation(server.uuid, operation)

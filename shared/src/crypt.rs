@@ -182,7 +182,7 @@ impl AsRef<str> for PasswordHashString {
 /// An encrypted string as stored in the database.
 ///
 /// Stores the encrypted bytes of the original plaintext.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EncryptedString(tokio_util::bytes::Bytes);
 
 impl EncryptedString {

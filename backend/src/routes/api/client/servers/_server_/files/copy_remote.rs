@@ -135,12 +135,8 @@ mod post {
             ignored_files: &'a [compact_str::CompactString],
         }
 
-        let destination_node = destination_server
+        let token = destination_server
             .node
-            .fetch_cached(&state.database)
-            .await?;
-
-        let token = destination_node
             .create_jwt(
                 &state.database,
                 &state.jwt,
@@ -166,20 +162,20 @@ mod post {
             )
             .await?;
 
-        let url = destination_node.url("/api/transfers/files");
+        let url = destination_server.node.url("/api/transfers/files");
 
         let extra = wings_api::servers_server_files_copy_remote::post::Extra {
             overwrite: data.overwrite,
             ..Default::default()
         };
         let request_body = wings_api::servers_server_files_copy_remote::post::RequestBody {
-            url: if server.node.uuid == destination_node.uuid {
+            url: if server.node.uuid == destination_server.node.uuid {
                 "".to_compact_string()
             } else {
                 url.to_compact_string()
             },
             token: format!("Bearer {token}").into(),
-            archive_format: if server.node.uuid == destination_node.uuid {
+            archive_format: if server.node.uuid == destination_server.node.uuid {
                 wings_api::TransferArchiveFormat::Tar
             } else {
                 wings_api::TransferArchiveFormat::TarGz
@@ -196,8 +192,6 @@ mod post {
             let (identifier, skipped) = match server
                 .0
                 .node
-                .fetch_cached(&state.database)
-                .await?
                 .api_client(&state.database)
                 .await?
                 .ignoring(server.0.subuser_ignored_files.unwrap_or_default())

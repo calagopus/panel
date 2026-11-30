@@ -81,15 +81,13 @@ mod get {
                 .ok();
         }
 
-        let node = server.node.fetch_cached(&state.database).await?;
-
         let url = backup
             .download_url(
                 &state,
                 request_host.as_deref(),
                 &user,
                 auth.api_key_uuid(),
-                &node,
+                &server.node,
                 params.archive_format,
             )
             .await?;

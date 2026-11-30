@@ -56,10 +56,10 @@ mod get {
         let credential_scope = CredentialScope::from(&**auth);
         let settings = state.settings.get().await?;
 
-        let node = server.node.fetch_cached(&state.database).await?;
         let storage_url_retriever = state.storage.retrieve_urls().await?;
 
-        let token = node
+        let token = server
+            .node
             .create_jwt(
                 &state.database,
                 &state.jwt,
@@ -93,7 +93,8 @@ mod get {
             )
             .await?;
 
-        let mut url = node
+        let mut url = server
+            .node
             .public_url(
                 &state,
                 request_host.as_deref(),

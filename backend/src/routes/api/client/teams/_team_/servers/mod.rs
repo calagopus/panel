@@ -137,7 +137,7 @@ mod post {
                 .ok();
         };
 
-        if server.team_uuid == Some(team.uuid) {
+        if server.team.as_ref().is_some_and(|t| t.uuid == team.uuid) {
             return ApiResponse::error("server is already part of this team")
                 .with_status(StatusCode::CONFLICT)
                 .ok();

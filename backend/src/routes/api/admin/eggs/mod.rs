@@ -82,12 +82,7 @@ mod get {
             eggs: eggs
                 .try_async_map(async |egg| {
                     Ok::<_, shared::database::DatabaseError>(ResponseEgg {
-                        nest: egg
-                            .nest
-                            .fetch_cached(&state.database)
-                            .await?
-                            .into_admin_api_object(&state, ())
-                            .await?,
+                        nest: egg.nest.clone().into_admin_api_object(&state, ()).await?,
                         egg: egg.into_admin_api_object(&state, ()).await?,
                     })
                 })

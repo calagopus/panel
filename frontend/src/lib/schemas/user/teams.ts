@@ -29,6 +29,8 @@ export const userTeamSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const userTeamRefSchema = userTeamSchema.pick({ uuid: true, name: true });
+
 export const userTeamMemberSchema = z.looseObject({
   user: z.lazy(() => userSchema),
   preset: userTeamPresetSchema,

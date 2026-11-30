@@ -26,6 +26,20 @@ pub struct Location {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for Location {
+    fn preview_sample(_settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            backup_configuration: None,
+            name: "Frankfurt".into(),
+            description: None,
+            flag: Some("de".into()),
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for Location {
     const NAME: &'static str = "location";
     const TABLE: &'static str = "locations";

@@ -50,11 +50,9 @@ mod post {
                 .ok();
         }
 
-        let node = server.node.fetch_cached(&state.database).await?;
-
         let egg_configuration = EggConfiguration::merged_for_target(
             &state.database,
-            &EggConfigurationTarget::new(&server.egg, &node),
+            &EggConfigurationTarget::new(&server.egg, &server.node),
         )
         .await?;
 
@@ -81,7 +79,7 @@ mod post {
             let (allocation_uuid, allocation_uuids) = match NodeAllocation::get_from_deployment(
                 &state,
                 &deployment,
-                &node,
+                &server.node,
                 &mut deployment_variables,
                 Some(server.uuid),
             )

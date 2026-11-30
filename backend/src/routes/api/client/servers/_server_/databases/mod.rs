@@ -158,18 +158,20 @@ mod post {
 
         permissions.has_server_permission("databases.create")?;
 
-        let node = server.node.fetch_cached(&state.database).await?;
-        let database_host =
-            match DatabaseHost::by_node_uuid(&state.database, &node, data.database_host_uuid)
-                .await?
-            {
-                Some(host) => host,
-                None => {
-                    return ApiResponse::error("database host not found")
-                        .with_status(StatusCode::NOT_FOUND)
-                        .ok();
-                }
-            };
+        let database_host = match DatabaseHost::by_node_uuid(
+            &state.database,
+            &server.node,
+            data.database_host_uuid,
+        )
+        .await?
+        {
+            Some(host) => host,
+            None => {
+                return ApiResponse::error("database host not found")
+                    .with_status(StatusCode::NOT_FOUND)
+                    .ok();
+            }
+        };
 
         tokio::spawn(async move {
             let databases_lock = state

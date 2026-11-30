@@ -1,8 +1,8 @@
 pub use crate::models::{
     BaseModel, ByUuid, CreatableModel, CreateListenerList, DeletableModel, DeleteHandlerList,
     DuplicableModel, DuplicateHandlerList, EventEmittingModel, Fetchable, IntoAdminApiObject,
-    IntoAdminApiRefObject, IntoApiObject, ListenerPriority, ModelHandlerList, OrderedJson,
-    PreviewSample, ResolvableModel, UpdatableModel, UpdateHandlerList,
+    IntoAdminApiRefObject, IntoApiObject, IntoApiRefObject, ListenerPriority, ModelHandlerList,
+    OrderedJson, PreviewSample, ResolvableModel, UpdatableModel, UpdateHandlerList,
 };
 use futures_util::{StreamExt, TryStreamExt};
 pub use schema_extension_core::finish_extendible;

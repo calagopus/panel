@@ -38,8 +38,8 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("databases.read")?;
 
-        let node = server.node.fetch_cached(&state.database).await?;
-        let database_hosts = DatabaseHost::all_public_by_node(&state.database, &node).await?;
+        let database_hosts =
+            DatabaseHost::all_public_by_node(&state.database, &server.node).await?;
 
         ApiResponse::new_serialized(Response {
             database_hosts: database_hosts

@@ -58,8 +58,6 @@ mod get {
 
         let entries = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_trash(
@@ -159,13 +157,7 @@ mod delete {
         permissions.has_server_permission("files.delete")?;
 
         tokio::spawn(async move {
-            let client = server
-                .0
-                .node
-                .fetch_cached(&state.database)
-                .await?
-                .api_client(&state.database)
-                .await?;
+            let client = server.0.node.api_client(&state.database).await?;
 
             let deleted = match data.selector {
                 TrashSelector::Uuids { uuids } => {

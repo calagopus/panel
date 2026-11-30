@@ -42,8 +42,6 @@ mod get {
 
         let schedule_status = server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_schedules_schedule(server.uuid, schedule.uuid)

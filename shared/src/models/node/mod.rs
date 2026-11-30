@@ -101,6 +101,30 @@ pub struct Node {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for Node {
+    fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            location: super::location::Location::preview_sample(settings),
+            backup_configuration: None,
+            name: "Node 1".into(),
+            description: None,
+            deployment_enabled: true,
+            maintenance_enabled: false,
+            public_url: None,
+            url: reqwest::Url::parse("https://node.example.com:8080").expect("valid url"),
+            sftp_host: None,
+            sftp_port: 2022,
+            memory: 16384,
+            disk: 102400,
+            token_id: compact_str::CompactString::default(),
+            token: EncryptedString::default(),
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for Node {
     const NAME: &'static str = "node";
     const TABLE: &'static str = "nodes";
@@ -275,6 +299,15 @@ impl ResolvableModel for Node {
 
 impl Node {
     pub const AIO_NODE_UUID: uuid::Uuid = uuid::uuid!("7dbbbb63-1734-48c4-e1de-d1a65f62cada");
+
+    #[deprecated(note = "`Server.node` is inlined now, use it directly")]
+    #[inline]
+    pub async fn fetch_cached(
+        &self,
+        _database: &crate::database::Database,
+    ) -> Result<Self, anyhow::Error> {
+        Ok(self.clone())
+    }
 
     pub async fn by_location_uuid_with_pagination(
         database: &crate::database::Database,
@@ -660,6 +693,24 @@ impl Node {
         self.replace_token(state, Some(expected_token_id)).await
     }
 
+    /// Servers embed their node, so cached servers go stale with it.
+    async fn invalidate_cached_servers(&self, database: &crate::database::Database) {
+        match sqlx::query_scalar!(
+            "SELECT servers.uuid FROM servers WHERE servers.node_uuid = $1",
+            self.uuid
+        )
+        .fetch_all(database.read())
+        .await
+        {
+            Ok(server_uuids) => {
+                super::server::Server::invalidate_cached_many(database, server_uuids).await
+            }
+            Err(err) => {
+                tracing::warn!(node = %self.uuid, "failed to invalidate cached servers: {err:#?}")
+            }
+        }
+    }
+
     async fn replace_token(
         &self,
         state: &crate::State,
@@ -688,6 +739,7 @@ impl Node {
         }
 
         Self::invalidate_cached(&state.database, self.uuid).await;
+        self.invalidate_cached_servers(&state.database).await;
 
         Self::get_event_emitter().emit(
             state.clone(),
@@ -1323,6 +1375,29 @@ impl UpdatableModel for Node {
             LazyLock::new(|| Arc::new(ModelHandlerList::default()));
 
         &UPDATE_LISTENERS
+    }
+
+    async fn update(
+        &mut self,
+        state: &crate::State,
+        options: Self::UpdateOptions,
+    ) -> Result<(), crate::database::DatabaseError> {
+        let mut transaction = state.database.write().begin().await?;
+
+        if let Err(err) = self
+            .update_with_transaction(state, options, &mut transaction)
+            .await
+        {
+            transaction.rollback().await?;
+            return Err(err);
+        }
+
+        transaction.commit().await?;
+
+        super::invalidate_cache_keys(&state.database, &self.cache_invalidation_keys()).await;
+        self.invalidate_cached_servers(&state.database).await;
+
+        Ok(())
     }
 
     async fn update_with_transaction(

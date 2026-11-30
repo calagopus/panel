@@ -54,8 +54,6 @@ mod get {
 
         let largest_directories = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_largest_directories(

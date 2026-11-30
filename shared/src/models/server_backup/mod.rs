@@ -1212,12 +1212,7 @@ impl ServerBackup {
                 .await?;
         }
 
-        let api_client = server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .api_client(&state.database)
-            .await?;
+        let api_client = server.node.api_client(&state.database).await?;
         let request_data = wings_api::servers_server_backup_backup_restore::post::RequestBody {
             adapter: self.disk.to_wings_adapter(),
             download_url: self.wings_restore_download_url(state, server.uuid).await?,
@@ -1299,8 +1294,6 @@ impl ServerBackup {
 
         server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .post_servers_server_database_backup_backup_restore(
@@ -1558,8 +1551,6 @@ impl ServerBackup {
 
         let client = server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .ignoring(server.subuser_ignored_files.clone().unwrap_or_default());
@@ -1724,8 +1715,7 @@ impl ServerBackup {
                     server
                         .fetch_cached(&state.database)
                         .await?
-                        .into_admin_summary_api_object(&state.database)
-                        .await?,
+                        .into_admin_summary_api_object(),
                 ),
                 None => None,
             },
@@ -1776,8 +1766,7 @@ impl IntoAdminApiObject for ServerBackup {
                         server
                             .fetch_cached(&state.database)
                             .await?
-                            .into_admin_summary_api_object(&state.database)
-                            .await?,
+                            .into_admin_summary_api_object(),
                     ),
                     None => None,
                 },
@@ -2024,28 +2013,7 @@ impl CreatableModel for ServerBackup {
         tokio::spawn(async move {
             tracing::debug!(backup = %backup_uuid, "creating server backup");
 
-            let node = match server.node.fetch_cached(&database).await {
-                Ok(node) => node,
-                Err(err) => {
-                    tracing::error!(backup = %backup_uuid, "failed to create server backup: {:?}", err);
-
-                    if let Err(err) = sqlx::query!(
-                        "UPDATE server_backups
-                        SET successful = false, completed = NOW()
-                        WHERE server_backups.uuid = $1",
-                        backup_uuid
-                    )
-                    .execute(database.write())
-                    .await
-                    {
-                        tracing::error!(backup = %backup_uuid, "failed to update server backup status: {:?}", err);
-                    }
-
-                    return;
-                }
-            };
-
-            let api_client = match node.api_client(&database).await {
+            let api_client = match server.node.api_client(&database).await {
                 Ok(api_client) => api_client,
                 Err(err) => {
                     tracing::error!(backup = %backup_uuid, "failed to create server backup: {:?}", err);

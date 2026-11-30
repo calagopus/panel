@@ -221,8 +221,8 @@ export default function ServerItem({
                             />
                           </Tooltip>
                         )}
-                        {server.teamName && (
-                          <Tooltip label={t('pages.account.home.tooltip.team', { team: server.teamName })}>
+                        {server.team && (
+                          <Tooltip label={t('pages.account.home.tooltip.team', { team: server.team.name })}>
                             <FontAwesomeIcon size='sm' icon={faPeopleGroup} className='shrink-0' />
                           </Tooltip>
                         )}

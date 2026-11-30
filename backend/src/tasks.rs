@@ -119,17 +119,7 @@ async fn dispatch_system_backup_target(
         ));
     }
 
-    let node = match server.node.fetch_cached(&state.database).await {
-        Ok(node) => node,
-        Err(err) => {
-            tracing::warn!(
-                server = %server.uuid,
-                "failed to load node for system backup: {err:#?}"
-            );
-            return SystemBackupTargetOutcome::Deferred(None);
-        }
-    };
-    if node.maintenance_enabled {
+    if server.node.maintenance_enabled {
         return SystemBackupTargetOutcome::Deferred(Some(
             SystemBackupPolicyRunTargetReason::NodeMaintenance,
         ));

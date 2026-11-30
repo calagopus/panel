@@ -148,13 +148,13 @@ impl NestEggMount {
         _args: (),
     ) -> Result<AdminApiNestEggNestEggMount, crate::database::DatabaseError> {
         let nest_egg = self.nest_egg.fetch_cached(&state.database).await?;
-        let nest = nest_egg.nest.clone();
-        let (nest, nest_egg) = tokio::try_join!(nest.fetch_cached(&state.database), async {
-            Ok(nest_egg.into_admin_api_object(state, ()).await?)
-        })?;
+        let (nest, nest_egg) = tokio::try_join!(
+            nest_egg.nest.clone().into_admin_api_object(state, ()),
+            nest_egg.into_admin_api_object(state, ()),
+        )?;
 
         Ok(AdminApiNestEggNestEggMount {
-            nest: nest.into_admin_api_object(state, ()).await?,
+            nest,
             nest_egg,
             created: self.created.and_utc(),
         })

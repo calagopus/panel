@@ -45,8 +45,6 @@ mod get {
 
         let data = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_trash_entry(

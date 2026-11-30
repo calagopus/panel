@@ -94,8 +94,6 @@ mod get {
             }
         }
 
-        let node = server.node.fetch_cached(&state.database).await?;
-
         let url = if params.files.len() == 1 {
             #[derive(Serialize)]
             struct FileDownloadJwt<'a> {
@@ -109,7 +107,8 @@ mod get {
                 credential: Option<uuid::Uuid>,
             }
 
-            let token = node
+            let token = server
+                .node
                 .create_jwt(
                     &state.database,
                     &state.jwt,
@@ -133,7 +132,8 @@ mod get {
                 )
                 .await?;
 
-            let mut url = node
+            let mut url = server
+                .node
                 .public_url(
                     &state,
                     request_host.as_deref(),
@@ -165,7 +165,8 @@ mod get {
                 credential: Option<uuid::Uuid>,
             }
 
-            let token = node
+            let token = server
+                .node
                 .create_jwt(
                     &state.database,
                     &state.jwt,
@@ -190,7 +191,8 @@ mod get {
                 )
                 .await?;
 
-            let mut url = node
+            let mut url = server
+                .node
                 .public_url(&state, request_host.as_deref(), "/download/files")
                 .await?;
             url.set_query(Some(&format!(

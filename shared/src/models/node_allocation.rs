@@ -1073,8 +1073,7 @@ impl IntoAdminApiObject for NodeAllocation {
                 fetchable
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_summary_api_object(&state.database)
-                    .await?,
+                    .into_admin_summary_api_object(),
             ),
             None => None,
         };

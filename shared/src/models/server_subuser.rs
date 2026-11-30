@@ -99,15 +99,11 @@ impl BaseModel for ServerSubuser {
 
 impl ServerSubuser {
     async fn invalidate_wings_permissions(&self, database: &Arc<crate::database::Database>) {
-        let node = async {
-            self.server
-                .fetch_cached(database)
-                .await?
-                .node
-                .fetch_cached(database)
-                .await
-        }
-        .await;
+        let node = self
+            .server
+            .fetch_cached(database)
+            .await
+            .map(|server| server.node);
 
         let invalidation = super::node::PermissionsInvalidation {
             users: vec![self.user.uuid],

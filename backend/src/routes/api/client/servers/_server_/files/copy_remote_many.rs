@@ -177,16 +177,10 @@ mod post {
             }
         }
 
-        let source_node = server.node.fetch_cached(&state.database).await?;
-
         let mut jobs = Vec::with_capacity(destination_servers.len());
         for destination_server in destination_servers {
-            let destination_node = destination_server
+            let token = destination_server
                 .node
-                .fetch_cached(&state.database)
-                .await?;
-
-            let token = destination_node
                 .create_jwt(
                     &state.database,
                     &state.jwt,
@@ -212,12 +206,13 @@ mod post {
                 )
                 .await?;
 
-            let same_node = source_node.uuid == destination_node.uuid;
+            let same_node = server.node.uuid == destination_server.node.uuid;
             let request_body = wings_api::servers_server_files_copy_remote::post::RequestBody {
                 url: if same_node {
                     "".to_compact_string()
                 } else {
-                    destination_node
+                    destination_server
+                        .node
                         .url("/api/transfers/files")
                         .to_compact_string()
                 },
@@ -249,7 +244,7 @@ mod post {
             let copy_to = async |index: usize,
                                  destination_server: Server,
                                  request_body: wings_api::servers_server_files_copy_remote::post::RequestBody| {
-                let api_client = match source_node.api_client(&state.database).await {
+                let api_client = match server.node.api_client(&state.database).await {
                     Ok(api_client) => api_client,
                     Err(err) => return Err(err),
                 };

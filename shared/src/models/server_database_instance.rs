@@ -657,8 +657,7 @@ impl IntoAdminApiObject for ServerDatabaseInstance {
                     .server
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_summary_api_object(&state.database)
-                    .await?,
+                    .into_admin_summary_api_object(),
                 r#type: self.r#type,
                 host: resolved.host,
                 port: Some(resolved.port),

@@ -45,11 +45,13 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("databases.read")?;
 
-        let node = server.node.fetch_cached(&state.database).await?;
-
-        let Some(database_host) =
-            DatabaseHost::by_node_server_uuid(&state.database, &node, server.uuid, database_host)
-                .await?
+        let Some(database_host) = DatabaseHost::by_node_server_uuid(
+            &state.database,
+            &server.node,
+            server.uuid,
+            database_host,
+        )
+        .await?
         else {
             return ApiResponse::error("database host not found")
                 .with_status(StatusCode::NOT_FOUND)

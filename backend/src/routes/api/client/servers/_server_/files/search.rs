@@ -118,8 +118,6 @@ mod post {
         let response = match server
             .0
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .post_servers_server_files_search_with(server.0.uuid, &request_body, &extra)

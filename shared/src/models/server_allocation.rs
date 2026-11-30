@@ -145,7 +145,7 @@ impl ServerAllocation {
 
         let exclude = match super::node_allocation::NodeAllocation::used_by_node(
             state,
-            &server.node.fetch_cached(&state.database).await?,
+            &server.node,
             &candidate_ips.iter().map(|ip| ip.ip()).collect::<Vec<_>>(),
         )
         .await

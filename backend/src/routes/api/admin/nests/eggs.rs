@@ -6,9 +6,7 @@ mod get {
     use serde::Serialize;
     use shared::{
         GetState,
-        models::{
-            ByUuid, IntoAdminApiObject, nest::Nest, nest_egg::NestEgg, user::GetPermissionManager,
-        },
+        models::{IntoAdminApiObject, nest_egg::NestEgg, user::GetPermissionManager},
         response::{ApiResponse, ApiResponseResult},
     };
     use std::collections::BTreeMap;
@@ -38,27 +36,25 @@ mod get {
         for nest_egg in nest_eggs {
             futures_map
                 .entry(nest_egg.nest.uuid)
-                .or_insert_with(Vec::new)
+                .or_insert_with(|| (nest_egg.nest.clone(), Vec::new()))
+                .1
                 .push(nest_egg.into_admin_api_object(&state, ()));
         }
 
         let mut nests = Vec::new();
-        for (nest_uuid, futures) in futures_map {
+        for (nest, futures) in futures_map.into_values() {
             let eggs = futures_util::stream::iter(futures)
                 .buffered(25)
                 .try_collect::<Vec<_>>()
                 .await?;
 
             nests.push(ResponseNestEggGroup {
-                nest: Nest::by_uuid_cached(&state.database, nest_uuid)
-                    .await?
-                    .into_admin_api_object(&state, ())
-                    .await?,
+                nest: nest.into_admin_api_object(&state, ()).await?,
                 eggs,
             });
         }
 
-        nests.sort_unstable_by_key(|n| n.nest.created);
+        nests.sort_by_key(|n| n.nest.created);
 
         ApiResponse::new_serialized(Response { nests }).ok()
     }

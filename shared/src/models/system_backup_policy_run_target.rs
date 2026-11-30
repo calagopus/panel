@@ -447,14 +447,10 @@ impl IntoAdminApiObject for SystemBackupPolicyRunTarget {
         let api_object = AdminApiSystemBackupPolicyRunTarget::init_hooks(&self, state).await?;
 
         let server = match self.server {
-            Some(server) => match server.fetch_optional_cached(&state.database).await? {
-                Some(server) => Some(
-                    server
-                        .into_admin_summary_api_object(&state.database)
-                        .await?,
-                ),
-                None => None,
-            },
+            Some(server) => server
+                .fetch_optional_cached(&state.database)
+                .await?
+                .map(super::server::Server::into_admin_summary_api_object),
             None => None,
         };
 

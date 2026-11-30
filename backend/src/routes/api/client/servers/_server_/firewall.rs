@@ -68,12 +68,7 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("firewall.read")?;
 
-        let supported = server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .fetch_firewall_support(&state.database)
-            .await;
+        let supported = server.node.fetch_firewall_support(&state.database).await;
 
         let (rules, allocation_ports) = tokio::try_join!(
             server.firewall_rules(&state.database),

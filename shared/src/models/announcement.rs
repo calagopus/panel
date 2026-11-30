@@ -286,8 +286,6 @@ impl Announcement {
         database: &crate::database::Database,
         server: &super::server::Server,
     ) -> Result<Vec<Self>, crate::database::DatabaseError> {
-        let node = server.node.fetch_cached(database).await?;
-
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"
             SELECT {}
@@ -309,12 +307,12 @@ impl Announcement {
             "#,
             Self::columns_sql(None)
         )))
-        .bind(node.location.uuid)
-        .bind(node.uuid)
+        .bind(server.node.location.uuid)
+        .bind(server.node.uuid)
         .bind(server.backup_configuration.as_ref().map_or_else(
             || {
-                node.backup_configuration.as_ref().map_or_else(
-                    || node.location.backup_configuration.as_ref().map(|b| b.uuid),
+                server.node.backup_configuration.as_ref().map_or_else(
+                    || server.node.location.backup_configuration.as_ref().map(|b| b.uuid),
                     |b| Some(b.uuid),
                 )
             },

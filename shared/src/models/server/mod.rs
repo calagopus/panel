@@ -213,13 +213,11 @@ pub struct Server {
     pub external_id: Option<compact_str::CompactString>,
     pub allocation: Option<super::server_allocation::ServerAllocation>,
     pub destination_allocation_uuid: Option<uuid::Uuid>,
-    pub node: Fetchable<super::node::Node>,
+    pub node: Box<super::node::Node>,
     pub destination_node: Option<Fetchable<super::node::Node>>,
     pub owner: super::user::User,
-    pub team_uuid: Option<uuid::Uuid>,
-    pub team_name: Option<compact_str::CompactString>,
+    pub team: Option<super::team::TeamRef>,
     pub egg: Box<super::nest_egg::NestEgg>,
-    pub nest: Box<super::nest::Nest>,
     pub backup_configuration: Option<Fetchable<super::backup_configuration::BackupConfiguration>>,
 
     pub status: Option<ServerStatus>,
@@ -266,22 +264,17 @@ pub struct Server {
 
 impl PreviewSample for Server {
     fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
-        let egg = super::nest_egg::NestEgg::preview_sample(settings);
-        let nest = super::nest::Nest::preview_sample(settings);
-
         Self {
             uuid: uuid::Uuid::nil(),
             uuid_short: 0,
             external_id: None,
             allocation: None,
             destination_allocation_uuid: None,
-            node: super::node::Node::get_fetchable(uuid::Uuid::nil()),
+            node: Box::new(super::node::Node::preview_sample(settings)),
             destination_node: None,
             owner: super::user::User::preview_sample(settings),
-            team_uuid: None,
-            team_name: None,
-            egg: Box::new(egg),
-            nest: Box::new(nest),
+            team: None,
+            egg: Box::new(super::nest_egg::NestEgg::preview_sample(settings)),
             backup_configuration: None,
             status: None,
             suspended: false,
@@ -330,9 +323,9 @@ impl BaseModel for Server {
             "allocation_uuid",
             "uuid",
         ),
+        super::Relation::inner::<super::node::Node>("node_", "node_uuid", "uuid"),
         super::Relation::inner::<super::user::User>("owner_", "owner_uuid", "uuid"),
         super::Relation::inner::<super::nest_egg::NestEgg>("egg_", "egg_uuid", "uuid"),
-        super::Relation::inner::<super::nest::Nest>("nest_", "nest_eggs.nest_uuid", "uuid"),
     ];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
@@ -363,10 +356,6 @@ impl BaseModel for Server {
             (
                 "servers.destination_allocation_uuid",
                 compact_str::format_compact!("{prefix}destination_allocation_uuid"),
-            ),
-            (
-                "servers.node_uuid",
-                compact_str::format_compact!("{prefix}node_uuid"),
             ),
             (
                 "servers.destination_node_uuid",
@@ -521,9 +510,10 @@ impl BaseModel for Server {
                     compact_str::format_compact!("{prefix}destination_allocation_uuid").as_str(),
                 )
                 .ok(),
-            node: super::node::Node::get_fetchable(
-                row.try_get(compact_str::format_compact!("{prefix}node_uuid").as_str())?,
-            ),
+            node: Box::new(super::node::Node::map(
+                Some(&compact_str::format_compact!("{prefix}node_")),
+                row,
+            )?),
             destination_node: super::node::Node::get_fetchable_from_row(
                 row,
                 compact_str::format_compact!("{prefix}destination_node_uuid"),
@@ -532,14 +522,18 @@ impl BaseModel for Server {
                 Some(&compact_str::format_compact!("{prefix}owner_")),
                 row,
             )?,
-            team_uuid: row.try_get(compact_str::format_compact!("{prefix}team_uuid").as_str())?,
-            team_name: row.try_get(compact_str::format_compact!("{prefix}team_name").as_str())?,
+            team: match row.try_get::<Option<uuid::Uuid>, _>(
+                compact_str::format_compact!("{prefix}team_uuid").as_str(),
+            )? {
+                Some(uuid) => Some(super::team::TeamRef {
+                    uuid,
+                    name: row
+                        .try_get(compact_str::format_compact!("{prefix}team_name").as_str())?,
+                }),
+                None => None,
+            },
             egg: Box::new(super::nest_egg::NestEgg::map(
                 Some(&compact_str::format_compact!("{prefix}egg_")),
-                row,
-            )?),
-            nest: Box::new(super::nest::Nest::map(
-                Some(&compact_str::format_compact!("{prefix}nest_")),
                 row,
             )?),
             backup_configuration:
@@ -817,11 +811,11 @@ impl Server {
                 permissions.user_uuid(),
             ),
             async {
-                match server.team_uuid {
-                    Some(team_uuid) => {
+                match &server.team {
+                    Some(team) => {
                         super::team_member::TeamMember::permissions_by_team_uuid_user_uuid_cached(
                             database,
-                            team_uuid,
+                            team.uuid,
                             permissions.user_uuid(),
                         )
                         .await
@@ -1602,11 +1596,9 @@ impl Server {
         &self,
         database: &crate::database::Database,
     ) -> Result<super::egg_configuration::MergedEggConfiguration, anyhow::Error> {
-        let node = self.node.fetch_cached(database).await?;
-
         super::egg_configuration::EggConfiguration::merged_for_target(
             database,
-            &super::egg_configuration::EggConfigurationTarget::new(&self.egg, &node),
+            &super::egg_configuration::EggConfigurationTarget::new(&self.egg, &self.node),
         )
         .await
     }
@@ -1614,8 +1606,6 @@ impl Server {
     /// Syncs the server with the node. This will update server resources, schedules, name, etc.
     pub async fn sync(self, state: &crate::State) -> Result<(), anyhow::Error> {
         self.node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .post_servers_server_sync(
@@ -1675,12 +1665,7 @@ impl Server {
             start_on_completion,
         } = options;
 
-        let api_client = self
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .api_client(&state.database)
-            .await?;
+        let api_client = self.node.api_client(&state.database).await?;
 
         if !Self::try_set_status_by_uuid(
             state.database.write(),
@@ -1928,12 +1913,7 @@ impl Server {
 
         // the transfer state is only committed once the source node has accepted the job,
         // otherwise a failing node leaves the server permanently marked as transferring.
-        let api_client = self
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .api_client(&state.database)
-            .await?;
+        let api_client = self.node.api_client(&state.database).await?;
 
         match tokio::time::timeout(
             WINGS_REQUEST_TIMEOUT,
@@ -2179,15 +2159,13 @@ impl Server {
             return Some(backup_configuration);
         }
 
-        let node = self.node.fetch_cached(database).await.ok()?;
-
-        if let Some(backup_configuration) = node.backup_configuration
+        if let Some(backup_configuration) = &self.node.backup_configuration
             && let Ok(backup_configuration) = backup_configuration.fetch_cached(database).await
         {
             return Some(backup_configuration);
         }
 
-        if let Some(backup_configuration) = node.location.backup_configuration
+        if let Some(backup_configuration) = &self.node.location.backup_configuration
             && let Ok(backup_configuration) = backup_configuration.fetch_cached(database).await
         {
             return Some(backup_configuration);
@@ -2560,13 +2538,12 @@ impl super::IntoAdminApiObject for Server {
             state
         )?;
 
-        let (node, backup_configuration) = tokio::join!(
-            self.node.fetch_cached(&state.database),
+        let backup_configuration =
             super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
                 &state.database,
                 self.backup_configuration,
             )
-        );
+            .await;
 
         let api_object = finish_extendible!(
             AdminApiServer {
@@ -2574,15 +2551,14 @@ impl super::IntoAdminApiObject for Server {
                 uuid_short: format!("{:08x}", self.uuid_short).into(),
                 external_id: self.external_id,
                 allocation,
-                node: node?.into_admin_summary_api_object(),
+                node: self.node.into_admin_summary_api_object(),
                 owner: self
                     .owner
                     .into_admin_api_object(state, storage_url_retriever)
                     .await?,
-                team_uuid: self.team_uuid,
-                team_name: self.team_name,
+                team: self.team.map(Into::into),
+                nest: self.egg.nest.clone().into_admin_ref_api_object(),
                 egg: self.egg.into_admin_ref_api_object(),
-                nest: self.nest.into_admin_ref_api_object(),
                 backup_configuration,
                 status: self.status,
                 is_suspended: self.suspended,
@@ -2643,10 +2619,9 @@ impl super::IntoApiObject for Server {
             None => None,
         };
 
-        let node = self.node.fetch_cached(&state.database).await?;
         let egg_configuration = super::egg_configuration::EggConfiguration::merged_for_target(
             &state.database,
-            &super::egg_configuration::EggConfigurationTarget::new(&self.egg, &node),
+            &super::egg_configuration::EggConfigurationTarget::new(&self.egg, &self.node),
         )
         .await?;
 
@@ -2675,22 +2650,24 @@ impl super::IntoApiObject for Server {
                         .map_or_else(|| vec!["*".into()], |p| p.to_vec())
                 },
                 ignored_files: self.subuser_ignored_files.unwrap_or_default(),
-                team_uuid: self.team_uuid,
-                team_name: self.team_name,
-                location_uuid: node.location.uuid,
-                location_name: node.location.name,
-                location_flag: node.location.flag,
-                node_uuid: node.uuid,
-                node_name: node.name,
-                node_maintenance_enabled: node.maintenance_enabled,
-                sftp_host: node.sftp_host.unwrap_or_else(|| {
-                    node.public_url
-                        .unwrap_or(node.url)
+                team: self.team.map(Into::into),
+                location_uuid: self.node.location.uuid,
+                location_name: self.node.location.name,
+                location_flag: self.node.location.flag,
+                node_uuid: self.node.uuid,
+                node_name: self.node.name,
+                node_maintenance_enabled: self.node.maintenance_enabled,
+                sftp_host: match self.node.sftp_host {
+                    Some(sftp_host) => sftp_host,
+                    None => self
+                        .node
+                        .public_url
+                        .unwrap_or(self.node.url)
                         .host_str()
                         .unwrap_or("unknown.sftp.host")
-                        .into()
-                }),
-                sftp_port: node.sftp_port,
+                        .into(),
+                },
+                sftp_port: self.node.sftp_port,
                 status: self.status,
                 is_suspended: self.suspended,
                 is_owner: self.owner.uuid == user.uuid,
@@ -3249,16 +3226,8 @@ impl UpdatableModel for Server {
                 ..Default::default()
             };
 
-            match self.node.fetch_cached(&state.database).await {
-                Ok(node) => node.invalidate_permissions(&state.database, invalidation),
-                Err(err) => {
-                    tracing::error!(server = %self.uuid, "failed to resolve node to invalidate permissions, invalidating everywhere: {:?}", err);
-                    super::node::Node::invalidate_permissions_everywhere(
-                        &state.database,
-                        invalidation,
-                    );
-                }
-            }
+            self.node
+                .invalidate_permissions(&state.database, invalidation);
         }
 
         Ok(())
@@ -3329,11 +3298,7 @@ impl UpdatableModel for Server {
                         || limits.download as i64 != self.bandwidth_download)
             })
         {
-            self.node
-                .fetch_cached(&state.database)
-                .await?
-                .ensure_bandwidth_ready(&state.database)
-                .await?;
+            self.node.ensure_bandwidth_ready(&state.database).await?;
         }
 
         query_builder
@@ -3431,8 +3396,7 @@ impl UpdatableModel for Server {
 
         if let Some(owner) = owner {
             if owner.uuid != self.owner.uuid {
-                self.team_uuid = None;
-                self.team_name = None;
+                self.team = None;
             }
             self.owner = owner;
         }
@@ -3541,7 +3505,7 @@ impl DeletableModel for Server {
         state: &crate::State,
         options: Self::DeleteOptions,
     ) -> Result<(), anyhow::Error> {
-        let node = self.node.fetch_cached(&state.database).await?;
+        let node = self.node.clone();
         let databases =
             super::server_database::ServerDatabase::all_by_server_uuid(&state.database, self.uuid)
                 .await?;
@@ -3775,8 +3739,7 @@ pub struct AdminApiServer {
     pub allocation: Option<super::server_allocation::ApiServerAllocation>,
     pub node: super::node::AdminApiNodeSummary,
     pub owner: super::user::AdminApiUser,
-    pub team_uuid: Option<uuid::Uuid>,
-    pub team_name: Option<compact_str::CompactString>,
+    pub team: Option<super::team::ApiTeamRef>,
     pub egg: super::nest_egg::AdminApiNestEggRef,
     pub nest: super::nest::AdminApiNestRef,
     pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
@@ -3824,16 +3787,13 @@ pub struct AdminApiServerSummary {
 }
 
 impl Server {
-    pub async fn into_admin_summary_api_object(
-        self,
-        database: &crate::database::Database,
-    ) -> Result<AdminApiServerSummary, crate::database::DatabaseError> {
-        Ok(AdminApiServerSummary {
+    pub fn into_admin_summary_api_object(self) -> AdminApiServerSummary {
+        AdminApiServerSummary {
             uuid: self.uuid,
-            node: self.node.fetch_admin_ref_cached(database).await?,
+            node: self.node.into_admin_ref_api_object(),
             owner: self.owner.into_admin_ref_api_object(),
             name: self.name,
-        })
+        }
     }
 }
 
@@ -3856,8 +3816,7 @@ pub struct ApiServer {
     pub is_transferring: bool,
     pub permissions: Vec<compact_str::CompactString>,
     pub ignored_files: Vec<compact_str::CompactString>,
-    pub team_uuid: Option<uuid::Uuid>,
-    pub team_name: Option<compact_str::CompactString>,
+    pub team: Option<super::team::ApiTeamRef>,
 
     pub location_uuid: uuid::Uuid,
     pub location_name: compact_str::CompactString,

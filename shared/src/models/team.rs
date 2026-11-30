@@ -905,6 +905,41 @@ pub struct ApiTeamMembership {
     pub accepted: Option<chrono::DateTime<chrono::Utc>>,
 }
 
+#[derive(Serialize, Deserialize, Clone)]
+pub struct TeamRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl From<TeamRef> for ApiTeamRef {
+    #[inline]
+    fn from(team: TeamRef) -> Self {
+        Self {
+            uuid: team.uuid,
+            name: team.name,
+        }
+    }
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "TeamRef")]
+pub struct ApiTeamRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoApiRefObject for Team {
+    type ApiRefObject = ApiTeamRef;
+
+    #[inline]
+    fn into_api_ref_object(self) -> Self::ApiRefObject {
+        ApiTeamRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}
+
 #[schema_extension_derive::extendible]
 #[init_args(Team, crate::State)]
 #[hook_args(crate::State)]

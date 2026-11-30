@@ -57,7 +57,7 @@ export default function TeamServerAttachModal({ team, ...props }: Props) {
           withAsterisk
           label={t('common.form.servers', {})}
           description={
-            servers.some((server) => server.teamUuid)
+            servers.some((server) => server.team)
               ? t('pages.account.teams.tabs.servers.modal.attachServers.form.serversMoveDescription', {})
               : t('pages.account.teams.tabs.servers.modal.attachServers.form.serversDescription', {})
           }

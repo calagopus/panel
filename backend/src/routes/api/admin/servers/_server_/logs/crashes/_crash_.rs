@@ -36,8 +36,6 @@ mod get {
 
         let log = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_logs_crashes_crash(server.uuid, crash)
@@ -105,8 +103,6 @@ mod delete {
 
         match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .delete_servers_server_logs_crashes_crash(server.uuid, crash)

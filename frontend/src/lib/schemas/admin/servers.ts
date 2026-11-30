@@ -15,6 +15,7 @@ import { serverAllocationSchema } from '@/lib/schemas/server/allocations.ts';
 import { serverBackupKind } from '@/lib/schemas/server/backups.ts';
 import { serverAutostartBehavior, serverStatus } from '@/lib/schemas/server/server.ts';
 import { serverTrashSettingsSchema } from '@/lib/schemas/server/settings.ts';
+import { userTeamRefSchema } from '@/lib/schemas/user/teams.ts';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
 
 export const adminServerLimitsSchema = z.object({
@@ -41,8 +42,7 @@ export const adminServerSchema = z.looseObject({
   allocation: z.lazy(() => serverAllocationSchema).nullable(),
   node: z.lazy(() => adminNodeSummarySchema),
   owner: z.lazy(() => adminFullUserSchema),
-  teamUuid: z.string().nullable(),
-  teamName: z.string().nullable(),
+  team: userTeamRefSchema.nullable(),
   egg: z.lazy(() => adminEggRefSchema),
   backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   nest: z.lazy(() => adminNestRefSchema),
@@ -83,8 +83,7 @@ const adminServerBaseOmit = adminServerSchema.omit({
   allocation: true,
   node: true,
   owner: true,
-  teamUuid: true,
-  teamName: true,
+  team: true,
   egg: true,
   backupConfiguration: true,
   nest: true,

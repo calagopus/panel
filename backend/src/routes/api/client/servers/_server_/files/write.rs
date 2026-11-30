@@ -71,8 +71,6 @@ mod post {
         tokio::spawn(async move {
             let revision_id = match server
                 .node
-                .fetch_cached(&state.database)
-                .await?
                 .api_client(&state.database)
                 .await?
                 .post_servers_server_files_write(

@@ -49,7 +49,7 @@ mod delete {
 
         let server = Server::by_uuid_optional_cached(&state.database, server)
             .await?
-            .filter(|server| server.team_uuid == Some(team.uuid));
+            .filter(|server| server.team.as_ref().is_some_and(|t| t.uuid == team.uuid));
         let Some(server) = server else {
             return ApiResponse::error("server not found")
                 .with_status(StatusCode::NOT_FOUND)

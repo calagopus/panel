@@ -43,8 +43,6 @@ mod post {
 
         server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .delete_servers_server_transfer(server.uuid)

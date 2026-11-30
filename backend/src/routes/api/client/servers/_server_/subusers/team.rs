@@ -59,7 +59,7 @@ mod get {
 
         permissions.has_server_permission("subusers.read")?;
 
-        let Some(team_uuid) = server.team_uuid else {
+        let Some(team) = &server.team else {
             return ApiResponse::error("server is not part of a team")
                 .with_status(StatusCode::NOT_FOUND)
                 .ok();
@@ -67,7 +67,7 @@ mod get {
 
         let members = TeamMember::accepted_by_team_uuid_with_pagination(
             &state.database,
-            team_uuid,
+            team.uuid,
             params.page,
             params.per_page,
             params.search.as_deref(),

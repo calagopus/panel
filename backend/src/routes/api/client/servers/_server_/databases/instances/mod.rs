@@ -197,10 +197,9 @@ mod post {
                     .ok();
             }
 
-            let node = server.node.fetch_cached(&state.database).await?;
             let hosts = DatabaseAgentHost::by_node_most_eligible(
                 &state.database,
-                &node,
+                &server.node,
                 template.r#type,
                 template.memory,
                 template.disk,

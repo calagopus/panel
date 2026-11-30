@@ -170,7 +170,7 @@ export default function ServerSubusers() {
         </Table>
       </SelectionArea>
 
-      {server.teamUuid && <SubuserTeamMembers />}
+      {server.team && <SubuserTeamMembers />}
     </ServerContentContainer>
   );
 }

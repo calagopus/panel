@@ -68,7 +68,7 @@ mod post {
             .await?;
 
         let server_uuid = server.uuid;
-        let node = server.node.fetch_cached(&state.database).await?;
+        let api_client = server.node.api_client(&state.database).await?;
 
         tokio::spawn(async move {
             match server.0.sync(&state).await {
@@ -82,8 +82,7 @@ mod post {
                 }
             }
 
-            node.api_client(&state.database)
-                .await?
+            api_client
                 .post_servers_server_schedules_schedule_trigger(
                     server_uuid,
                     schedule.uuid,

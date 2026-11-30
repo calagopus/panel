@@ -41,8 +41,7 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("backups.download")?;
 
-        let node = server.node.fetch_cached(&state.database).await?;
-        let query = backup.query(&state, &node).await?;
+        let query = backup.query(&state, &server.node).await?;
 
         ApiResponse::new_serialized(Response {
             archive_format: query.archive_format,

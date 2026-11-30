@@ -142,7 +142,7 @@ mod post {
                 .ok();
         }
 
-        if server.team_uuid == Some(team.uuid) {
+        if server.team.as_ref().is_some_and(|t| t.uuid == team.uuid) {
             return ApiResponse::error("server is already part of this team")
                 .with_status(StatusCode::CONFLICT)
                 .ok();
@@ -163,7 +163,7 @@ mod post {
                 "team:server.attach",
                 serde_json::json!({
                     "team_uuid": team.uuid,
-                    "previous_team_uuid": server.team_uuid,
+                    "previous_team_uuid": server.team.as_ref().map(|t| t.uuid),
                     "server_uuid": server.uuid,
                     "name": server.name,
                 }),

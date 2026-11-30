@@ -43,7 +43,7 @@ mod delete {
         permissions.can_modify_user(&team.owner)?;
 
         let server = match Server::by_uuid_optional_cached(&state.database, server).await? {
-            Some(server) if server.team_uuid == Some(team.uuid) => server,
+            Some(server) if server.team.as_ref().is_some_and(|t| t.uuid == team.uuid) => server,
             _ => {
                 return ApiResponse::error("server not found")
                     .with_status(StatusCode::NOT_FOUND)

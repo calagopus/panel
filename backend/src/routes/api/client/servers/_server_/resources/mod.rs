@@ -28,12 +28,7 @@ mod get {
         ),
     ))]
     pub async fn route(state: GetState, server: GetServer) -> ApiResponseResult {
-        let resource_usages = server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .fetch_server_resources(&state.database)
-            .await?;
+        let resource_usages = server.node.fetch_server_resources(&state.database).await?;
 
         let Some(resources) = resource_usages.get(&server.uuid) else {
             return ApiResponse::error("no resource usage data found for server")

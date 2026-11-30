@@ -32,12 +32,7 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("settings.timezone")?;
 
-        let default_timezone = server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .fetch_default_timezone(&state.database)
-            .await;
+        let default_timezone = server.node.fetch_default_timezone(&state.database).await;
 
         ApiResponse::new_serialized(Response { default_timezone }).ok()
     }
