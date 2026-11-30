@@ -1058,12 +1058,12 @@ impl NodeAllocation {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for NodeAllocation {
     type AdminApiObject = AdminApiNodeAllocation;
-    type ExtraArgs<'a> = &'a crate::storage::StorageUrlRetriever<'a>;
+    type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        storage_url_retriever: Self::ExtraArgs<'a>,
+        _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiNodeAllocation::init_hooks(&self, state).await?;
 
@@ -1072,7 +1072,7 @@ impl IntoAdminApiObject for NodeAllocation {
                 fetchable
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_api_object(state, storage_url_retriever)
+                    .into_admin_summary_api_object(&state.database)
                     .await?,
             ),
             None => None,
@@ -1102,7 +1102,7 @@ impl IntoAdminApiObject for NodeAllocation {
 #[schema(title = "NodeAllocation")]
 pub struct AdminApiNodeAllocation {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
+    pub server: Option<super::server::AdminApiServerSummary>,
 
     pub ip: compact_str::CompactString,
     pub ip_alias: Option<compact_str::CompactString>,

@@ -39,6 +39,8 @@ export const adminEggRepositorySchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const adminEggRepositoryRefSchema = adminEggRepositorySchema.pick({ uuid: true, name: true });
+
 export const adminEggRepositoryCredentialsPasswordUpdateSchema = z.object({
   type: z.literal('password'),
   username: z.string().min(1).max(255),
@@ -94,6 +96,13 @@ export const adminEggRepositoryEggSchema = z.looseObject({
   }),
   hash: z.string(),
   updated: z.coerce.date(),
+});
+
+export const adminEggEggRepositoryEggRefSchema = z.looseObject({
+  uuid: z.string(),
+  eggRepository: adminEggRepositoryRefSchema,
+  name: z.string(),
+  hash: z.string(),
 });
 
 export const adminEggEggRepositoryEggSchema = z.lazy(() =>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminEggEggRepositoryEggSchema } from '@/lib/schemas/admin/eggRepositories.ts';
+import { adminEggEggRepositoryEggRefSchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 
 export const adminEggConfigScriptSchema = z.object({
@@ -10,7 +10,7 @@ export const adminEggConfigScriptSchema = z.object({
 
 export const adminEggSchema = z.looseObject({
   uuid: z.string(),
-  eggRepositoryEgg: adminEggEggRepositoryEggSchema.nullable(),
+  eggRepositoryEgg: adminEggEggRepositoryEggRefSchema.nullable(),
   eggRepositoryEggHash: z.string().nullable(),
   author: z.string().min(2).max(255),
   name: z.string().min(1).max(255),
@@ -54,6 +54,8 @@ export const adminEggSchema = z.looseObject({
   fileDenylist: z.array(z.string()),
   created: z.coerce.date(),
 });
+
+export const adminEggRefSchema = adminEggSchema.pick({ uuid: true, name: true });
 
 export const adminEggCreateSchema = z.lazy(() =>
   adminEggSchema

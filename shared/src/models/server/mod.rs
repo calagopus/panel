@@ -2632,30 +2632,12 @@ impl super::IntoAdminApiObject for Server {
             state
         )?;
 
-        let (node, backup_configuration, egg) = tokio::join!(
-            async {
-                match self.node.fetch_cached(&state.database).await {
-                    Ok(node) => Ok(node.into_admin_api_object(state, ()).await?),
-                    Err(err) => Err(err),
-                }
-            },
-            async {
-                if let Some(backup_configuration) = self.backup_configuration {
-                    if let Ok(backup_configuration) =
-                        backup_configuration.fetch_cached(&state.database).await
-                    {
-                        backup_configuration
-                            .into_admin_api_object(state, ())
-                            .await
-                            .ok()
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            },
-            self.egg.into_admin_api_object(state, ())
+        let (node, backup_configuration) = tokio::join!(
+            self.node.fetch_cached(&state.database),
+            super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                &state.database,
+                self.backup_configuration,
+            )
         );
 
         let api_object = finish_extendible!(
@@ -2664,15 +2646,15 @@ impl super::IntoAdminApiObject for Server {
                 uuid_short: format!("{:08x}", self.uuid_short).into(),
                 external_id: self.external_id,
                 allocation,
-                node: node?,
+                node: node?.into_admin_summary_api_object(),
                 owner: self
                     .owner
                     .into_admin_api_object(state, storage_url_retriever)
                     .await?,
                 team_uuid: self.team_uuid,
                 team_name: self.team_name,
-                egg: egg?,
-                nest: self.nest.into_admin_api_object(state, ()).await?,
+                egg: self.egg.into_admin_ref_api_object(),
+                nest: self.nest.into_admin_ref_api_object(),
                 backup_configuration,
                 status: self.status,
                 is_suspended: self.suspended,
@@ -3873,13 +3855,13 @@ pub struct AdminApiServer {
     pub uuid_short: compact_str::CompactString,
     pub external_id: Option<compact_str::CompactString>,
     pub allocation: Option<super::server_allocation::ApiServerAllocation>,
-    pub node: super::node::AdminApiNode,
+    pub node: super::node::AdminApiNodeSummary,
     pub owner: super::user::AdminApiUser,
     pub team_uuid: Option<uuid::Uuid>,
     pub team_name: Option<compact_str::CompactString>,
-    pub egg: super::nest_egg::AdminApiNestEgg,
-    pub nest: super::nest::AdminApiNest,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub egg: super::nest_egg::AdminApiNestEggRef,
+    pub nest: super::nest::AdminApiNestRef,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub status: Option<ServerStatus>,
 
@@ -3911,6 +3893,30 @@ pub struct AdminApiServer {
     pub kvm_passthrough_enabled: bool,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminServerSummary")]
+pub struct AdminApiServerSummary {
+    pub uuid: uuid::Uuid,
+    pub node: super::node::AdminApiNodeRef,
+    pub owner: super::user::AdminApiUserRef,
+
+    pub name: compact_str::CompactString,
+}
+
+impl Server {
+    pub async fn into_admin_summary_api_object(
+        self,
+        database: &crate::database::Database,
+    ) -> Result<AdminApiServerSummary, crate::database::DatabaseError> {
+        Ok(AdminApiServerSummary {
+            uuid: self.uuid,
+            node: self.node.fetch_admin_ref_cached(database).await?,
+            owner: self.owner.into_admin_ref_api_object(),
+            name: self.name,
+        })
+    }
 }
 
 #[schema_extension_derive::extendible]

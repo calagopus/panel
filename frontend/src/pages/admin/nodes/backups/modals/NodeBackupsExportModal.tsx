@@ -18,7 +18,7 @@ import { ModalFooter } from '@/elements/modals/Modal.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { archiveFormatLabelMapping, streamingArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminNodeRefSchema } from '@/lib/schemas/admin/nodes.ts';
 import { adminServerBackupSchema, adminServerSchema } from '@/lib/schemas/admin/servers.ts';
 import { streamingArchiveFormat } from '@/lib/schemas/generic.ts';
 import { archiveFormat } from '@/lib/schemas/server/files.ts';
@@ -26,7 +26,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = ModalProps & {
-  node: z.infer<typeof adminNodeSchema>;
+  node: z.infer<typeof adminNodeRefSchema>;
   backup: z.infer<typeof adminServerBackupSchema>;
 };
 

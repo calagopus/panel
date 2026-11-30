@@ -1735,3 +1735,22 @@ pub struct AdminApiUser {
 
     pub created: chrono::DateTime<chrono::Utc>,
 }
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminUserRef")]
+pub struct AdminApiUserRef {
+    pub uuid: uuid::Uuid,
+    pub username: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for User {
+    type AdminApiRefObject = AdminApiUserRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiUserRef {
+            uuid: self.uuid,
+            username: self.username,
+        }
+    }
+}

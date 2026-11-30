@@ -9,6 +9,8 @@ export const adminNestSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const adminNestRefSchema = adminNestSchema.pick({ uuid: true, name: true });
+
 export const adminNestCountsSchema = z.record(
   z.string(),
   z.object({

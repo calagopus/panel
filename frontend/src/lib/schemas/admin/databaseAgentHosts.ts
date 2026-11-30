@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
 import { hostnameSchema } from '../generic.ts';
 
@@ -11,7 +11,7 @@ export const adminDatabaseAgentHostTypeSettingsSchema = z.object({
 
 export const adminDatabaseAgentHostSchema = z.looseObject({
   uuid: z.string(),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   name: z.string().min(1).max(255),
   description: z.preprocess(nullableString, z.string().min(1).max(1024).nullable()),
   deploymentEnabled: z.boolean(),

@@ -45,9 +45,7 @@ mod get {
         };
 
         ApiResponse::new_serialized(Response {
-            database: database
-                .into_admin_api_object(&state, &state.storage.retrieve_urls().await?)
-                .await?,
+            database: database.into_admin_api_object(&state, ()).await?,
         })
         .ok()
     }

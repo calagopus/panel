@@ -309,6 +309,20 @@ impl EggRepositoryEgg {
         Ok(())
     }
 
+    pub async fn fetch_admin_ref_api_object(
+        self,
+        database: &crate::database::Database,
+    ) -> Result<AdminApiEggEggRepositoryEggRef, crate::database::DatabaseError> {
+        Ok(AdminApiEggEggRepositoryEggRef {
+            uuid: self.uuid,
+            egg_repository: self.egg_repository.fetch_admin_ref_cached(database).await?,
+            hash: self
+                .hash
+                .unwrap_or_else(|| self.exported_egg.content_hash()),
+            name: self.exported_egg.name,
+        })
+    }
+
     pub async fn into_admin_egg_api_object(
         self,
         state: &crate::State,
@@ -510,4 +524,14 @@ pub struct AdminApiEggEggRepositoryEgg {
     pub hash: compact_str::CompactString,
 
     pub updated: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminEggEggRepositoryEggRef")]
+pub struct AdminApiEggEggRepositoryEggRef {
+    pub uuid: uuid::Uuid,
+    pub egg_repository: super::egg_repository::AdminApiEggRepositoryRef,
+
+    pub name: compact_str::CompactString,
+    pub hash: compact_str::CompactString,
 }

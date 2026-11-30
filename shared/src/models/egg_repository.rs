@@ -1166,3 +1166,22 @@ pub struct AdminApiEggRepository {
     pub last_synced: Option<chrono::DateTime<chrono::Utc>>,
     pub created: chrono::DateTime<chrono::Utc>,
 }
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminEggRepositoryRef")]
+pub struct AdminApiEggRepositoryRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for EggRepository {
+    type AdminApiRefObject = AdminApiEggRepositoryRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiEggRepositoryRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}

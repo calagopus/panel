@@ -946,3 +946,34 @@ pub struct AdminApiBackupConfiguration {
 
     pub created: chrono::DateTime<chrono::Utc>,
 }
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminBackupConfigurationRef")]
+pub struct AdminApiBackupConfigurationRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for BackupConfiguration {
+    type AdminApiRefObject = AdminApiBackupConfigurationRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiBackupConfigurationRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}
+
+impl BackupConfiguration {
+    pub async fn admin_ref_from_fetchable(
+        database: &crate::database::Database,
+        backup_configuration: Option<Fetchable<Self>>,
+    ) -> Option<AdminApiBackupConfigurationRef> {
+        backup_configuration?
+            .fetch_admin_ref_cached(database)
+            .await
+            .ok()
+    }
+}

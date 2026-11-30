@@ -14,14 +14,14 @@ import Stack from '@/elements/layout/Stack.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
 import { databaseAgentTypeLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
-import { adminServerBackupSchema, adminServerSchema } from '@/lib/schemas/admin/servers.ts';
+import { adminNodeRefSchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminServerBackupSchema, adminServerSummarySchema } from '@/lib/schemas/admin/servers.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = ModalProps & {
-  node: z.infer<typeof adminNodeSchema>;
+  node: z.infer<typeof adminNodeRefSchema>;
   backup: z.infer<typeof adminServerBackupSchema>;
 };
 
@@ -30,7 +30,9 @@ export default function NodeBackupsReassignModal({ node, backup, ...props }: Pro
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedServer, setSelectedServer] = useState<z.infer<typeof adminServerSchema> | null>(backup.server ?? null);
+  const [selectedServer, setSelectedServer] = useState<z.infer<typeof adminServerSummarySchema> | null>(
+    backup.server ?? null,
+  );
   const [selectedInstance, setSelectedInstance] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -79,7 +81,7 @@ export default function NodeBackupsReassignModal({ node, backup, ...props }: Pro
           })}
         </p>
 
-        <ServerSelect<z.infer<typeof adminServerSchema>>
+        <ServerSelect<z.infer<typeof adminServerSummarySchema>>
           withAsterisk
           label={t('common.table.columns.server', {})}
           placeholder={t('common.table.columns.server', {})}

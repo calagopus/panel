@@ -43,7 +43,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
   const [createdBackupConfigUuid, setCreatedBackupConfigUuid] = useState<string | null>(null);
 
   const existingLocation = data.locations[0];
-  const existingBackupConfig = existingLocation?.backupConfiguration;
+  const existingBackupConfig = data.locationBackupConfiguration;
   const isEdit = !!existingLocation;
 
   const form = useForm<z.infer<typeof oobeLocationSchema>>({

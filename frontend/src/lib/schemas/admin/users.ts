@@ -19,6 +19,8 @@ export const adminUserSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const adminUserRefSchema = adminUserSchema.pick({ uuid: true, username: true });
+
 export const adminFullUserSchema = z.lazy(() =>
   adminUserSchema.extend({
     avatar: z.string().nullable(),

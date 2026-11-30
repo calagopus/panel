@@ -1040,7 +1040,7 @@ impl IntoAdminApiObject for NestEgg {
                         egg_repository_egg
                             .fetch_cached(&state.database)
                             .await?
-                            .into_admin_egg_api_object(state, ())
+                            .fetch_admin_ref_api_object(&state.database)
                             .await?,
                     ),
                     None => None,
@@ -1640,7 +1640,7 @@ impl DuplicableModel for NestEgg {
 #[schema(title = "AdminNestEgg")]
 pub struct AdminApiNestEgg {
     pub uuid: uuid::Uuid,
-    pub egg_repository_egg: Option<super::egg_repository_egg::AdminApiEggEggRepositoryEgg>,
+    pub egg_repository_egg: Option<super::egg_repository_egg::AdminApiEggEggRepositoryEggRef>,
     pub egg_repository_egg_hash: Option<compact_str::CompactString>,
 
     pub name: compact_str::CompactString,
@@ -1667,6 +1667,25 @@ pub struct AdminApiNestEgg {
     pub file_denylist: Vec<compact_str::CompactString>,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNestEggRef")]
+pub struct AdminApiNestEggRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for NestEgg {
+    type AdminApiRefObject = AdminApiNestEggRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNestEggRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
 }
 
 #[schema_extension_derive::extendible]

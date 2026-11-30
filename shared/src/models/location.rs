@@ -164,21 +164,12 @@ impl IntoAdminApiObject for Location {
         let api_object = finish_extendible!(
             AdminApiLocation {
                 uuid: self.uuid,
-                backup_configuration: if let Some(backup_configuration) = self.backup_configuration
-                {
-                    if let Ok(backup_configuration) =
-                        backup_configuration.fetch_cached(&state.database).await
-                    {
-                        backup_configuration
-                            .into_admin_api_object(state, ())
-                            .await
-                            .ok()
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                },
+                backup_configuration:
+                    super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                        &state.database,
+                        self.backup_configuration
+                    )
+                    .await,
                 name: self.name,
                 description: self.description,
                 flag: self.flag,
@@ -530,7 +521,7 @@ impl DuplicableModel for Location {
 #[schema(title = "Location")]
 pub struct AdminApiLocation {
     pub uuid: uuid::Uuid,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,
@@ -538,4 +529,25 @@ pub struct AdminApiLocation {
     pub flag: Option<compact_str::CompactString>,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminLocationRef")]
+pub struct AdminApiLocationRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+    pub flag: Option<compact_str::CompactString>,
+}
+
+impl IntoAdminApiRefObject for Location {
+    type AdminApiRefObject = AdminApiLocationRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiLocationRef {
+            uuid: self.uuid,
+            name: self.name,
+            flag: self.flag,
+        }
+    }
 }

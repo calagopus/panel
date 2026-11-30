@@ -79,7 +79,6 @@ impl shared::extensions::commands::CliCommand<ImportArgs> for ImportCommand {
                 let s3 = s3.decrypt(&state.database).await?;
 
                 let (s3_client, bucket) = s3.into_client();
-                let storage_url_retriever = state.storage.retrieve_urls().await?;
 
                 let mut imported_count = 0;
                 let mut skipped_count = 0;
@@ -208,15 +207,8 @@ impl shared::extensions::commands::CliCommand<ImportArgs> for ImportCommand {
                         );
 
                         if args.json {
-                            imported_backups.push(
-                                backup
-                                    .into_admin_node_api_object(
-                                        &state,
-                                        &storage_url_retriever,
-                                        None,
-                                    )
-                                    .await?,
-                            );
+                            imported_backups
+                                .push(backup.into_admin_node_api_object(&state, None).await?);
                         }
 
                         imported_count += 1;

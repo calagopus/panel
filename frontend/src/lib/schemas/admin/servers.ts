@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminDatabaseAgentHostSchema } from '@/lib/schemas/admin/databaseAgentHosts.ts';
 import { adminDatabaseAgentTemplateSchema } from '@/lib/schemas/admin/databaseAgentTemplates.ts';
 import { adminDatabaseHostSchema } from '@/lib/schemas/admin/databaseHosts.ts';
 import { adminDeviceSchema } from '@/lib/schemas/admin/devices.ts';
-import { adminEggSchema } from '@/lib/schemas/admin/eggs.ts';
+import { adminEggRefSchema } from '@/lib/schemas/admin/eggs.ts';
 import { adminMountSchema } from '@/lib/schemas/admin/mounts.ts';
-import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
-import { adminFullUserSchema } from '@/lib/schemas/admin/users.ts';
+import { adminNestRefSchema } from '@/lib/schemas/admin/nests.ts';
+import { adminNodeRefSchema, adminNodeSummarySchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminFullUserSchema, adminUserRefSchema } from '@/lib/schemas/admin/users.ts';
 import { serverBackupRetentionStatusSchema } from '@/lib/schemas/backupRetention.ts';
 import { databaseAgentType, databaseType } from '@/lib/schemas/generic.ts';
 import { serverAllocationSchema } from '@/lib/schemas/server/allocations.ts';
@@ -39,13 +39,13 @@ export const adminServerSchema = z.looseObject({
   uuidShort: z.string(),
   externalId: z.preprocess(nullableString, z.string().max(255).nullable()),
   allocation: z.lazy(() => serverAllocationSchema).nullable(),
-  node: z.lazy(() => adminNodeSchema),
+  node: z.lazy(() => adminNodeSummarySchema),
   owner: z.lazy(() => adminFullUserSchema),
   teamUuid: z.string().nullable(),
   teamName: z.string().nullable(),
-  egg: z.lazy(() => adminEggSchema),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
-  nest: z.lazy(() => adminNestSchema),
+  egg: z.lazy(() => adminEggRefSchema),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
+  nest: z.lazy(() => adminNestRefSchema),
   status: z.lazy(() => serverStatus).nullable(),
   isSuspended: z.boolean(),
   isTransferring: z.boolean(),
@@ -68,6 +68,13 @@ export const adminServerSchema = z.looseObject({
   hugepagesPassthroughEnabled: z.boolean(),
   kvmPassthroughEnabled: z.boolean(),
   created: z.coerce.date(),
+});
+
+export const adminServerSummarySchema = z.looseObject({
+  uuid: z.string(),
+  node: z.lazy(() => adminNodeRefSchema),
+  owner: z.lazy(() => adminUserRefSchema),
+  name: z.string(),
 });
 
 const adminServerBaseOmit = adminServerSchema.omit({
@@ -145,7 +152,7 @@ export const adminServerTrashSchema = z.object({
 
 export const adminServerBackupSchema = z.looseObject({
   uuid: z.string(),
-  server: z.lazy(() => adminServerSchema).nullable(),
+  server: z.lazy(() => adminServerSummarySchema).nullable(),
   systemBackupPolicyUuid: z.string().nullable(),
   databaseInstanceUuid: z.string().nullable(),
   databaseType: z.lazy(() => databaseAgentType).nullable(),
@@ -183,7 +190,7 @@ export const adminServerDatabaseBaseSchema = z.looseObject(adminServerDatabaseBa
 
 export const adminServerDatabaseSchema = z.looseObject({
   ...adminServerDatabaseBaseShape,
-  server: z.lazy(() => adminServerSchema),
+  server: z.lazy(() => adminServerSummarySchema),
 });
 
 export const adminServerServerDatabaseSchema = z.looseObject({
@@ -220,7 +227,7 @@ const adminServerDatabaseAgentBaseShape = {
 
 export const adminServerDatabaseAgentSchema = z.looseObject({
   ...adminServerDatabaseAgentBaseShape,
-  server: z.lazy(() => adminServerSchema),
+  server: z.lazy(() => adminServerSummarySchema),
 });
 
 export const adminServerServerDatabaseAgentSchema = z.looseObject({

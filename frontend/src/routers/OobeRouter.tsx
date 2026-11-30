@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
+import getBackupConfiguration from '@/api/admin/backup-configurations/getBackupConfiguration.ts';
 import getEggRepositories from '@/api/admin/egg-repositories/getEggRepositories.ts';
 import getLocations from '@/api/admin/locations/getLocations.ts';
 import getNodeAllocations from '@/api/admin/nodes/allocations/getNodeAllocations.ts';
@@ -18,6 +19,7 @@ import Sidebar from '@/elements/navigation/Sidebar.tsx';
 import OobeSidebarFooter from '@/elements/oobe/OobeSidebarFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { to } from '@/lib/routes.ts';
+import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminEggRepositorySchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { adminLocationSchema } from '@/lib/schemas/admin/locations.ts';
 import { adminNodeAllocationSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
@@ -31,6 +33,7 @@ import { useGlobalStore } from '@/stores/global.ts';
 
 export interface OobeData {
   locations: z.infer<typeof adminLocationSchema>[];
+  locationBackupConfiguration: z.infer<typeof adminBackupConfigurationSchema> | null;
   nodes: z.infer<typeof adminNodeSchema>[];
   allocations: z.infer<typeof adminNodeAllocationSchema>[];
   servers: z.infer<typeof adminServerSchema>[];
@@ -66,6 +69,12 @@ export default function OobeRouter() {
     queryFn: () => getLocations(1).then((r) => r.data),
     enabled: !!user,
   });
+  const locationBackupConfigurationUuid = locationsData?.[0]?.backupConfiguration?.uuid;
+  const { data: locationBackupConfigurationData, initialLoading: locationBackupConfigurationLoading } = useResource({
+    queryKey: queryKeys.admin.backupConfigurations.detail(locationBackupConfigurationUuid ?? ''),
+    queryFn: () => getBackupConfiguration(locationBackupConfigurationUuid!),
+    enabled: !!user && !!locationBackupConfigurationUuid,
+  });
   const { data: nodesData, initialLoading: nodesLoading } = useResource({
     queryKey: queryKeys.admin.nodes.all(),
     queryFn: () => getNodes(1).then((r) => r.data),
@@ -90,13 +99,21 @@ export default function OobeRouter() {
 
   const oobeData: OobeData = {
     locations: locationsData ?? [],
+    locationBackupConfiguration: locationBackupConfigurationData ?? null,
     nodes: nodesData ?? [],
     allocations: nodeAllocationsData ?? [],
     servers: serversData ?? [],
     eggRepositories: eggReposData ?? [],
-    isLoading: locLoading || nodesLoading || nodeAllocationsLoading || serversLoading || eggReposLoading,
+    isLoading:
+      locLoading ||
+      locationBackupConfigurationLoading ||
+      nodesLoading ||
+      nodeAllocationsLoading ||
+      serversLoading ||
+      eggReposLoading,
     refetch: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.locations.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.backupConfigurations.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.all() });
       if (nodeUuid) queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.allocations(nodeUuid) });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.servers.all() });

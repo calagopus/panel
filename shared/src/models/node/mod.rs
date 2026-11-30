@@ -1062,28 +1062,17 @@ impl IntoAdminApiObject for Node {
             self.public_url.map(|url| url.to_string())
         };
 
-        let (location, backup_configuration) =
-            tokio::join!(self.location.into_admin_api_object(state, ()), async {
-                if let Some(backup_configuration) = self.backup_configuration {
-                    if let Ok(backup_configuration) =
-                        backup_configuration.fetch_cached(&state.database).await
-                    {
-                        backup_configuration
-                            .into_admin_api_object(state, ())
-                            .await
-                            .ok()
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            });
+        let backup_configuration =
+            super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                &state.database,
+                self.backup_configuration,
+            )
+            .await;
 
         let api_object = finish_extendible!(
             AdminApiNode {
                 uuid: self.uuid,
-                location: location?,
+                location: self.location.into_admin_ref_api_object(),
                 backup_configuration,
                 name: self.name,
                 description: self.description,
@@ -1609,8 +1598,8 @@ impl DuplicableModel for Node {
 #[schema(title = "Node")]
 pub struct AdminApiNode {
     pub uuid: uuid::Uuid,
-    pub location: super::location::AdminApiLocation,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub location: super::location::AdminApiLocationRef,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,
@@ -1629,6 +1618,58 @@ pub struct AdminApiNode {
     pub disk: i64,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNodeRef")]
+pub struct AdminApiNodeRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNodeSummary")]
+pub struct AdminApiNodeSummary {
+    pub uuid: uuid::Uuid,
+    pub location: super::location::AdminApiLocationRef,
+
+    pub name: compact_str::CompactString,
+
+    #[schema(format = "uri")]
+    pub url: String,
+    pub sftp_host: Option<compact_str::CompactString>,
+    pub sftp_port: i32,
+
+    pub memory: i64,
+    pub disk: i64,
+}
+
+impl IntoAdminApiRefObject for Node {
+    type AdminApiRefObject = AdminApiNodeRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNodeRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}
+
+impl Node {
+    #[inline]
+    pub fn into_admin_summary_api_object(self) -> AdminApiNodeSummary {
+        AdminApiNodeSummary {
+            uuid: self.uuid,
+            location: self.location.into_admin_ref_api_object(),
+            name: self.name,
+            url: self.url.to_string(),
+            sftp_host: self.sftp_host,
+            sftp_port: self.sftp_port,
+            memory: self.memory,
+            disk: self.disk,
+        }
+    }
 }
 
 #[cfg(test)]

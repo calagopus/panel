@@ -3,15 +3,15 @@ import { backupRetentionSchema } from '@/lib/schemas/backupRetention.ts';
 import { serverBackupKind } from '@/lib/schemas/server/backups.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 import { isValidCronExpression } from '../server/schedules.ts';
-import { adminBackupConfigurationSchema } from './backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from './backupConfigurations.ts';
 import { adminDatabaseAgentHostSchema } from './databaseAgentHosts.ts';
 import { adminLocationSchema } from './locations.ts';
 import { adminNodeSchema } from './nodes.ts';
-import { adminServerSchema } from './servers.ts';
+import { adminServerSchema, adminServerSummarySchema } from './servers.ts';
 
 export const adminSystemBackupPolicySchema = z.looseObject({
   uuid: z.string(),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   name: z.string().min(1).max(255),
   description: z.preprocess(nullableString, z.string().max(1024).nullable()),
   enabled: z.boolean(),
@@ -102,7 +102,7 @@ export const adminSystemBackupPolicyLatestRunsSchema = z.record(z.string(), admi
 
 export const adminSystemBackupPolicyRunTargetSchema = z.looseObject({
   uuid: z.string(),
-  server: z.lazy(() => adminServerSchema).nullable(),
+  server: z.lazy(() => adminServerSummarySchema).nullable(),
   databaseInstanceUuid: z.string().nullable(),
   databaseInstanceName: z.string().nullable(),
   serverBackupUuid: z.string().nullable(),

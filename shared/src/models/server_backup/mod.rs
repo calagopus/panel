@@ -8,7 +8,6 @@ use crate::{
     models::{InsertQueryBuilder, UpdateQueryBuilder, server_variable::ServerVariable},
     prelude::*,
     secret::StoredSecrets,
-    storage::StorageUrlRetriever,
 };
 use compact_str::ToCompactString;
 use futures_util::StreamExt;
@@ -1713,7 +1712,6 @@ impl ServerBackup {
     pub async fn into_admin_node_api_object(
         self,
         state: &crate::State,
-        storage_url_retriever: &StorageUrlRetriever<'_>,
         retention_status: Option<retention::ServerBackupRetentionStatus>,
     ) -> Result<AdminApiNodeServerBackup, crate::database::DatabaseError> {
         let deletion_status = self.deletion_status();
@@ -1725,17 +1723,12 @@ impl ServerBackup {
                     server
                         .fetch_cached(&state.database)
                         .await?
-                        .into_admin_api_object(state, storage_url_retriever)
+                        .into_admin_summary_api_object(&state.database)
                         .await?,
                 ),
                 None => None,
             },
-            node: self
-                .node
-                .fetch_cached(&state.database)
-                .await?
-                .into_admin_api_object(state, ())
-                .await?,
+            node: self.node.fetch_admin_ref_cached(&state.database).await?,
             backup_group_uuid: self.backup_group_uuid,
             system_backup_policy_uuid: self.system_backup_policy_uuid,
             database_instance_uuid: self.database_instance_uuid,
@@ -1764,15 +1757,12 @@ impl ServerBackup {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for ServerBackup {
     type AdminApiObject = AdminApiServerBackup;
-    type ExtraArgs<'a> = (
-        &'a crate::storage::StorageUrlRetriever<'a>,
-        Option<retention::ServerBackupRetentionStatus>,
-    );
+    type ExtraArgs<'a> = Option<retention::ServerBackupRetentionStatus>;
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        (storage_url_retriever, retention_status): Self::ExtraArgs<'a>,
+        retention_status: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let deletion_status = self.deletion_status();
         let api_object = AdminApiServerBackup::init_hooks(&self, state).await?;
@@ -1785,7 +1775,7 @@ impl IntoAdminApiObject for ServerBackup {
                         server
                             .fetch_cached(&state.database)
                             .await?
-                            .into_admin_api_object(state, storage_url_retriever)
+                            .into_admin_summary_api_object(&state.database)
                             .await?,
                     ),
                     None => None,
@@ -3226,8 +3216,8 @@ impl ServerBackup {
 #[schema(title = "AdminNodeServerBackup")]
 pub struct AdminApiNodeServerBackup {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
-    pub node: super::node::AdminApiNode,
+    pub server: Option<super::server::AdminApiServerSummary>,
+    pub node: super::node::AdminApiNodeRef,
     pub backup_group_uuid: Option<uuid::Uuid>,
     pub system_backup_policy_uuid: Option<uuid::Uuid>,
     pub database_instance_uuid: Option<uuid::Uuid>,
@@ -3263,7 +3253,7 @@ pub struct AdminApiNodeServerBackup {
 #[schema(title = "AdminServerBackup")]
 pub struct AdminApiServerBackup {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
+    pub server: Option<super::server::AdminApiServerSummary>,
     pub backup_group_uuid: Option<uuid::Uuid>,
     pub system_backup_policy_uuid: Option<uuid::Uuid>,
     pub database_instance_uuid: Option<uuid::Uuid>,

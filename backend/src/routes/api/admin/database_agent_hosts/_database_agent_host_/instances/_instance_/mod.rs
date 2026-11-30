@@ -95,12 +95,10 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_admin_permission("database-agent-hosts.read")?;
 
-        let storage_url_retriever = state.storage.retrieve_urls().await?;
-
         ApiResponse::new_serialized(Response {
             instance: database_instance
                 .0
-                .into_admin_api_object(&state, &storage_url_retriever)
+                .into_admin_api_object(&state, ())
                 .await?,
         })
         .ok()

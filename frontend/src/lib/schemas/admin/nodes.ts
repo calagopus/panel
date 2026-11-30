@@ -1,18 +1,18 @@
 import { z } from 'zod';
-import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminDatabaseAgentHostSchema } from '@/lib/schemas/admin/databaseAgentHosts.ts';
 import { adminDatabaseHostSchema } from '@/lib/schemas/admin/databaseHosts.ts';
 import { adminDeviceSchema } from '@/lib/schemas/admin/devices.ts';
-import { adminLocationSchema } from '@/lib/schemas/admin/locations.ts';
+import { adminLocationRefSchema } from '@/lib/schemas/admin/locations.ts';
 import { adminMountSchema } from '@/lib/schemas/admin/mounts.ts';
-import { adminServerBackupSchema, adminServerSchema } from '@/lib/schemas/admin/servers.ts';
+import { adminServerBackupSchema, adminServerSummarySchema } from '@/lib/schemas/admin/servers.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 import { hostnameSchema } from '../generic.ts';
 
 export const adminNodeSchema = z.looseObject({
   uuid: z.string(),
-  location: z.lazy(() => adminLocationSchema),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
+  location: z.lazy(() => adminLocationRefSchema),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   name: z.string().min(1).max(255),
   deploymentEnabled: z.boolean(),
   maintenanceEnabled: z.boolean(),
@@ -34,6 +34,19 @@ export const adminNodeSchema = z.looseObject({
   memory: z.number().min(0),
   disk: z.number().min(0),
   created: z.coerce.date(),
+});
+
+export const adminNodeRefSchema = adminNodeSchema.pick({ uuid: true, name: true });
+
+export const adminNodeSummarySchema = adminNodeSchema.pick({
+  uuid: true,
+  location: true,
+  name: true,
+  url: true,
+  sftpHost: true,
+  sftpPort: true,
+  memory: true,
+  disk: true,
 });
 
 export const adminNodeTokenSchema = z.object({
@@ -107,13 +120,13 @@ export const adminNodeUpdateSchema = z.lazy(() =>
 
 export const adminNodeServerBackupSchema = z.lazy(() =>
   adminServerBackupSchema.extend({
-    node: adminNodeSchema,
+    node: adminNodeRefSchema,
   }),
 );
 
 export const adminNodeAllocationSchema = z.looseObject({
   uuid: z.string(),
-  server: z.lazy(() => adminServerSchema).nullable(),
+  server: z.lazy(() => adminServerSummarySchema).nullable(),
   ip: z.string(),
   ipAlias: z.string().nullable(),
   port: z.number(),

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 import { adminDatabaseAgentHostSchema } from './databaseAgentHosts.ts';
 import { adminDatabaseHostSchema } from './databaseHosts.ts';
@@ -9,9 +9,11 @@ export const adminLocationSchema = z.looseObject({
   name: z.string().min(1).max(255),
   description: z.preprocess(nullableString, z.string().max(1024).nullable()),
   flag: z.preprocess(nullableString, z.string().lowercase().length(2).nullable()),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   created: z.string(),
 });
+
+export const adminLocationRefSchema = adminLocationSchema.pick({ uuid: true, name: true, flag: true });
 
 export const adminLocationCountsSchema = z.record(
   z.string(),

@@ -107,6 +107,8 @@ export const adminBackupConfigurationSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const adminBackupConfigurationRefSchema = adminBackupConfigurationSchema.pick({ uuid: true, name: true });
+
 export const adminBackupConfigurationUpdateSchema = z.lazy(() =>
   adminBackupConfigurationSchema
     .omit({

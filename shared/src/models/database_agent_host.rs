@@ -531,20 +531,12 @@ impl IntoAdminApiObject for DatabaseAgentHost {
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiDatabaseAgentHost::init_hooks(&self, state).await?;
 
-        let backup_configuration = if let Some(backup_configuration) = self.backup_configuration {
-            if let Ok(backup_configuration) =
-                backup_configuration.fetch_cached(&state.database).await
-            {
-                backup_configuration
-                    .into_admin_api_object(state, ())
-                    .await
-                    .ok()
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        let backup_configuration =
+            super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                &state.database,
+                self.backup_configuration,
+            )
+            .await;
 
         let api_object = finish_extendible!(
             AdminApiDatabaseAgentHost {
@@ -908,7 +900,7 @@ impl DeletableModel for DatabaseAgentHost {
 #[schema(title = "DatabaseAgentHost")]
 pub struct AdminApiDatabaseAgentHost {
     pub uuid: uuid::Uuid,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,

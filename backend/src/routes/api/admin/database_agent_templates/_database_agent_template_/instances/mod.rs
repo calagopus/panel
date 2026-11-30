@@ -71,13 +71,9 @@ mod get {
         )
         .await?;
 
-        let storage_url_retriever = state.storage.retrieve_urls().await?;
-
         ApiResponse::new_serialized(Response {
             instances: instances
-                .try_async_map(|database_agent| {
-                    database_agent.into_admin_api_object(&state, &storage_url_retriever)
-                })
+                .try_async_map(|database_agent| database_agent.into_admin_api_object(&state, ()))
                 .await?,
         })
         .ok()

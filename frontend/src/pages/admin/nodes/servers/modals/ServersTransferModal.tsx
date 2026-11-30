@@ -17,7 +17,7 @@ import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { MAX_TRANSFER_MULTIPLEX_CHANNELS, NODE_AIO_UUID } from '@/lib/domain/node.ts';
 import { compressionLevelLabelMapping, mappingToSelectData, transferArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminNodeRefSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
 import { serverSelectorSchema, transferArchiveFormat } from '@/lib/schemas/generic.ts';
 import { compressionLevel as compressionLevelEnum } from '@/lib/schemas/server/files.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
@@ -31,7 +31,7 @@ export default function ServersTransferModal({
   clearSelected,
   ...props
 }: ModalProps & {
-  contextNode: z.infer<typeof adminNodeSchema>;
+  contextNode: z.infer<typeof adminNodeRefSchema>;
   selector: z.infer<typeof serverSelectorSchema>;
   count: number;
   clearSelected: () => void;

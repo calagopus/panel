@@ -382,3 +382,22 @@ pub struct AdminApiNest {
 
     pub created: chrono::DateTime<chrono::Utc>,
 }
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNestRef")]
+pub struct AdminApiNestRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for Nest {
+    type AdminApiRefObject = AdminApiNestRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNestRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}

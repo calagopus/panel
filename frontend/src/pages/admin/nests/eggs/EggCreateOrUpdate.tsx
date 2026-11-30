@@ -116,7 +116,7 @@ export default function EggCreateOrUpdate({
       selectedEggRepositoryUuid
         ? getEggRepositoryEggs(selectedEggRepositoryUuid, page, search)
         : Promise.resolve(getEmptyPaginationSet()),
-    defaultSearchValue: contextEgg?.eggRepositoryEgg?.exportedEgg.name,
+    defaultSearchValue: contextEgg?.eggRepositoryEgg?.name,
     deps: [selectedEggRepositoryUuid],
   });
 

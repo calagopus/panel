@@ -1292,6 +1292,18 @@ impl<M: ByUuid + Send> Fetchable<M> {
     }
 }
 
+impl<M: ByUuid + IntoAdminApiRefObject + Send> Fetchable<M> {
+    #[inline]
+    pub async fn fetch_admin_ref_cached(
+        &self,
+        database: &crate::database::Database,
+    ) -> Result<M::AdminApiRefObject, anyhow::Error> {
+        self.fetch_cached(database)
+            .await
+            .map(M::into_admin_ref_api_object)
+    }
+}
+
 pub struct InsertQueryBuilder<'a> {
     table: &'a str,
     columns: Vec<&'a str>,
@@ -1620,6 +1632,12 @@ pub trait IntoApiObject {
         state: &crate::State,
         args: Self::ExtraArgs<'a>,
     ) -> Result<Self::ApiObject, DatabaseError>;
+}
+
+pub trait IntoAdminApiRefObject {
+    type AdminApiRefObject: Send;
+
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject;
 }
 
 #[async_trait::async_trait]

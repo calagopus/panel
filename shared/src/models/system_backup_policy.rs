@@ -292,9 +292,7 @@ impl IntoAdminApiObject for SystemBackupPolicy {
                 backup_configuration: match self.backup_configuration {
                     Some(backup_configuration) => Some(
                         backup_configuration
-                            .fetch_cached(&state.database)
-                            .await?
-                            .into_admin_api_object(state, ())
+                            .fetch_admin_ref_cached(&state.database)
                             .await?,
                     ),
                     None => None,
@@ -628,7 +626,7 @@ impl DeletableModel for SystemBackupPolicy {
 #[schema(title = "SystemBackupPolicy")]
 pub struct AdminApiSystemBackupPolicy {
     pub uuid: uuid::Uuid,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,

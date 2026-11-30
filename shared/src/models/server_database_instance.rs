@@ -639,12 +639,12 @@ impl ServerDatabaseInstance {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for ServerDatabaseInstance {
     type AdminApiObject = AdminApiServerDatabaseInstance;
-    type ExtraArgs<'a> = &'a crate::storage::StorageUrlRetriever<'a>;
+    type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        storage_url_retriever: Self::ExtraArgs<'a>,
+        _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiServerDatabaseInstance::init_hooks(&self, state).await?;
         let resolved = self.resolve_admin(state).await?;
@@ -656,7 +656,7 @@ impl IntoAdminApiObject for ServerDatabaseInstance {
                     .server
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_api_object(state, storage_url_retriever)
+                    .into_admin_summary_api_object(&state.database)
                     .await?,
                 r#type: self.r#type,
                 host: resolved.host,
@@ -1247,7 +1247,7 @@ pub struct AdminApiServerServerDatabaseInstance {
 #[schema(title = "AdminServerDatabaseInstance")]
 pub struct AdminApiServerDatabaseInstance {
     pub uuid: uuid::Uuid,
-    pub server: super::server::AdminApiServer,
+    pub server: super::server::AdminApiServerSummary,
     pub database_agent_template:
         Option<super::database_agent_template::AdminApiDatabaseAgentTemplate>,
     pub template_version: Option<i32>,
