@@ -43,6 +43,14 @@ mod post {
 
         permissions.has_admin_permission("extensions.manage")?;
 
+        if !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can install, remove or rebuild extensions",
+            )
+            .with_status(axum::http::StatusCode::FORBIDDEN)
+            .ok();
+        }
+
         match shared::heavy::ask(&shared::heavy::Request::RequestRebuild {
             force: params.force,
         })
