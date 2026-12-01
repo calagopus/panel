@@ -619,3 +619,11 @@ strong {
 [data-combobox-disabled]:has(.select-load-more) > span {
   flex: 1;
 }
+
+.context-menu-dropdown {
+  transform-origin: top;
+}
+
+.context-menu-dropdown[data-position^='top'] {
+  transform-origin: bottom;
+}
