@@ -72,6 +72,7 @@ import { useQuickActions } from '@/plugins/quick-actions/useQuickActions.ts';
 import { useSelectionArea } from '@/plugins/selection/useSelectionArea.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { usePageBreakpoint } from '@/plugins/viewport/usePageBreakpoint.ts';
+import { useHideFooter } from '@/providers/contexts/footerVisibilityContext.ts';
 import { FileManagerProvider } from '@/providers/FileManagerProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useFileManagerApi, useFileManagerStore } from '@/stores/fileManager.ts';
@@ -683,6 +684,7 @@ function ServerFilesComponent() {
 
 export default function ServerFiles() {
   const { t } = useTranslations();
+  useHideFooter();
 
   return (
     <ServerContentContainer
