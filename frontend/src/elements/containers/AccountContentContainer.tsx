@@ -51,7 +51,7 @@ function AccountContentContainer(props: Props) {
 
   return (
     <ContentContainer title={`${title} | ${settings.app.name}`}>
-      <div className={`${fullscreen || id ? 'mb-4' : 'px-4 lg:px-6 mb-4 lg:mt-6 mt-2'}`}>
+      <div className={`page-enter ${fullscreen || id ? 'mb-4' : 'px-4 lg:px-6 mb-4 lg:mt-6 mt-2'}`}>
         <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
 
         <ContentContainerHeader

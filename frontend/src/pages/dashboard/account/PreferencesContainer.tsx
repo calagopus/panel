@@ -7,6 +7,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import UserSettingScopeMenu from '@/elements/UserSettingScopeMenu.tsx';
 import { mappingToSelectData, userToastPositionLabelMapping } from '@/lib/enums.ts';
 import { userToastPosition } from '@/lib/schemas/user.ts';
+import { ANIMATIONS_KEY, useAnimations } from '@/plugins/motion/useAnimations.ts';
 import { REDACT_ADDRESSES_KEY, useRedactAddresses } from '@/plugins/privacy/useRedactAddresses.ts';
 import { START_ON_GROUPED_SERVERS_KEY, useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
 import { TOAST_POSITION_KEY, useToastPosition } from '@/plugins/toast/useToastPosition.ts';
@@ -18,6 +19,7 @@ export default function PreferencesContainer({ requireTwoFactorActivation }: Acc
   const [toastPosition, setToastPosition] = useToastPosition();
   const [startOnGroupedServers, setStartOnGroupedServers] = useStartOnGroupedServers();
   const [redactAddresses, setRedactAddresses] = useRedactAddresses();
+  const [animations, setAnimations] = useAnimations();
 
   return (
     <AccountCard
@@ -57,6 +59,16 @@ export default function PreferencesContainer({ requireTwoFactorActivation }: Acc
           }
           checked={redactAddresses}
           onChange={(e) => setRedactAddresses(e.target.checked)}
+        />
+        <Switch
+          label={
+            <>
+              {t('pages.account.account.containers.preferences.form.animations', {})}&nbsp;
+              <UserSettingScopeMenu settingKey={ANIMATIONS_KEY} value={animations} />
+            </>
+          }
+          checked={animations}
+          onChange={(e) => setAnimations(e.target.checked)}
         />
       </Stack>
     </AccountCard>

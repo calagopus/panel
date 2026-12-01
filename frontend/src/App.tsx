@@ -19,6 +19,7 @@ import ErrorBoundary from './elements/ErrorBoundary.tsx';
 import ExtensionSlot from './elements/ExtensionSlot.tsx';
 import { replaceEqualDeepWithDates } from './lib/queryCache.ts';
 import { combineCssVariablesResolvers, getForcedColorScheme, getThemeVariant } from './lib/themeVariants.ts';
+import { useApplyAnimationPreference } from './plugins/motion/useAnimations.ts';
 import { HistoryContext } from './providers/contexts/historyContext.ts';
 import { CurrentWindowProvider } from './providers/CurrentWindowProvider.tsx';
 import { ToastProvider } from './providers/ToastProvider.tsx';
@@ -69,6 +70,8 @@ export default function App({
   const [loadWarning, setLoadWarning] = useState(false);
   const retryCount = useRef(0);
   const settingsFresh = useRef(settingsLoaded);
+
+  useApplyAnimationPreference();
 
   useEffect(() => {
     let cancelled = false;

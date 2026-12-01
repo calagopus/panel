@@ -56,7 +56,7 @@ const Card = forwardRef<HTMLDivElement, CardProps & ComponentProps<'div'>>(
         {children}
         {percent !== null && (
           <MantineCard.Section mt={progressMargin}>
-            <Progress value={percent} color={progressColor} size='sm' radius={0} />
+            <Progress value={percent} color={progressColor} size='sm' radius={0} transitionDuration={400} />
           </MantineCard.Section>
         )}
       </MantineCard>

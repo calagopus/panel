@@ -230,7 +230,11 @@ function Link({ to, end, icon, customIcon, name, title = name, className, active
             return (
               <Button
                 color={isActive ? 'blue' : 'gray'}
-                className={classNames(isActive && 'cursor-default! active', className)}
+                className={classNames(
+                  'transition-colors duration-150',
+                  isActive && 'cursor-default! active',
+                  className,
+                )}
                 variant={isLight && isActive ? 'outline' : 'subtle'}
                 fullWidth
                 styles={{ label: { width: '100%' } }}

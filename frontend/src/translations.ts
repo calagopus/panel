@@ -1836,6 +1836,7 @@ const baseTranslations = defineTranslations({
                 toastPosition: 'Toast Position',
                 startOnGroupedServers: 'Start on the Grouped Servers page',
                 redactAddresses: 'Hide server addresses (best effort, for screen sharing)',
+                animations: 'Enable interface animations',
               },
             },
             avatar: {
