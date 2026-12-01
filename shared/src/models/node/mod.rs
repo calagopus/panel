@@ -302,6 +302,15 @@ impl Node {
 
     #[deprecated(note = "`Server.node` is inlined now, use it directly")]
     #[inline]
+    pub async fn fetch(
+        &self,
+        _database: &crate::database::Database,
+    ) -> Result<Self, anyhow::Error> {
+        Ok(self.clone())
+    }
+
+    #[deprecated(note = "`Server.node` is inlined now, use it directly")]
+    #[inline]
     pub async fn fetch_cached(
         &self,
         _database: &crate::database::Database,
