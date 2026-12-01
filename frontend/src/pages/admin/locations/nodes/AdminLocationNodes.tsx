@@ -13,12 +13,8 @@ export default function AdminLocationNodes({ location }: { location: z.infer<typ
   const { t } = useTranslations();
   const {
     data: locationNodes,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.locations.nodes(location.uuid),
     fetcher: (page, search, perPage) => getLocationNodes(location.uuid, page, search, perPage),
@@ -28,19 +24,11 @@ export default function AdminLocationNodes({ location }: { location: z.infer<typ
     <AdminSubContentContainer
       title={t('pages.admin.locations.tabs.nodes.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.locations.view.nodes.subContainer}
       registryProps={{ location }}
     >
-      <Table
-        columns={nodeTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={locationNodes}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nodeTableColumns()} {...tableProps}>
         {locationNodes?.data.map((node) => (
           <NodeRow key={node.uuid} node={node} />
         ))}

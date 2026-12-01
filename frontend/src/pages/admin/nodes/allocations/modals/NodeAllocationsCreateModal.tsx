@@ -6,13 +6,12 @@ import { FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import createNodeAllocations from '@/api/admin/nodes/allocations/createNodeAllocations.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import NodeAllocationIpInput from '@/elements/input/NodeAllocationIpInput.tsx';
 import TagsInput from '@/elements/input/TagsInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { resolvePorts } from '@/lib/network/ip.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminNodeAllocationsSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
@@ -109,14 +108,14 @@ export default function NodeAllocationsCreateModal({
           {...form.getInputProps('ports')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid() || !resolvedPorts.length}>
-            {t('pages.admin.nodes.tabs.allocations.page.modal.create.button.create', { count: resolvedPorts.length })}
-          </Button>
-          <Button variant='default' onClick={props.onClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.admin.nodes.tabs.allocations.page.modal.create.button.create', {
+            count: resolvedPorts.length,
+          })}
+          loading={loading}
+          disabled={!form.isValid() || !resolvedPorts.length}
+          onClose={props.onClose}
+        />
       </Stack>
     </FormModal>
   );

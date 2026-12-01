@@ -1,70 +1,52 @@
 import { faLinkSlash } from '@fortawesome/free-solid-svg-icons';
-import { useQueryClient } from '@tanstack/react-query';
-import { forwardRef, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import detachTeamServer from '@/api/me/teams/servers/detachTeamServer.ts';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow, { SelectableRowProps } from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
-import { isTeamOwner } from '@/lib/domain/teams.ts';
-import { queryKeys } from '@/lib/queryKeys.ts';
+import { isTeamOwner, teamQueryKeys } from '@/lib/domain/teams.ts';
 import { serverSchema } from '@/lib/schemas/server/server.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-interface TeamServerRowProps {
+interface TeamServerRowProps extends SelectableRowProps {
   team: z.infer<typeof userTeamSchema>;
   server: z.infer<typeof serverSchema>;
-  isSelected?: boolean;
-  onSelectionChange?: (selected: boolean, range?: boolean) => void;
 }
 
-const TeamServerRow = forwardRef<HTMLTableRowElement, TeamServerRowProps>(function TeamServerRow(
-  { team, server, isSelected = false, onSelectionChange },
-  ref,
-) {
+export default function TeamServerRow({ team, server, ...rowProps }: TeamServerRowProps) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
-
-  const [openModal, setOpenModal] = useState<'detach' | null>(null);
-
-  const doDetach = async () => {
-    await detachTeamServer(team.uuid, server.uuid)
-      .then(() => {
-        setOpenModal(null);
-        addToast(t('pages.account.teams.tabs.servers.modal.detachServer.toast.detached', {}), 'success');
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.servers.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.server(server.uuid).subusers.all() });
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
-  };
+  const toastAction = useToastAction();
+  const modals = useModalState<'detach'>();
 
   return (
     <>
       <ConfirmationModal
-        opened={openModal === 'detach'}
-        onClose={() => setOpenModal(null)}
+        {...modals.bind('detach')}
         title={t('pages.account.teams.tabs.servers.modal.detachServer.title', {})}
         confirm={t('common.button.detach', {})}
-        onConfirmed={doDetach}
+        onConfirmed={() =>
+          toastAction(detachTeamServer(team.uuid, server.uuid), {
+            success: t('pages.account.teams.tabs.servers.modal.detachServer.toast.detached', {}),
+            invalidate: teamQueryKeys([server.uuid]),
+          }).then(modals.close)
+        }
       >
         {t('pages.account.teams.tabs.servers.modal.detachServer.content', { server: server.name }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        {...rowProps}
+        selectionId={server.uuid}
         items={[
           {
             type: 'action',
             icon: faLinkSlash,
             label: t('common.button.detach', {}),
-            onClick: () => setOpenModal('detach'),
+            onClick: () => modals.open('detach'),
             color: 'red',
             canAccess: isTeamOwner(team),
           },
@@ -72,33 +54,14 @@ const TeamServerRow = forwardRef<HTMLTableRowElement, TeamServerRowProps>(functi
         registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.view.servers.contextMenu}
         registryProps={{ team, server }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={server.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>
+          <TableLink to={`/server/${server.uuidShort}`}>{server.name}</TableLink>
+        </TableData>
 
-            <TableData>
-              <TableLink to={`/server/${server.uuidShort}`}>{server.name}</TableLink>
-            </TableData>
+        <TableData>{server.egg.name}</TableData>
 
-            <TableData>{server.egg.name}</TableData>
-
-            <TableData>{server.locationName}</TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>{server.locationName}</TableData>
+      </ContextMenuTableRow>
     </>
   );
-});
-
-export default TeamServerRow;
+}

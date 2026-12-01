@@ -21,12 +21,8 @@ export default function AdminNodeDatabaseHosts({ node }: { node: z.infer<typeof 
 
   const {
     data: nodeDatabaseHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.databaseHosts(node.uuid),
     fetcher: (page, search, perPage) => getNodeDatabaseHosts(node.uuid, page, search, perPage),
@@ -36,8 +32,7 @@ export default function AdminNodeDatabaseHosts({ node }: { node: z.infer<typeof 
     <AdminSubContentContainer
       title={t('pages.admin.nodes.tabs.databaseHosts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.databaseHosts.subContainer}
       registryProps={{ node }}
       contentRight={
@@ -52,14 +47,7 @@ export default function AdminNodeDatabaseHosts({ node }: { node: z.infer<typeof 
         <NodeDatabaseHostCreateModal node={node} opened={openModal === 'create'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={nodeDatabaseHostTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={nodeDatabaseHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nodeDatabaseHostTableColumns()} {...tableProps}>
         {nodeDatabaseHosts?.data.map((databaseHost) => (
           <NodeDatabaseHostRow key={databaseHost.databaseHost.uuid} node={node} databaseHost={databaseHost} />
         ))}

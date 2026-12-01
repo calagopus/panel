@@ -38,9 +38,8 @@ export default function ServerSubusers() {
     search,
     debouncedSearch,
     setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).subusers.all(),
     fetcher: (page, search, perPage) => getSubusers(server.uuid, page, search, perPage),
@@ -117,11 +116,6 @@ export default function ServerSubusers() {
             t('pages.server.subusers.table.columns.ignoredFiles', {}),
             '',
           ]}
-          loading={loading}
-          pagination={subusers}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
           empty={
             debouncedSearch ? undefined : (
               <EmptyState
@@ -154,6 +148,7 @@ export default function ServerSubusers() {
               </EmptyState>
             )
           }
+          {...tableProps}
         >
           {subusers?.data.map((su) => (
             <SelectionArea.Selectable key={su.user.uuid} item={su}>

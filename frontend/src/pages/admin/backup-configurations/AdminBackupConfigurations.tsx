@@ -21,12 +21,8 @@ function BackupConfigurationsContainer() {
 
   const {
     data: backupConfigurations,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.backupConfigurations.all(),
     fetcher: getBackupConfigurations,
@@ -35,8 +31,7 @@ function BackupConfigurationsContainer() {
   return (
     <AdminContentContainer
       title={t('pages.admin.backupConfigurations.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.backupConfigurations.container}
       contentRight={
         <AdminCan action='backup-configurations.create'>
@@ -50,14 +45,7 @@ function BackupConfigurationsContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={backupConfigurationTableColumns()}
-        loading={loading}
-        pagination={backupConfigurations}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={backupConfigurationTableColumns()} {...tableProps}>
         {backupConfigurations?.data.map((bc) => (
           <BackupConfigurationRow key={bc.uuid} backupConfiguration={bc} />
         ))}

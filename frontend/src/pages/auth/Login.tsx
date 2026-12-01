@@ -23,6 +23,7 @@ import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
+import { webauthnErrorMessage } from '@/lib/auth/webauthn.ts';
 import { authPasswordSchema, authUsernameSchema } from '@/lib/schemas/auth.ts';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
@@ -159,7 +160,7 @@ export default function Login() {
           return;
         }
 
-        let message = t('pages.auth.login.passkey.error.unexpected', {});
+        let message: string;
 
         switch (err.name) {
           case 'AbortError':
@@ -168,23 +169,8 @@ export default function Login() {
           case 'NotAllowedError':
             message = dismissedMessage;
             break;
-          case 'InvalidStateError':
-            message = t('pages.auth.login.passkey.error.invalidState', {});
-            break;
-          case 'NotSupportedError':
-            message = t('pages.auth.login.passkey.error.notSupportedType', {});
-            break;
-          case 'SecurityError':
-            message = t('pages.auth.login.passkey.error.securityError', {});
-            break;
-          case 'UnknownError':
-            message = t('pages.auth.login.passkey.error.authenticatorError', {});
-            break;
-          case 'ConstraintError':
-            message = t('pages.auth.login.passkey.error.constraintError', {});
-            break;
           default:
-            message = `${err.name}: ${err.message}`;
+            message = webauthnErrorMessage(err) ?? `${err.name}: ${err.message}`;
             break;
         }
 

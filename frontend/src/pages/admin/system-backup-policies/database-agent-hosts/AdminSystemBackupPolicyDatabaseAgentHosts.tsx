@@ -7,10 +7,10 @@ import getSystemBackupPolicyDatabaseAgentHosts from '@/api/admin/system-backup-p
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import AdminSubContentContainer from '@/elements/containers/AdminSubContentContainer.tsx';
-import Table, { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import Table, { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -68,7 +68,7 @@ function SystemBackupPolicyDatabaseAgentHostRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -84,29 +84,18 @@ function SystemBackupPolicyDatabaseAgentHostRow({
         }
         registryProps={{ systemBackupPolicy, databaseAgentHost }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <TableLink to={`/admin/database-agent-hosts/${databaseAgentHost.uuid}`}>
-                <Code>{databaseAgentHost.uuid}</Code>
-              </TableLink>
-            </TableData>
+        <TableData>
+          <TableLink to={`/admin/database-agent-hosts/${databaseAgentHost.uuid}`}>
+            <Code>{databaseAgentHost.uuid}</Code>
+          </TableLink>
+        </TableData>
 
-            <TableData>{databaseAgentHost.name}</TableData>
+        <TableData>{databaseAgentHost.name}</TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={added} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={added} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }
@@ -122,13 +111,9 @@ export default function AdminSystemBackupPolicyDatabaseAgentHosts({
 
   const {
     data: systemBackupPolicyDatabaseAgentHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.systemBackupPolicies.databaseAgentHosts(systemBackupPolicy.uuid),
     fetcher: (page, search, perPage) =>
@@ -139,8 +124,7 @@ export default function AdminSystemBackupPolicyDatabaseAgentHosts({
     <AdminSubContentContainer
       title={t('pages.admin.systemBackupPolicies.tabs.databaseAgentHosts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={
         window.extensionContext.extensionRegistry.pages.admin.systemBackupPolicies.view.databaseAgentHosts.subContainer
       }
@@ -162,14 +146,7 @@ export default function AdminSystemBackupPolicyDatabaseAgentHosts({
         />
       )}
 
-      <Table
-        columns={systemBackupPolicyDatabaseAgentHostTableColumns()}
-        loading={loading}
-        pagination={systemBackupPolicyDatabaseAgentHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={systemBackupPolicyDatabaseAgentHostTableColumns()} {...tableProps}>
         {systemBackupPolicyDatabaseAgentHosts?.data.map((systemBackupPolicyDatabaseAgentHost) => (
           <SystemBackupPolicyDatabaseAgentHostRow
             key={systemBackupPolicyDatabaseAgentHost.databaseAgentHost.uuid}

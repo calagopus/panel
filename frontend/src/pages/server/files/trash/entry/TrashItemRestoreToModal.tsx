@@ -3,12 +3,11 @@ import { resolve } from 'pathe';
 import { useState } from 'react';
 import { z } from 'zod';
 import restoreTrashEntryItems from '@/api/server/files/trash/restoreTrashEntryItems.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import ServerFileInput from '@/elements/input/ServerFileInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverTrashEntrySchema, serverTrashRestoreToSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -117,14 +116,12 @@ export default function TrashItemRestoreToModal({ entry, targets, onFinished, ..
           </Stack>
         </div>
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.restore', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.restore', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </FormModal>
     </>
   );

@@ -3,13 +3,12 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import updateNodeAllocations from '@/api/admin/nodes/allocations/updateNodeAllocations.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import NodeAllocationIpInput from '@/elements/input/NodeAllocationIpInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { ObjectSet } from '@/lib/objectSet.ts';
 import {
   adminNodeAllocationSchema,
@@ -183,14 +182,14 @@ export default function NodeAllocationsUpdateModal({
           }}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!ip}>
-            {t('pages.admin.nodes.tabs.allocations.page.modal.update.button.update', { count: affectedCount })}
-          </Button>
-          <Button variant='default' onClick={props.onClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.admin.nodes.tabs.allocations.page.modal.update.button.update', {
+            count: affectedCount,
+          })}
+          loading={loading}
+          disabled={!ip}
+          onClose={props.onClose}
+        />
       </Stack>
     </FormModal>
   );

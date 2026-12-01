@@ -20,12 +20,8 @@ export default function AdminNodeMounts({ node }: { node: z.infer<typeof adminNo
 
   const {
     data: nodeMounts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mountAssignments.mountsByNode(node.uuid),
     fetcher: (page, search, perPage) => getNodeMounts(node.uuid, page, search, perPage),
@@ -36,8 +32,7 @@ export default function AdminNodeMounts({ node }: { node: z.infer<typeof adminNo
     <AdminSubContentContainer
       title={t('pages.admin.nodes.tabs.mounts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.mounts.subContainer}
       registryProps={{ node }}
       contentRight={
@@ -48,14 +43,7 @@ export default function AdminNodeMounts({ node }: { node: z.infer<typeof adminNo
     >
       <NodeMountAddModal node={node} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
 
-      <Table
-        columns={nodeMountTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={nodeMounts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nodeMountTableColumns()} {...tableProps}>
         {nodeMounts?.data.map((mount) => (
           <NodeMountRow key={mount.mount.uuid} node={node} mount={mount} />
         ))}

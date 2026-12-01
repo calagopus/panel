@@ -95,6 +95,7 @@ import {
 } from '@/lib/schemas/server/schedules.ts';
 import { serverBackupStatus, serverPowerAction, serverPowerState } from '@/lib/schemas/server/server.ts';
 import { publicSettingsCaptchaProviderSchema } from '@/lib/schemas/settings.ts';
+import { twoFactorMethod, userToastPosition } from '@/lib/schemas/user.ts';
 import { UserCommandSnippetMatcher } from '@/lib/schemas/user/commandSnippets.ts';
 import { userSshKeyProvider } from '@/lib/schemas/user/sshKeys.ts';
 import { userTeamMemberManagement } from '@/lib/schemas/user/teams.ts';
@@ -1035,6 +1036,22 @@ export const scheduleStepIconMapping: Record<z.infer<typeof serverScheduleStepAc
   update_startup_command: faCode,
   update_startup_docker_image: faDocker,
   http_request: faGlobe,
+};
+
+export const twoFactorMethodLabelMapping: Record<z.infer<typeof twoFactorMethod>, () => string> = {
+  totp: () => getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.totp', {}),
+  security_key: () =>
+    getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.securityKey', {}),
+  email: () => getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.email', {}),
+};
+
+export const userToastPositionLabelMapping: Record<z.infer<typeof userToastPosition>, () => string> = {
+  top_left: () => getTranslations().t('common.enum.userToastPosition.topLeft', {}),
+  top_center: () => getTranslations().t('common.enum.userToastPosition.topCenter', {}),
+  top_right: () => getTranslations().t('common.enum.userToastPosition.topRight', {}),
+  bottom_left: () => getTranslations().t('common.enum.userToastPosition.bottomLeft', {}),
+  bottom_center: () => getTranslations().t('common.enum.userToastPosition.bottomCenter', {}),
+  bottom_right: () => getTranslations().t('common.enum.userToastPosition.bottomRight', {}),
 };
 
 export const sshKeyProviderLabelMapping: Record<z.infer<typeof userSshKeyProvider>, string> = {

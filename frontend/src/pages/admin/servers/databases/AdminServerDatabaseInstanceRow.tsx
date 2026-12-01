@@ -1,9 +1,9 @@
 import { faPencil, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
@@ -41,7 +41,7 @@ export default function AdminServerDatabaseInstanceRow({
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -63,49 +63,38 @@ export default function AdminServerDatabaseInstanceRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.servers.view.databases.instanceContextMenu}
         registryProps={{ server, databaseAgent }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>{databaseAgent.name}</TableData>
+        <TableData>{databaseAgent.name}</TableData>
 
-            <TableData>
-              <TableLink to={`/admin/database-agent-hosts/${databaseAgent.databaseAgentHost.uuid}`}>
-                <Code>{databaseAgent.databaseAgentHost.name}</Code>
-              </TableLink>
-            </TableData>
+        <TableData>
+          <TableLink to={`/admin/database-agent-hosts/${databaseAgent.databaseAgentHost.uuid}`}>
+            <Code>{databaseAgent.databaseAgentHost.name}</Code>
+          </TableLink>
+        </TableData>
 
-            <TableData>{databaseAgentTypeLabelMapping[databaseAgent.type]}</TableData>
+        <TableData>{databaseAgentTypeLabelMapping[databaseAgent.type]}</TableData>
 
-            <TableData>
-              {host ? (
-                <CopyOnClick content={host}>
-                  <Code>
-                    <RedactedText value={host} />
-                  </Code>
-                </CopyOnClick>
-              ) : null}
-            </TableData>
+        <TableData>
+          {host ? (
+            <CopyOnClick content={host}>
+              <Code>
+                <RedactedText value={host} />
+              </Code>
+            </CopyOnClick>
+          ) : null}
+        </TableData>
 
-            <TableData>
-              {databaseAgent.databaseAgentTemplate ? (
-                <TableLink to={`/admin/database-agent-templates/${databaseAgent.databaseAgentTemplate.uuid}`}>
-                  <Code>{databaseAgent.databaseAgentTemplate.name}</Code>
-                </TableLink>
-              ) : null}
-            </TableData>
+        <TableData>
+          {databaseAgent.databaseAgentTemplate ? (
+            <TableLink to={`/admin/database-agent-templates/${databaseAgent.databaseAgentTemplate.uuid}`}>
+              <Code>{databaseAgent.databaseAgentTemplate.name}</Code>
+            </TableLink>
+          ) : null}
+        </TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={databaseAgent.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={databaseAgent.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

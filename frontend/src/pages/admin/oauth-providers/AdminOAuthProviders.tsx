@@ -28,13 +28,9 @@ function OAuthProvidersContainer() {
 
   const {
     data: oauthProviders,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.oAuthProviders.all(),
     fetcher: getOAuthProviders,
@@ -67,8 +63,7 @@ function OAuthProvidersContainer() {
     <AdminContentContainer
       title={t('pages.admin.oAuthProviders.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.oauthProviders.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='oauth-providers.create'>
           <Button onClick={openFilePicker} color='blue'>
@@ -89,14 +84,7 @@ function OAuthProvidersContainer() {
     >
       <ImportOverlay visible={isDragging} title={t('pages.admin.oAuthProviders.dropzone.title', {})} />
 
-      <Table
-        columns={oauthProviderTableColumns()}
-        loading={loading}
-        pagination={oauthProviders}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={oauthProviderTableColumns()} {...tableProps}>
         {oauthProviders?.data.map((oauthProvider) => (
           <OAuthProviderRow key={oauthProvider.uuid} oauthProvider={oauthProvider} />
         ))}

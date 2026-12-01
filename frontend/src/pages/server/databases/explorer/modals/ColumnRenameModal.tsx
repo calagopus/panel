@@ -1,12 +1,10 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import {
   serverDatabaseColumnRenameSchema,
   serverDatabaseSchemaColumnSchema,
@@ -38,6 +36,8 @@ export default function ColumnRenameModal({
     initialValues: { name: column.name },
     schema: values,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({ name: column.name }),
     onSubmit: async (data) => {
       await api.renameColumn({
         schema: table.schema,
@@ -51,15 +51,6 @@ export default function ColumnRenameModal({
       onRenamed();
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = { name: column.name };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   return (
     <FormModal
@@ -77,14 +68,12 @@ export default function ColumnRenameModal({
           {...form.getInputProps('name')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('pages.server.databases.explorer.button.rename', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.server.databases.explorer.button.rename', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

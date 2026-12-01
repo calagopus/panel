@@ -17,12 +17,8 @@ export default function AdminBackupConfigurationDatabaseAgentHosts({
   const { t } = useTranslations();
   const {
     data: backupConfigurationDatabaseAgentHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.backupConfigurations.databaseAgentHosts(backupConfiguration.uuid),
     fetcher: (page, search, perPage) =>
@@ -33,21 +29,13 @@ export default function AdminBackupConfigurationDatabaseAgentHosts({
     <AdminSubContentContainer
       title={t('pages.admin.backupConfigurations.tabs.databaseAgentHosts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={
         window.extensionContext.extensionRegistry.pages.admin.backupConfigurations.view.databaseAgentHosts.subContainer
       }
       registryProps={{ backupConfiguration }}
     >
-      <Table
-        columns={databaseAgentHostTableColumns()}
-        loading={loading}
-        pagination={backupConfigurationDatabaseAgentHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={databaseAgentHostTableColumns()} {...tableProps}>
         {backupConfigurationDatabaseAgentHosts?.data.map((databaseAgentHost) => (
           <DatabaseAgentHostRow key={databaseAgentHost.uuid} databaseAgentHost={databaseAgentHost} />
         ))}

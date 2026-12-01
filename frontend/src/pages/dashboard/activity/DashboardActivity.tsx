@@ -14,12 +14,8 @@ export default function DashboardActivity() {
 
   const {
     data: activities,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.activity.all(),
     fetcher: getUserActivity,
@@ -28,18 +24,10 @@ export default function DashboardActivity() {
   return (
     <AccountContentContainer
       title={t('pages.account.activity.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.dashboard.activity.container}
     >
-      <Table
-        columns={activityColumns()}
-        loading={loading}
-        pagination={activities}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={activityColumns()} {...tableProps}>
         {activities?.data.map((activity, index) => (
           <ActivityRow
             key={`${activity.created.toISOString()}-${index}`}

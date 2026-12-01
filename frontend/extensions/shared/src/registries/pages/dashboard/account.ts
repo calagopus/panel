@@ -1,6 +1,6 @@
 import { ContainerRegistry, Registry } from 'shared';
+import type { AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import type { Props as ContainerProps } from '@/elements/containers/AccountContentContainer.tsx';
-import { AccountCardProps } from '@/pages/dashboard/account/DashboardAccount.tsx';
 import { ComponentListRegistry } from '../../slices/componentList.ts';
 
 export class AccountRegistry implements Registry {

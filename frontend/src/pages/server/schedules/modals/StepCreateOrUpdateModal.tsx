@@ -6,13 +6,12 @@ import { z } from 'zod';
 import getDatabaseInstances from '@/api/server/databases/instances/getDatabaseInstances.ts';
 import createScheduleStep from '@/api/server/schedules/steps/createScheduleStep.ts';
 import updateScheduleStep from '@/api/server/schedules/steps/updateScheduleStep.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import {
   ScheduleStepGroup,
@@ -294,14 +293,13 @@ export default function StepCreateOrUpdateModal({
           </Alert>
         )}
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {propStep ? t('common.button.update', {}) : t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.cancel', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={propStep ? t('common.button.update', {}) : t('common.button.create', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+          closeLabel={t('common.button.cancel', {})}
+        />
       </Stack>
     </FormModal>
   );

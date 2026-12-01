@@ -7,12 +7,11 @@ import createBackup from '@/api/server/backups/createBackup.ts';
 import getBackup from '@/api/server/backups/getBackup.ts';
 import getBackups from '@/api/server/backups/getBackups.ts';
 import installServer from '@/api/server/settings/installServer.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { generateBackupName } from '@/lib/domain/server.ts';
@@ -163,14 +162,13 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
         )}
       </Stack>
 
-      <ModalFooter>
-        <Button color='red' type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('pages.server.settings.reinstall.modal.button', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.settings.reinstall.modal.button', {})}
+        submitColor='red'
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

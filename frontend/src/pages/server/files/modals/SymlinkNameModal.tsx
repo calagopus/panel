@@ -5,10 +5,9 @@ import { join, resolve } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import createSymlink from '@/api/server/files/createSymlink.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverDirectoryEntrySchema, serverFilesSymlinkCreateSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -84,14 +83,12 @@ export default function SymlinkNameModal({ file, ...props }: Props) {
         path={targetPath}
       />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.create', {})}
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

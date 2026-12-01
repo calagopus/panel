@@ -1,14 +1,15 @@
 import { faEnvelopeCircleCheck, faLock, faShieldAlt } from '@fortawesome/free-solid-svg-icons';
+import classNames from 'classnames';
 import { useState } from 'react';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import resendEmailVerification from '@/api/me/account/resendEmailVerification.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
+import { useTwoFactorRequirement } from '@/plugins/auth/useTwoFactorRequirement.ts';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
-import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AccountContainer from './AccountContainer.tsx';
 import AvatarContainer from './AvatarContainer.tsx';
@@ -17,16 +18,12 @@ import PasswordContainer from './PasswordContainer.tsx';
 import PasswordLoginContainer from './PasswordLoginContainer.tsx';
 import PreferencesContainer from './PreferencesContainer.tsx';
 import TwoFactorContainer from './TwoFactorContainer.tsx';
-import { useTwoFactorRequirement } from './useTwoFactorRequirement.ts';
-
-export interface AccountCardProps {
-  requireTwoFactorActivation?: boolean;
-}
+export type { AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 
 export default function DashboardAccount() {
   const { t } = useTranslations();
   const { user } = useAuth();
-  const { addToast } = useToast();
+  const toastAction = useToastAction();
   const { availableAcceptedMethods, acceptedMethodsList } = useTwoFactorRequirement();
 
   const [resending, setResending] = useState(false);
@@ -35,13 +32,12 @@ export default function DashboardAccount() {
   const requireEmailVerification = Boolean(user?.requireEmailVerification && !user?.emailVerified);
   const frozen = Boolean(user?.frozen);
 
-  const doResendVerification = () => {
+  const doResendVerification = async () => {
     setResending(true);
-
-    resendEmailVerification()
-      .then(({ email }) => addToast(t('pages.account.account.alert.verifyEmail.sent', { email }), 'success'))
-      .catch((msg) => addToast(httpErrorToHuman(msg), 'error'))
-      .finally(() => setResending(false));
+    await toastAction.safe(resendEmailVerification(), {
+      success: ({ email }) => t('pages.account.account.alert.verifyEmail.sent', { email }),
+    });
+    setResending(false);
   };
 
   return (
@@ -85,9 +81,10 @@ export default function DashboardAccount() {
       )}
 
       <div
-        className={`grid grid-cols-1 md:grid-cols-3 gap-4${
-          frozen ? ' pointer-events-none select-none blur-sm opacity-60' : ''
-        }`}
+        className={classNames(
+          'grid grid-cols-1 md:grid-cols-3 gap-4',
+          frozen && 'pointer-events-none select-none blur-sm opacity-60',
+        )}
         aria-disabled={frozen}
       >
         <ExtensionSlot

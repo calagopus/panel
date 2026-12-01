@@ -1,122 +1,65 @@
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Ref, useState } from 'react';
 import getCommandSnippets from '@/api/me/command-snippets/getCommandSnippets.ts';
-import Button from '@/elements/buttons/Button.tsx';
+import LimitButton from '@/elements/buttons/LimitButton.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
-import Table, { tableSelectionHeader } from '@/elements/data-display/Table.tsx';
-import SelectionArea from '@/elements/dnd/SelectionArea.tsx';
-import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
+import SelectableTable from '@/elements/data-display/SelectableTable.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
+import { dashboardCommandSnippetTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
+import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { useGlobalStore } from '@/stores/global.ts';
 import CommandSnippetActionBar from './CommandSnippetActionBar.tsx';
 import CommandSnippetRow from './CommandSnippetRow.tsx';
-import CommandSnippetCreateModal from './modals/CommandSnippetCreateModal.tsx';
+import CommandSnippetCreateOrUpdateModal from './modals/CommandSnippetCreateOrUpdateModal.tsx';
 
 export default function DashboardCommandSnippets() {
-  const { t, tItem } = useTranslations();
-  const settings = useGlobalStore((state) => state.settings);
-
-  const [openModal, setOpenModal] = useState<'create' | null>(null);
+  const { t } = useTranslations();
+  const modals = useModalState<'create'>();
 
   const {
     data: commandSnippets,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
     refetch,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.commandSnippets.all(),
     fetcher: getCommandSnippets,
   });
 
-  const atLimit = (commandSnippets?.total ?? 0) >= settings.user.maxCommandSnippetCount;
-
-  const {
-    selected: selectedCommandSnippets,
-    toggle: toggleCommandSnippet,
-    clear: clearSelection,
-    selectAll,
-    allSelected,
-    selectionAreaProps,
-  } = useTableSelection({ items: commandSnippets?.data });
+  const selection = useTableSelection({ items: commandSnippets?.data });
+  const limit = useAccountLimit({
+    setting: 'maxCommandSnippetCount',
+    total: commandSnippets?.total,
+    itemKey: 'commandSnippet',
+  });
 
   return (
     <AccountContentContainer
       title={t('pages.account.commandSnippets.title', {})}
-      subtitle={t('common.label.limitUsage.created', {
-        current: commandSnippets?.total ?? 0,
-        max: settings.user.maxCommandSnippetCount,
-      })}
-      search={search}
-      setSearch={setSearch}
+      subtitle={limit.subtitle}
+      {...searchProps}
       contentRight={
-        <ConditionalTooltip
-          enabled={atLimit}
-          label={t('common.tooltip.limitReached.account', {
-            items: tItem('commandSnippet', settings.user.maxCommandSnippetCount),
-          })}
-        >
-          <Button
-            onClick={() => setOpenModal('create')}
-            color='blue'
-            leftSection={<FontAwesomeIcon icon={faPlus} />}
-            disabled={atLimit}
-          >
-            {t('common.button.create', {})}
-          </Button>
-        </ConditionalTooltip>
+        <LimitButton limit={limit} onClick={() => modals.open('create')}>
+          {t('common.button.create', {})}
+        </LimitButton>
       }
       registry={window.extensionContext.extensionRegistry.pages.dashboard.commandSnippets.container}
     >
-      <CommandSnippetCreateModal opened={openModal === 'create'} onClose={() => setOpenModal(null)} />
+      <CommandSnippetCreateOrUpdateModal {...modals.bind('create')} />
 
-      <CommandSnippetActionBar
-        selectedCommandSnippets={selectedCommandSnippets}
-        clearSelection={clearSelection}
-        onFinished={refetch}
+      <CommandSnippetActionBar selection={selection} onFinished={refetch} />
+
+      <SelectableTable
+        selection={selection}
+        columns={dashboardCommandSnippetTableColumns()}
+        items={commandSnippets?.data}
+        getKey={(snippet) => snippet.uuid}
+        renderRow={(snippet, rowProps) => (
+          <CommandSnippetRow commandSnippet={snippet} atLimit={limit.atLimit} {...rowProps} />
+        )}
+        {...tableProps}
       />
-
-      <SelectionArea {...selectionAreaProps}>
-        <Table
-          columns={[
-            tableSelectionHeader({
-              checked: allSelected,
-              indeterminate: selectedCommandSnippets.size > 0 && !allSelected,
-              onChange: (checked) => (checked ? selectAll() : clearSelection()),
-            }),
-            t('common.table.columns.name', {}),
-            t('pages.account.commandSnippets.table.columns.appliesTo', {}),
-            t('common.table.columns.created', {}),
-            '',
-          ]}
-          loading={loading}
-          pagination={commandSnippets}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-        >
-          {commandSnippets?.data.map((snippet) => (
-            <SelectionArea.Selectable key={snippet.uuid} item={snippet}>
-              {(innerRef: Ref<HTMLElement>) => (
-                <CommandSnippetRow
-                  atLimit={atLimit}
-                  commandSnippet={snippet}
-                  ref={innerRef as Ref<HTMLTableRowElement>}
-                  isSelected={selectedCommandSnippets.has(snippet.uuid)}
-                  onSelectionChange={(selected, range) => toggleCommandSnippet(snippet, selected, range)}
-                />
-              )}
-            </SelectionArea.Selectable>
-          ))}
-        </Table>
-      </SelectionArea>
     </AccountContentContainer>
   );
 }

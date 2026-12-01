@@ -1,13 +1,11 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import duplicateSchedule from '@/api/server/schedules/duplicateSchedule.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverScheduleSchema } from '@/lib/schemas/server/schedules.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -35,21 +33,14 @@ export default function ScheduleDuplicateModal({ schedule, ...props }: Props) {
     },
     schema: duplicateScheduleSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({ name: `${schedule.name} (copy)` }),
     onSubmit: async (values) => {
       await duplicateSchedule(server.uuid, schedule.uuid, values.name);
       addToast(t('pages.server.schedules.toast.duplicated', {}), 'success');
       queryClient.invalidateQueries({ queryKey: queryKeys.server(server.uuid).schedules.all() });
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = { name: `${schedule.name} (copy)` };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   return (
     <FormModal
@@ -63,14 +54,12 @@ export default function ScheduleDuplicateModal({ schedule, ...props }: Props) {
       <Stack>
         <TextInput withAsterisk label={t('common.form.newName', {})} {...form.getInputProps('name')} />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.duplicate', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.duplicate', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

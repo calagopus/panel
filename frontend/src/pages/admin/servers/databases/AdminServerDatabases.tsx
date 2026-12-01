@@ -15,12 +15,8 @@ export default function AdminServerDatabases({ server }: { server: AdminServer }
   const { t } = useTranslations();
   const {
     data: databases,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.servers.databases(server.uuid),
     fetcher: (page, search, perPage) => getServerDatabases(server.uuid, page, search, perPage),
@@ -31,19 +27,11 @@ export default function AdminServerDatabases({ server }: { server: AdminServer }
       <AdminSubContentContainer
         title={t('pages.admin.servers.tabs.databases.page.databases.title', {})}
         titleOrder={2}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         registry={window.extensionContext.extensionRegistry.pages.admin.servers.view.databases.subContainer}
         registryProps={{ server }}
       >
-        <Table
-          columns={serverDatabaseTableColumns()}
-          loading={loading}
-          error={error}
-          pagination={databases}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-        >
+        <Table columns={serverDatabaseTableColumns()} {...tableProps}>
           {databases?.data.map((database) => (
             <AdminServerDatabaseRow key={database.uuid} server={server} database={database} />
           ))}

@@ -2,12 +2,11 @@ import { ModalProps } from '@mantine/core';
 import { resolve } from 'pathe';
 import { z } from 'zod';
 import compressFiles from '@/api/server/files/compressFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { archiveFormatLabelMapping } from '@/lib/enums.ts';
 import { generateArchiveName } from '@/lib/files/files.ts';
 import {
@@ -89,14 +88,7 @@ export default function ArchiveCreateModal({ files, ...props }: Props) {
           mt={false}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading}>
-            {t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter submitLabel={t('common.button.create', {})} loading={loading} onClose={handleClose} />
       </Stack>
     </FormModal>
   );

@@ -25,13 +25,9 @@ export default function ServerMounts() {
 
   const {
     data: mounts,
-    loading,
-    error,
-    search,
-    setSearch,
     debouncedSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).mounts.all(),
     fetcher: (page, search, perPage) => getMounts(server.uuid, page, search, perPage),
@@ -55,8 +51,7 @@ export default function ServerMounts() {
   return (
     <ServerContentContainer
       title={t('pages.server.mounts.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.server.mounts.container}
     >
       <MountsSubNavigation>
@@ -81,11 +76,6 @@ export default function ServerMounts() {
               t('common.readOnly', {}),
               '',
             ]}
-            loading={loading}
-            pagination={mounts}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
             empty={
               debouncedSearch ? undefined : (
                 <EmptyState
@@ -96,6 +86,7 @@ export default function ServerMounts() {
                 />
               )
             }
+            {...tableProps}
           >
             {mounts?.data.map((mount) => (
               <SelectionArea.Selectable key={mount.uuid} item={mount}>

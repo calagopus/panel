@@ -26,12 +26,8 @@ export default function EggRepositoryEggs({
 
   const {
     data: eggRepositoryEggs,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.eggRepositories.eggs(contextEggRepository.uuid),
     fetcher: (page, search, perPage) => getEggRepositoryEggs(contextEggRepository.uuid, page, search, perPage),
@@ -44,8 +40,7 @@ export default function EggRepositoryEggs({
   return (
     <AdminSubContentContainer
       title={t('pages.admin.eggRepositories.tabs.eggs.page.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       titleOrder={2}
       registry={window.extensionContext.extensionRegistry.pages.admin.eggRepositories.view.eggs.subContainer}
       registryProps={{ eggRepository: contextEggRepository }}
@@ -76,11 +71,7 @@ export default function EggRepositoryEggs({
             }),
             ...eggRepositoryEggTableColumns().slice(1),
           ]}
-          loading={loading}
-          error={error}
-          pagination={eggRepositoryEggs}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
+          {...tableProps}
         >
           {eggRepositoryEggs?.data.map((eggRepositoryEgg) => (
             <SelectionArea.Selectable key={eggRepositoryEgg.uuid} item={eggRepositoryEgg}>

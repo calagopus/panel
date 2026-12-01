@@ -45,13 +45,9 @@ function EggsContainer({ contextNest }: { contextNest: z.infer<typeof adminNestS
 
   const {
     data: eggs,
-    loading,
-    error,
     refetch,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nests.eggs(contextNest.uuid),
     fetcher: (page, search, perPage) => getEggs(contextNest.uuid, page, search, perPage),
@@ -114,8 +110,7 @@ function EggsContainer({ contextNest }: { contextNest: z.infer<typeof adminNestS
     <AdminSubContentContainer
       title={t('pages.admin.nests.tabs.eggs.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='eggs.create'>
           <ContextMenu
@@ -204,14 +199,7 @@ function EggsContainer({ contextNest }: { contextNest: z.infer<typeof adminNestS
       />
 
       <SelectionArea {...selectionAreaProps}>
-        <Table
-          columns={columns}
-          loading={loading}
-          pagination={eggs}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-        >
+        <Table columns={columns} {...tableProps}>
           {eggs?.data.map((egg) => (
             <SelectionArea.Selectable key={egg.uuid} item={egg}>
               {(innerRef: Ref<HTMLElement>) => (

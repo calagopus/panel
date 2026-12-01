@@ -31,12 +31,8 @@ function NodesContainer() {
 
   const {
     data: nodes,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.all(),
     fetcher: getNodes,
@@ -72,8 +68,7 @@ function NodesContainer() {
     <>
       <AdminContentContainer
         title={t('pages.admin.nodes.title', {})}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         contentRight={
           <AdminCan action='nodes.create'>
             <Button
@@ -90,14 +85,7 @@ function NodesContainer() {
         <NodeActionBar selectedNodes={selectedNodes} setSelectedNodes={setSelectedNodes} />
 
         <SelectionArea {...selectionAreaProps}>
-          <Table
-            columns={columns}
-            loading={loading}
-            pagination={nodes}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
-          >
+          <Table columns={columns} {...tableProps}>
             {nodes?.data.map((node) => (
               <SelectionArea.Selectable key={node.uuid} item={node}>
                 {(innerRef: Ref<HTMLElement>) => (

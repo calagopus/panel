@@ -2,11 +2,10 @@ import { ModalProps } from '@mantine/core';
 import { z } from 'zod';
 import getDatabaseAgentHostSystemOverview from '@/api/admin/database-agent-hosts/getDatabaseAgentHostSystemOverview.ts';
 import upgradeDatabaseAgentHost from '@/api/admin/database-agent-hosts/upgradeDatabaseAgentHost.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminDatabaseAgentHostSchema } from '@/lib/schemas/admin/databaseAgentHosts.ts';
@@ -94,14 +93,12 @@ export default function DatabaseAgentHostUpgradeModal({
           {...form.getInputProps('version')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.upgrade', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.upgrade', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

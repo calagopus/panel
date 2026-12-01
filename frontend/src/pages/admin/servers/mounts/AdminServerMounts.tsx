@@ -19,12 +19,8 @@ export default function AdminServerMounts({ server }: { server: AdminServer }) {
 
   const {
     data: serverMounts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mountAssignments.mountsByServer(server.uuid),
     fetcher: (page, search, perPage) => getServerMounts(server.uuid, page, search, perPage),
@@ -35,8 +31,7 @@ export default function AdminServerMounts({ server }: { server: AdminServer }) {
     <AdminSubContentContainer
       title={t('pages.admin.servers.tabs.mounts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <Button onClick={() => setOpenModal('add')} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
           {t('common.button.add', {})}
@@ -47,14 +42,7 @@ export default function AdminServerMounts({ server }: { server: AdminServer }) {
     >
       <ServerMountAddModal server={server} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
 
-      <Table
-        columns={serverMountTableColumns()}
-        loading={loading}
-        pagination={serverMounts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverMountTableColumns()} {...tableProps}>
         {serverMounts?.data.map((mount) => (
           <ServerMountRow key={mount.mount.uuid} server={server} mount={mount} />
         ))}

@@ -53,9 +53,8 @@ export default function ServerSchedules() {
     search,
     debouncedSearch,
     setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).schedules.all(),
     fetcher: (page, search, perPage) =>
@@ -210,11 +209,6 @@ export default function ServerSchedules() {
             t('common.table.columns.created', {}),
             '',
           ]}
-          loading={loading}
-          error={error}
-          pagination={schedules}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
           empty={
             debouncedSearch ? undefined : (
               <EmptyState
@@ -264,6 +258,7 @@ export default function ServerSchedules() {
               </EmptyState>
             )
           }
+          {...tableProps}
         >
           {schedules?.data.map((schedule) => (
             <SelectionArea.Selectable key={schedule.uuid} item={schedule}>

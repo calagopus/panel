@@ -7,10 +7,10 @@ import { z } from 'zod';
 import deleteServerAllocation from '@/api/admin/servers/allocations/deleteServerAllocation.ts';
 import updateServerAllocation from '@/api/admin/servers/allocations/updateServerAllocation.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TextArea from '@/elements/input/TextArea.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
@@ -120,7 +120,7 @@ export default function ServerAllocationRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -149,52 +149,41 @@ export default function ServerAllocationRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.servers.view.allocations.contextMenu}
         registryProps={{ server, allocation }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData className='relative w-10 text-center'>
-              {allocation.isPrimary && (
-                <Tooltip label={t('common.tooltip.primary', {})}>
-                  <FontAwesomeIcon icon={faStar} className='text-(--mantine-color-yellow-text)' />
-                </Tooltip>
-              )}
-            </TableData>
+        <TableData className='relative w-10 text-center'>
+          {allocation.isPrimary && (
+            <Tooltip label={t('common.tooltip.primary', {})}>
+              <FontAwesomeIcon icon={faStar} className='text-(--mantine-color-yellow-text)' />
+            </Tooltip>
+          )}
+        </TableData>
 
-            <TableData>
-              <Code>
-                <RedactedText value={allocation.ip} />
-              </Code>
-            </TableData>
+        <TableData>
+          <Code>
+            <RedactedText value={allocation.ip} />
+          </Code>
+        </TableData>
 
-            <TableData>
-              <Code>{allocation.ipAlias ? <RedactedText value={allocation.ipAlias} /> : t('common.na', {})}</Code>
-            </TableData>
+        <TableData>
+          <Code>{allocation.ipAlias ? <RedactedText value={allocation.ipAlias} /> : t('common.na', {})}</Code>
+        </TableData>
 
-            <TableData>
-              <Code>{allocation.port}</Code>
-            </TableData>
+        <TableData>
+          <Code>{allocation.port}</Code>
+        </TableData>
 
-            <TableData>
-              <TextArea
-                rows={Math.min(3, notes.split('\n').length)}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('pages.admin.servers.tabs.allocations.page.form.notesPlaceholder', {})}
-              />
-            </TableData>
+        <TableData>
+          <TextArea
+            rows={Math.min(3, notes.split('\n').length)}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t('pages.admin.servers.tabs.allocations.page.form.notesPlaceholder', {})}
+          />
+        </TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={allocation.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={allocation.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

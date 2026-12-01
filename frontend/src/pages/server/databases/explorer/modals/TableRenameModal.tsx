@@ -1,12 +1,10 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverDatabaseSchemaTableSchema, serverDatabaseTableRenameSchema } from '@/lib/schemas/server/databases.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useDatabaseExplorer } from '@/providers/contexts/databaseExplorerContext.ts';
@@ -32,6 +30,8 @@ export default function TableRenameModal({
     initialValues: { name: table.name },
     schema: values,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({ name: table.name }),
     onSubmit: async (data) => {
       await api.renameTable({
         schema: table.schema,
@@ -43,15 +43,6 @@ export default function TableRenameModal({
       onRenamed(data.name);
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = { name: table.name };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   return (
     <FormModal
@@ -69,14 +60,12 @@ export default function TableRenameModal({
           {...form.getInputProps('name')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('pages.server.databases.explorer.button.rename', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.server.databases.explorer.button.rename', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

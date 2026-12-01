@@ -19,12 +19,9 @@ export default function SubuserTeamMembers() {
 
   const {
     data: members,
-    loading,
-    error,
     search,
     setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).subusers.team(),
     fetcher: (page, search, perPage) => getSubuserTeamMembers(server.uuid, page, search, perPage),
@@ -57,11 +54,7 @@ export default function SubuserTeamMembers() {
           t('pages.server.subusers.table.columns.permissions', {}),
           t('pages.server.subusers.table.columns.ignoredFiles', {}),
         ]}
-        loading={loading}
-        pagination={members}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
+        {...tableProps}
       >
         {members?.data.map((member) => (
           <TableRow key={member.user.uuid}>

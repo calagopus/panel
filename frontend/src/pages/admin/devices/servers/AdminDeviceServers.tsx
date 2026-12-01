@@ -13,12 +13,8 @@ export default function AdminDeviceServers({ device }: { device: z.infer<typeof 
   const { t } = useTranslations();
   const {
     data: deviceServers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.deviceAssignments.serversByDevice(device.uuid),
     fetcher: (page, search, perPage) => getDeviceServers(device.uuid, page, search, perPage),
@@ -29,19 +25,11 @@ export default function AdminDeviceServers({ device }: { device: z.infer<typeof 
     <AdminSubContentContainer
       title={t('pages.admin.devices.tabs.servers.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.devices.view.servers.subContainer}
       registryProps={{ device }}
     >
-      <Table
-        columns={serverTableColumns()}
-        loading={loading}
-        pagination={deviceServers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverTableColumns()} {...tableProps}>
         {deviceServers?.data.map((serverDevice) => (
           <ServerRow key={serverDevice.server.uuid} server={serverDevice.server} />
         ))}

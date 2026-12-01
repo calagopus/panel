@@ -1,142 +1,88 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
-import { useForm } from '@mantine/form';
-import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import createApiKey from '@/api/me/api-keys/createApiKey.ts';
 import getApiKeys from '@/api/me/api-keys/getApiKeys.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
-import Card from '@/elements/data-display/Card.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
-import ErrorState from '@/elements/feedback/ErrorState.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import Text from '@/elements/typography/Text.tsx';
+import { queryKeys } from '@/lib/queryKeys.ts';
 import { userApiKeySchema } from '@/lib/schemas/user/apiKeys.ts';
-import {
-  getDroppedPermissions,
-  parseCallbackUrl,
-  parseRequestedPermissions,
-} from '@/pages/dashboard/api-keys/redirectParams.ts';
-import RequestedPermissions from '@/pages/dashboard/api-keys/RequestedPermissions.tsx';
-import { liveValidation } from '@/plugins/form/liveValidation.ts';
-import { useAvailablePermissions } from '@/plugins/useAvailablePermissions.ts';
-import { useAuth } from '@/providers/AuthProvider.tsx';
+import { useAsyncForm } from '@/plugins/form/useAsyncForm.ts';
+import { useResource } from '@/plugins/resource/useResource.ts';
+import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { useGlobalStore } from '@/stores/global.ts';
+import ApiKeyRedirectShell, { ApiKeyRedirectDone } from './ApiKeyRedirectShell.tsx';
+import { PERMISSION_GROUPS } from './redirectParams.ts';
+import { RequestedPermissionGroups } from './RequestedPermissions.tsx';
+import { useApiKeyRedirectParams } from './useApiKeyRedirectParams.ts';
+
+const nameSchema = userApiKeySchema.pick({ name: true });
 
 export default function DashboardApiKeysCreate() {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();
-  const { user } = useAuth();
-  const {
-    availablePermissions,
-    loading: permissionsFetching,
-    initialLoading: permissionsLoading,
-    error: permissionsError,
-    refetch: refetchPermissions,
-  } = useAvailablePermissions();
-  const maxApiKeyCount = useGlobalStore((state) => state.settings.user.maxApiKeyCount);
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { searchParams, callbackUrl, requestedPermissions, droppedPermissions } = useApiKeyRedirectParams();
 
-  const [apiKeyCount, setApiKeyCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
 
-  const form = useForm<{ name: string }>({
-    initialValues: {
-      name: searchParams.get('name') ?? '',
+  const { data: existingKeys } = useResource({
+    queryKey: [...queryKeys.user.apiKeys.all(), 'count'],
+    queryFn: () => getApiKeys(1, undefined, 1),
+    silent: true,
+  });
+  const limit = useAccountLimit({ setting: 'maxApiKeyCount', total: existingKeys?.total, itemKey: 'apiKey' });
+
+  const { form, handleSubmit, loading } = useAsyncForm<{ name: string }>({
+    initialValues: { name: searchParams.get('name') ?? '' },
+    schema: nameSchema,
+    onSubmit: async ({ name }) => {
+      const key = await createApiKey({
+        name,
+        allowedIps: [],
+        enabled: true,
+        ...requestedPermissions,
+        unrestrictedAdmin: false,
+        expires: null,
+      });
+
+      if (callbackUrl) {
+        const url = new URL(callbackUrl);
+        url.searchParams.set('key', key.key);
+        window.location.replace(url.toString());
+      } else {
+        addToast(t('pages.account.apiKeys.modal.createApiKey.toast.created', {}), 'success');
+        setCreatedKey(key.key);
+      }
     },
-    ...liveValidation,
-    validate: zod4Resolver(userApiKeySchema.pick({ name: true })),
   });
 
-  useEffect(() => {
-    getApiKeys(1, undefined, 1)
-      .then((keys) => setApiKeyCount(keys.total))
-      .catch(() => setApiKeyCount(null));
-  }, []);
-
-  const atLimit = apiKeyCount !== null && apiKeyCount >= maxApiKeyCount;
-
-  const callbackUrl = useMemo(() => parseCallbackUrl(searchParams), [searchParams]);
-
-  const requestedPermissions = useMemo(
-    () => parseRequestedPermissions(searchParams, availablePermissions, !!user?.admin),
-    [searchParams, availablePermissions, user],
-  );
-
-  const droppedPermissions = useMemo(
-    () => getDroppedPermissions(searchParams, requestedPermissions),
-    [searchParams, requestedPermissions],
-  );
-
-  const doCreate = () => {
-    setLoading(true);
-
-    createApiKey({
-      name: form.values.name,
-      allowedIps: [],
-      enabled: true,
-      ...requestedPermissions,
-      unrestrictedAdmin: false,
-      expires: null,
-    })
-      .then((key) => {
-        if (callbackUrl) {
-          const url = new URL(callbackUrl);
-          url.searchParams.set('key', key.key);
-          window.location.replace(url.toString());
-        } else {
-          addToast(t('pages.account.apiKeys.modal.createApiKey.toast.created', {}), 'success');
-          setCreatedKey(key.key);
-        }
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      })
-      .finally(() => setLoading(false));
-  };
+  const requestsNothing = PERMISSION_GROUPS.every((group) => requestedPermissions[group].length === 0);
 
   return (
-    <AccountContentContainer
+    <ApiKeyRedirectShell
       title={t('pages.account.apiKeys.create.title', {})}
       subtitle={t('pages.account.apiKeys.create.subtitle', {})}
     >
-      {permissionsError ? (
-        <ErrorState
-          error={httpErrorToHuman(permissionsError)}
-          onRetry={refetchPermissions}
-          retrying={permissionsFetching}
-        />
-      ) : permissionsLoading ? (
-        <Spinner.Centered />
-      ) : createdKey ? (
-        <Card>
-          <Stack align='flex-start'>
-            <Text>{t('pages.account.apiKeys.create.keyCreated', {})}</Text>
-            <CopyOnClick content={createdKey}>
-              <Code>{createdKey}</Code>
-            </CopyOnClick>
-            <Button onClick={() => navigate('/account/api-keys')}>
-              {t('pages.account.apiKeys.create.button.goToApiKeys', {})}
-            </Button>
-          </Stack>
-        </Card>
+      {createdKey ? (
+        <ApiKeyRedirectDone message={t('pages.account.apiKeys.create.keyCreated', {})}>
+          <CopyOnClick content={createdKey}>
+            <Code>{createdKey}</Code>
+          </CopyOnClick>
+        </ApiKeyRedirectDone>
       ) : (
-        <form onSubmit={form.onSubmit(doCreate)}>
+        <form onSubmit={handleSubmit}>
           <Stack>
-            {atLimit && (
+            {limit.atLimit && (
               <Alert color='red' icon={faExclamationTriangle}>
-                {t('pages.account.apiKeys.create.alert.limitReached', { items: tItem('apiKey', maxApiKeyCount) }).md()}
+                {t('pages.account.apiKeys.create.alert.limitReached', { items: tItem('apiKey', limit.max) }).md()}
               </Alert>
             )}
             {droppedPermissions.length > 0 && (
@@ -157,39 +103,13 @@ export default function DashboardApiKeysCreate() {
               </Alert>
             )}
 
-            <TextInput
-              withAsterisk
-              label={t('common.form.name', {})}
-              key={form.key('name')}
-              {...form.getInputProps('name')}
-            />
+            <TextInput withAsterisk label={t('common.form.name', {})} {...form.getInputProps('name')} />
 
-            {requestedPermissions.userPermissions.length > 0 && (
-              <RequestedPermissions
-                label={t('pages.account.apiKeys.form.userPermissions', {})}
-                permissions={requestedPermissions.userPermissions}
-              />
-            )}
-            {requestedPermissions.serverPermissions.length > 0 && (
-              <RequestedPermissions
-                label={t('pages.account.apiKeys.form.serverPermissions', {})}
-                permissions={requestedPermissions.serverPermissions}
-              />
-            )}
-            {requestedPermissions.adminPermissions.length > 0 && (
-              <RequestedPermissions
-                label={t('pages.account.apiKeys.form.adminPermissions', {})}
-                permissions={requestedPermissions.adminPermissions}
-              />
-            )}
-            {requestedPermissions.userPermissions.length === 0 &&
-              requestedPermissions.serverPermissions.length === 0 &&
-              requestedPermissions.adminPermissions.length === 0 && (
-                <Text c='dimmed'>{t('pages.account.apiKeys.create.noPermissions', {})}</Text>
-              )}
+            <RequestedPermissionGroups groups={requestedPermissions} />
+            {requestsNothing && <Text c='dimmed'>{t('pages.account.apiKeys.create.noPermissions', {})}</Text>}
 
             <Group>
-              <Button type='submit' disabled={!form.isValid() || atLimit} loading={loading}>
+              <Button type='submit' disabled={!form.isValid() || limit.atLimit} loading={loading}>
                 {t('common.button.create', {})}
               </Button>
               <Button variant='default' onClick={() => navigate('/account/api-keys')}>
@@ -199,6 +119,6 @@ export default function DashboardApiKeysCreate() {
           </Stack>
         </form>
       )}
-    </AccountContentContainer>
+    </ApiKeyRedirectShell>
   );
 }

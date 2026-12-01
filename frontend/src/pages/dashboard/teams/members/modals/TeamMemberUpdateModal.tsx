@@ -1,14 +1,11 @@
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import updateTeamMember from '@/api/me/teams/members/updateTeamMember.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import MultiSelect from '@/elements/input/MultiSelect.tsx';
 import TeamPresetSelect from '@/elements/input/TeamPresetSelect.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { grantableTeamManagement } from '@/lib/domain/teams.ts';
 import { teamMemberManagementLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -19,7 +16,7 @@ import {
   userTeamSchema,
 } from '@/lib/schemas/user/teams.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = ModalProps & {
@@ -29,36 +26,25 @@ type Props = ModalProps & {
 
 export default function TeamMemberUpdateModal({ team, member, ...props }: Props) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
+
+  const memberValues = () => ({ presetUuid: member.preset.uuid, management: member.management });
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<
     z.infer<typeof userTeamMemberUpdateSchema>
   >({
-    initialValues: {
-      presetUuid: member.preset.uuid,
-      management: member.management,
-    },
+    initialValues: memberValues(),
     schema: userTeamMemberUpdateSchema,
+    opened: props.opened,
+    hydrate: memberValues,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      await updateTeamMember(team.uuid, member.user.uuid, values);
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-      addToast(t('pages.account.teams.tabs.members.modal.updateMember.toast.updated', {}), 'success');
+      await toastAction(updateTeamMember(team.uuid, member.user.uuid, values), {
+        success: t('pages.account.teams.tabs.members.modal.updateMember.toast.updated', {}),
+        invalidate: [queryKeys.user.teams.all()],
+      });
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = {
-        presetUuid: member.preset.uuid,
-        management: member.management,
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   // what the member already holds stays listed even when the caller could not hand it out
   const managementOptions = userTeamMemberManagement.options.filter(
@@ -97,14 +83,12 @@ export default function TeamMemberUpdateModal({ team, member, ...props }: Props)
           {...form.getInputProps('management')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.update', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.update', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import getDatabaseHostCounts from '@/api/admin/database-hosts/getDatabaseHostCounts.ts';
+import CountCell from '@/elements/data-display/CountCell.tsx';
 import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { databaseTypeLabelMapping } from '@/lib/enums.ts';
@@ -34,11 +34,11 @@ export default function DatabaseHostRow({ databaseHost }: { databaseHost: z.infe
 
       <TableData>{databaseTypeLabelMapping[databaseHost.type]}</TableData>
 
-      <TableData>
-        {counts
-          ? (counts[databaseHost.uuid]?.databaseHostServerDatabases ?? 0)
-          : countsLoading && <Spinner size={16} />}
-      </TableData>
+      <CountCell
+        loaded={!!counts}
+        loading={countsLoading}
+        value={counts?.[databaseHost.uuid]?.databaseHostServerDatabases}
+      />
 
       <TableData>
         <FormattedTimestamp timestamp={databaseHost.created} />

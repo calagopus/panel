@@ -6,10 +6,10 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteDatabaseInstanceUser from '@/api/server/databases/instances/deleteDatabaseInstanceUser.ts';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { serverDatabaseInstanceUserPermissionLabelMapping } from '@/lib/enums.ts';
@@ -95,7 +95,7 @@ export default function DatabaseInstanceUserRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -126,35 +126,24 @@ export default function DatabaseInstanceUserRow({
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <CopyOnClick content={user.username}>
-                <Code>{user.username}</Code>
-              </CopyOnClick>
-            </TableData>
+        <TableData>
+          <CopyOnClick content={user.username}>
+            <Code>{user.username}</Code>
+          </CopyOnClick>
+        </TableData>
 
-            <TableData>
-              <Group gap='xs'>
-                {grantedDatabases.map(({ database, permission }) => (
-                  <Tooltip key={database.uuid} label={serverDatabaseInstanceUserPermissionLabelMapping[permission]()}>
-                    <Badge className='w-max!' color={permission === 'read_write' ? 'blue' : 'gray'}>
-                      {database.name}
-                    </Badge>
-                  </Tooltip>
-                ))}
-              </Group>
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <Group gap='xs'>
+            {grantedDatabases.map(({ database, permission }) => (
+              <Tooltip key={database.uuid} label={serverDatabaseInstanceUserPermissionLabelMapping[permission]()}>
+                <Badge className='w-max!' color={permission === 'read_write' ? 'blue' : 'gray'}>
+                  {database.name}
+                </Badge>
+              </Tooltip>
+            ))}
+          </Group>
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

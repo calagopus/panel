@@ -1,12 +1,10 @@
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import leaveTeam from '@/api/me/teams/leaveTeam.ts';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import { queryKeys } from '@/lib/queryKeys.ts';
+import { teamQueryKeys } from '@/lib/domain/teams.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = Omit<ModalProps, 'title' | 'children'> & {
@@ -16,21 +14,17 @@ type Props = Omit<ModalProps, 'title' | 'children'> & {
 
 export default function TeamLeaveModal({ team, onLeft, ...props }: Props) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
 
-  const doLeave = () =>
-    leaveTeam(team.uuid)
-      .then(() => {
-        addToast(t('pages.account.teams.modal.leaveTeam.toast.left', {}), 'success');
-        props.onClose();
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.servers.all() });
-        onLeft?.();
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
+  const doLeave = async () => {
+    await toastAction(leaveTeam(team.uuid), {
+      success: t('pages.account.teams.modal.leaveTeam.toast.left', {}),
+      invalidate: teamQueryKeys(),
+    });
+
+    props.onClose();
+    onLeft?.();
+  };
 
   return (
     <ConfirmationModal

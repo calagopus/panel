@@ -4,10 +4,9 @@ import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import renameFiles from '@/api/server/files/renameFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { createUndoAction } from '@/lib/files/undoableFileMutation.ts';
 import { serverDirectoryEntrySchema, serverFilesNameSchema } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -113,14 +112,11 @@ export default function FileRenameModal({ file, ...props }: Props) {
     >
       <TextInput withAsterisk label={t('common.form.fileName', {})} data-autofocus {...form.getInputProps('name')} />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.rename', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.rename', {})}
+        loading={loading}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

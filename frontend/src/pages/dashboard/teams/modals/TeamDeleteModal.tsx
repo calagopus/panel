@@ -1,14 +1,12 @@
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteTeam from '@/api/me/teams/deleteTeam.ts';
 import ForceDeleteModal from '@/elements/modals/ForceDeleteModal.tsx';
-import { queryKeys } from '@/lib/queryKeys.ts';
+import { teamQueryKeys } from '@/lib/domain/teams.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = Omit<ModalProps, 'title' | 'children'> & {
@@ -17,32 +15,28 @@ type Props = Omit<ModalProps, 'title' | 'children'> & {
 
 export default function TeamDeleteModal({ team, ...props }: Props) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
   const navigate = useNavigate();
 
-  const [deleteDoForce, setDeleteDoForce] = useState(false);
+  const [force, setForce] = useState(false);
 
-  const doDelete = () =>
-    deleteTeam(team.uuid, { force: deleteDoForce })
-      .then(() => {
-        addToast(t('pages.account.teams.modal.deleteTeam.toast.deleted', {}), 'success');
-        setDeleteDoForce(false);
-        props.onClose();
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.servers.all() });
-        navigate('/account/teams');
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
+  const doDelete = async () => {
+    await toastAction(deleteTeam(team.uuid, { force }), {
+      success: t('pages.account.teams.modal.deleteTeam.toast.deleted', {}),
+      invalidate: teamQueryKeys(),
+    });
+
+    setForce(false);
+    props.onClose();
+    navigate('/account/teams');
+  };
 
   return (
     <ForceDeleteModal
       title={t('pages.account.teams.modal.deleteTeam.title', {})}
       name={team.name}
-      force={deleteDoForce}
-      onForceChange={setDeleteDoForce}
+      force={force}
+      onForceChange={setForce}
       forceWarning={t('pages.account.teams.modal.deleteTeam.alert.forceWarning', {})}
       onConfirmed={doDelete}
       {...props}

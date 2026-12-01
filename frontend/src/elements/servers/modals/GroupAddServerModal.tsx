@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import updateServerGroup from '@/api/me/servers/groups/updateServerGroup.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import ServerMultiSelect from '@/elements/input/ServerMultiSelect.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import { serverSchema } from '@/lib/schemas/server/server.ts';
 import { userServerGroupSchema } from '@/lib/schemas/user.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -75,14 +75,13 @@ export default function GroupAddServerModal({ serverGroup, onServerAdded, ...pro
         onChange={setSelectedServers}
       />
 
-      <ModalFooter>
-        <Button onClick={doAdd} loading={loading} disabled={!serversToAdd.length}>
-          {t('common.button.add', {})}
-        </Button>
-        <Button variant='default' onClick={props.onClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.add', {})}
+        onSubmit={doAdd}
+        loading={loading}
+        disabled={!serversToAdd.length}
+        onClose={props.onClose}
+      />
     </Modal>
   );
 }

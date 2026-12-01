@@ -22,12 +22,8 @@ function TeamsContainer() {
 
   const {
     data: teams,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.teams.all(),
     fetcher: getTeams,
@@ -37,8 +33,7 @@ function TeamsContainer() {
     <AdminContentContainer
       title={t('pages.admin.teams.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.teams.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <>
           <TeamLookupPopover />
@@ -54,14 +49,7 @@ function TeamsContainer() {
         </>
       }
     >
-      <Table
-        columns={teamTableColumns()}
-        loading={loading}
-        pagination={teams}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={teamTableColumns()} {...tableProps}>
         {teams?.data.map((team) => (
           <TeamRow key={team.uuid} team={team} />
         ))}

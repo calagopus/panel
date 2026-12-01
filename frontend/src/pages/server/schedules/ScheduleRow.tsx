@@ -8,9 +8,9 @@ import deleteSchedule from '@/api/server/schedules/deleteSchedule.ts';
 import exportSchedule from '@/api/server/schedules/exportSchedule.ts';
 import triggerSchedule from '@/api/server/schedules/triggerSchedule.ts';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import { downloadExportFile, type ResourceExportFormat } from '@/lib/download/export.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -91,7 +91,16 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={schedule.uuid}
+        className='cursor-pointer'
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) navigate(navigateUrl);
+        }}
         items={[
           {
             type: 'action',
@@ -157,48 +166,26 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            className='cursor-pointer'
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-            onClick={(e) => {
-              onClick?.(e);
-              if (!e.defaultPrevented) navigate(navigateUrl);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={schedule.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>{schedule.name}</TableData>
 
-            <TableData>{schedule.name}</TableData>
+        <TableData>
+          {schedule.lastRun ? <FormattedTimestamp timestamp={schedule.lastRun} /> : t('common.na', {})}
+        </TableData>
 
-            <TableData>
-              {schedule.lastRun ? <FormattedTimestamp timestamp={schedule.lastRun} /> : t('common.na', {})}
-            </TableData>
+        <TableData>
+          {schedule.lastFailure ? <FormattedTimestamp timestamp={schedule.lastFailure} /> : t('common.na', {})}
+        </TableData>
 
-            <TableData>
-              {schedule.lastFailure ? <FormattedTimestamp timestamp={schedule.lastFailure} /> : t('common.na', {})}
-            </TableData>
+        <TableData>
+          <Badge className='w-max!' color={schedule.enabled ? 'green' : 'red'}>
+            {schedule.enabled ? t('common.badge.active', {}) : t('common.badge.inactive', {})}
+          </Badge>
+        </TableData>
 
-            <TableData>
-              <Badge className='w-max!' color={schedule.enabled ? 'green' : 'red'}>
-                {schedule.enabled ? t('common.badge.active', {}) : t('common.badge.inactive', {})}
-              </Badge>
-            </TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={schedule.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={schedule.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

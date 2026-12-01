@@ -47,12 +47,9 @@ export default function SystemBackupPolicyRunTargetsModal({
 
   const {
     data: targets,
-    loading,
-    error,
     search,
     setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.systemBackupPolicies.runTargets(systemBackupPolicy.uuid, run.uuid),
     fetcher: (page, search, perPage) =>
@@ -111,11 +108,7 @@ export default function SystemBackupPolicyRunTargetsModal({
             t('pages.admin.systemBackupPolicies.tabs.runs.page.table.columns.reason', {}),
             t('common.table.columns.updated', {}),
           ]}
-          loading={loading}
-          error={error}
-          pagination={targets}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
+          {...tableProps}
         >
           {targets?.data.map((target) => (
             <SystemBackupPolicyRunTargetRow key={target.uuid} target={target} showSource={isDatabaseKind} />

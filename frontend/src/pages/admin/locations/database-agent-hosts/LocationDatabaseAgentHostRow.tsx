@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 import deleteLocationDatabaseAgentHost from '@/api/admin/locations/database-agent-hosts/deleteLocationDatabaseAgentHost.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -57,7 +57,7 @@ export default function LocationDatabaseAgentHostRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -70,37 +70,26 @@ export default function LocationDatabaseAgentHostRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.locations.view.databaseAgentHosts.contextMenu}
         registryProps={{ location, databaseAgentHost }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <DatabaseAgentHostHealthIcon databaseAgentHost={databaseAgentHost.databaseAgentHost} />
-            </TableData>
+        <TableData>
+          <DatabaseAgentHostHealthIcon databaseAgentHost={databaseAgentHost.databaseAgentHost} />
+        </TableData>
 
-            <TableData>
-              <TableLink to={`/admin/database-agent-hosts/${databaseAgentHost.databaseAgentHost.uuid}`}>
-                <Code>{databaseAgentHost.databaseAgentHost.uuid}</Code>
-              </TableLink>
-            </TableData>
-            <TableData>
-              <span className='flex gap-2 items-center'>
-                {databaseAgentHost.databaseAgentHost.name}&nbsp;
-                <DatabaseAgentHostDeploymentBadge databaseAgentHost={databaseAgentHost.databaseAgentHost} />
-              </span>
-            </TableData>
+        <TableData>
+          <TableLink to={`/admin/database-agent-hosts/${databaseAgentHost.databaseAgentHost.uuid}`}>
+            <Code>{databaseAgentHost.databaseAgentHost.uuid}</Code>
+          </TableLink>
+        </TableData>
+        <TableData>
+          <span className='flex gap-2 items-center'>
+            {databaseAgentHost.databaseAgentHost.name}&nbsp;
+            <DatabaseAgentHostDeploymentBadge databaseAgentHost={databaseAgentHost.databaseAgentHost} />
+          </span>
+        </TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={databaseAgentHost.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={databaseAgentHost.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

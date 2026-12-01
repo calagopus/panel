@@ -1,117 +1,66 @@
-import { faLayerGroup, faPlus } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ComponentProps, memo, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { faLayerGroup } from '@fortawesome/free-solid-svg-icons';
+import { ComponentProps, memo, startTransition, useCallback, useMemo } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import getServerGroups from '@/api/me/servers/groups/getServerGroups.ts';
+import createServerGroup from '@/api/me/servers/groups/createServerGroup.ts';
 import updateServerGroupsOrder from '@/api/me/servers/groups/updateServerGroupsOrder.ts';
-import Button from '@/elements/buttons/Button.tsx';
+import LimitButton from '@/elements/buttons/LimitButton.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import { DndBoard, DndSortableList, SortableItem } from '@/elements/dnd/DragAndDrop.tsx';
 import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
-import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
-import { ObjectSet } from '@/lib/objectSet.ts';
-import { serverPowerAction, serverSchema } from '@/lib/schemas/server/server.ts';
-import { userServerGroupSchema } from '@/lib/schemas/user.ts';
-import { useSelectKeyHeld } from '@/plugins/selection/useSelectKeyHeld.ts';
+import NameFormModal from '@/elements/modals/NameFormModal.tsx';
+import ServerGroupItem from '@/elements/servers/ServerGroupItem.tsx';
+import ServerItem from '@/elements/servers/ServerItem.tsx';
+import { serverPowerAction } from '@/lib/schemas/server/server.ts';
+import { userServerGroupNameSchema, userServerGroupSchema } from '@/lib/schemas/user.ts';
 import { useBulkPowerActions } from '@/plugins/server/useBulkPowerActions.ts';
+import { useServerGroups } from '@/plugins/server/useServerGroups.ts';
 import { SERVER_GROUPS_CONTAINER_ID, useServerGroupsDnd } from '@/plugins/server/useServerGroupsDnd.ts';
+import { useServerSelection } from '@/plugins/server/useServerSelection.ts';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
+import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { useGlobalStore } from '@/stores/global.ts';
 import { useUserStore } from '@/stores/user.ts';
-import BulkActionBar from './BulkActionBar.tsx';
 import DashboardHomeTitle from './DashboardHomeTitle.tsx';
-import ServerGroupCreateModal from './modals/ServerGroupCreateModal.tsx';
-import ServerGroupItem from './ServerGroupItem.tsx';
-import ServerItem from './ServerItem.tsx';
+import ServerPowerActionBar from './ServerPowerActionBar.tsx';
 
 const MemoizedServerGroupItem = memo(ServerGroupItem);
 const MemoizedServerItem = memo(ServerItem);
 
 export default function DashboardHomeGrouped() {
-  const { t, tItem } = useTranslations();
-  const serverGroups = useUserStore((state) => state.serverGroups);
-  const setServerGroups = useUserStore((state) => state.setServerGroups);
-  const maxServerGroupCount = useGlobalStore((state) => state.settings.user.maxServerGroupCount);
+  const { t } = useTranslations();
   const { addToast } = useToast();
-
-  const [selectedServers, setSelectedServers] = useState(new ObjectSet<z.infer<typeof serverSchema>, 'uuid'>('uuid'));
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>(null);
-  const [openModal, setOpenModal] = useState<'create' | null>(null);
-  const sKeyPressedRef = useSelectKeyHeld();
-
+  const toastAction = useToastAction();
+  const setServerGroups = useUserStore((state) => state.setServerGroups);
+  const addServerGroup = useUserStore((state) => state.addServerGroup);
+  const modals = useModalState<'create'>();
+  const selection = useServerSelection();
   const { handleBulkPowerAction, bulkActionLoading } = useBulkPowerActions();
+  const { serverGroups, loading, error, reload } = useServerGroups();
 
-  const loadGroups = () => {
-    setLoading(true);
-    setError(null);
-
-    getServerGroups()
-      .then((response) => {
-        setServerGroups(response);
-      })
-      .catch((msg) => {
-        setError(msg);
-        addToast(httpErrorToHuman(msg), 'error');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
-  useEffect(loadGroups, [addToast, setServerGroups]);
-
-  const handleServerSelectionChange = useCallback((server: z.infer<typeof serverSchema>, selected: boolean) => {
-    setSelectedServers((prev) => {
-      const newSet = prev.clone();
-      if (selected) {
-        newSet.add(server);
-      } else {
-        newSet.delete(server);
-      }
-      return newSet;
-    });
-  }, []);
-
-  const handleServersSelectionChange = useCallback((servers: z.infer<typeof serverSchema>[], selected: boolean) => {
-    setSelectedServers((previous) => {
-      const next = previous.clone();
-      for (const server of servers) {
-        if (selected) {
-          next.add(server);
-        } else {
-          next.delete(server);
-        }
-      }
-      return next;
-    });
-  }, []);
-
-  const handleServerClick = useCallback((server: z.infer<typeof serverSchema>, event: React.MouseEvent) => {
-    if (sKeyPressedRef.current) {
-      event.preventDefault();
-      event.stopPropagation();
-      setSelectedServers((prev) => {
-        const newSet = prev.clone();
-        if (!newSet.delete(server)) {
-          newSet.add(server);
-        }
-        return newSet;
-      });
-    }
-  }, []);
+  const limit = useAccountLimit({
+    setting: 'maxServerGroupCount',
+    total: serverGroups.length,
+    itemKey: 'serverGroup',
+  });
 
   const onBulkAction = async (action: z.infer<typeof serverPowerAction>) => {
-    await handleBulkPowerAction(selectedServers.keys(), action);
-    setSelectedServers(new ObjectSet('uuid'));
+    await handleBulkPowerAction(selection.selected.keys(), action);
+    selection.clear();
+  };
+
+  const doCreate = async (name: string) => {
+    const serverGroup = await toastAction(createServerGroup({ name, serverOrder: [] }), {
+      success: t('pages.account.home.tabs.groupedServers.page.modal.createServerGroup.toast.created', {}),
+    });
+    addServerGroup(serverGroup);
   };
 
   const sortedServerGroups = useMemo(() => [...serverGroups].sort((a, b) => a.order - b.order), [serverGroups]);
-
   const serverGroupUuids = useMemo(() => sortedServerGroups.map((g) => g.uuid), [sortedServerGroups]);
 
   const onGroupsReorder = useCallback(
@@ -143,22 +92,10 @@ export default function DashboardHomeGrouped() {
     ...dndHandlers
   } = useServerGroupsDnd({ onGroupsReorder });
 
-  const atGroupLimit = serverGroups.length >= maxServerGroupCount;
-
   const createGroupButton = (
-    <ConditionalTooltip
-      enabled={atGroupLimit}
-      label={t('common.tooltip.limitReached.account', { items: tItem('serverGroup', maxServerGroupCount) })}
-    >
-      <Button
-        onClick={() => setOpenModal('create')}
-        disabled={atGroupLimit}
-        color='blue'
-        leftSection={<FontAwesomeIcon icon={faPlus} />}
-      >
-        {t('pages.account.home.tabs.groupedServers.page.button.createGroup', {})}
-      </Button>
-    </ConditionalTooltip>
+    <LimitButton limit={limit} onClick={() => modals.open('create')}>
+      {t('pages.account.home.tabs.groupedServers.page.button.createGroup', {})}
+    </LimitButton>
   );
 
   return (
@@ -166,12 +103,19 @@ export default function DashboardHomeGrouped() {
       title={t('pages.account.home.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.dashboard.home.containerGrouped}
     >
-      <ServerGroupCreateModal opened={openModal === 'create'} onClose={() => setOpenModal(null)} />
+      <NameFormModal
+        {...modals.bind('create')}
+        title={t('pages.account.home.tabs.groupedServers.page.modal.createServerGroup.title', {})}
+        submitLabel={t('common.button.create', {})}
+        initialName=''
+        schema={userServerGroupNameSchema}
+        onSubmit={doCreate}
+      />
 
       <DashboardHomeTitle>
-        <BulkActionBar
-          selectedCount={selectedServers.size}
-          onClear={() => setSelectedServers(new ObjectSet('uuid'))}
+        <ServerPowerActionBar
+          selectedCount={selection.selected.size}
+          onClear={selection.clear}
           onAction={onBulkAction}
           loading={bulkActionLoading}
         />
@@ -179,7 +123,7 @@ export default function DashboardHomeGrouped() {
         {loading ? (
           <Spinner.Centered />
         ) : error ? (
-          <ErrorState error={httpErrorToHuman(error)} onRetry={loadGroups} />
+          <ErrorState error={httpErrorToHuman(error)} onRetry={reload} />
         ) : serverGroups.length === 0 ? (
           <EmptyState
             icon={faLayerGroup}
@@ -201,7 +145,7 @@ export default function DashboardHomeGrouped() {
                     dragHandleProps={{
                       style: { cursor: 'grabbing' },
                     }}
-                    sKeyPressedRef={sKeyPressedRef}
+                    sKeyPressedRef={selection.sKeyPressedRef}
                   />
                 </div>
               ) : activeServer ? (
@@ -210,7 +154,7 @@ export default function DashboardHomeGrouped() {
                     server={activeServer}
                     showContextMenu
                     showForeignServerBadge
-                    isSelected={selectedServers.has(activeServer)}
+                    isSelected={selection.selected.has(activeServer)}
                     onGroupRemove={() => null}
                   />
                 </div>
@@ -219,34 +163,38 @@ export default function DashboardHomeGrouped() {
           >
             <DndSortableList id={SERVER_GROUPS_CONTAINER_ID} items={serverGroupUuids}>
               <div className='flex flex-col gap-3'>
-                {sortedServerGroups.map((serverGroup) => (
-                  <SortableItem
-                    key={serverGroup.uuid}
-                    id={serverGroup.uuid}
-                    renderItem={({ dragHandleProps }) => (
-                      <MemoizedServerGroupItem
-                        serverGroup={serverGroup}
-                        dragHandleProps={dragHandleProps as unknown as ComponentProps<'button'>}
-                        selectedServers={selectedServers}
-                        onServerSelectionChange={handleServerSelectionChange}
-                        onServersSelectionChange={handleServersSelectionChange}
-                        onServerClick={handleServerClick}
-                        sKeyPressedRef={sKeyPressedRef}
-                        isDropTarget={
-                          blockedTarget?.groupUuid === serverGroup.uuid || placement?.groupUuid === serverGroup.uuid
-                        }
-                        dropBlockedReason={blockedTarget?.groupUuid === serverGroup.uuid ? blockedTarget.reason : null}
-                        adoptedServer={placement?.groupUuid === serverGroup.uuid ? activeServer : null}
-                        adoptedDndId={placement?.groupUuid === serverGroup.uuid ? activeServerDndId : null}
-                        adoptedIndex={placement?.groupUuid === serverGroup.uuid ? placement.index : null}
-                        hiddenDndId={
-                          placement && activeServerSourceUuid === serverGroup.uuid ? activeServerDndId : null
-                        }
-                        pendingServer={pendingMove?.groupUuid === serverGroup.uuid ? pendingMove.server : null}
-                      />
-                    )}
-                  />
-                ))}
+                {sortedServerGroups.map((serverGroup) => {
+                  const isPlacementTarget = placement?.groupUuid === serverGroup.uuid;
+
+                  return (
+                    <SortableItem
+                      key={serverGroup.uuid}
+                      id={serverGroup.uuid}
+                      renderItem={({ dragHandleProps }) => (
+                        <MemoizedServerGroupItem
+                          serverGroup={serverGroup}
+                          dragHandleProps={dragHandleProps as unknown as ComponentProps<'button'>}
+                          selectedServers={selection.selected}
+                          onServerSelectionChange={selection.toggle}
+                          onServersSelectionChange={selection.toggleMany}
+                          onServerClick={selection.handleClick}
+                          sKeyPressedRef={selection.sKeyPressedRef}
+                          isDropTarget={blockedTarget?.groupUuid === serverGroup.uuid || isPlacementTarget}
+                          dropBlockedReason={
+                            blockedTarget?.groupUuid === serverGroup.uuid ? blockedTarget.reason : null
+                          }
+                          adoptedServer={isPlacementTarget ? activeServer : null}
+                          adoptedDndId={isPlacementTarget ? activeServerDndId : null}
+                          adoptedIndex={isPlacementTarget ? placement.index : null}
+                          hiddenDndId={
+                            placement && activeServerSourceUuid === serverGroup.uuid ? activeServerDndId : null
+                          }
+                          pendingServer={pendingMove?.groupUuid === serverGroup.uuid ? pendingMove.server : null}
+                        />
+                      )}
+                    />
+                  );
+                })}
               </div>
             </DndSortableList>
           </DndBoard>

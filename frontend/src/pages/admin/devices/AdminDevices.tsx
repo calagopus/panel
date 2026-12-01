@@ -21,12 +21,8 @@ function DevicesContainer() {
 
   const {
     data: devices,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.devices.all(),
     fetcher: getDevices,
@@ -37,8 +33,7 @@ function DevicesContainer() {
     <AdminContentContainer
       title={t('pages.admin.devices.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.devices.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='devices.create'>
           <Button
@@ -51,14 +46,7 @@ function DevicesContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={deviceTableColumns()}
-        loading={loading}
-        pagination={devices}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={deviceTableColumns()} {...tableProps}>
         {devices?.data.map((d) => (
           <DeviceRow key={d.uuid} device={d} />
         ))}

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import getTeamCounts from '@/api/admin/teams/getTeamCounts.ts';
+import CountCell from '@/elements/data-display/CountCell.tsx';
 import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -30,9 +30,9 @@ export default function TeamRow({ team }: { team: z.infer<typeof adminTeamSchema
         <TableLink to={`/admin/users/${team.owner.uuid}`}>{team.owner.username}</TableLink>
       </TableData>
 
-      <TableData>{counts ? (counts[team.uuid]?.teamServers ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={counts?.[team.uuid]?.teamServers} />
 
-      <TableData>{counts ? (counts[team.uuid]?.teamMembers ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={counts?.[team.uuid]?.teamMembers} />
 
       <TableData>
         <FormattedTimestamp timestamp={team.created} />

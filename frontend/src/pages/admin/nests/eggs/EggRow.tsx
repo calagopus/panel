@@ -1,9 +1,9 @@
 import { forwardRef } from 'react';
 import { z } from 'zod';
 import getEggCounts from '@/api/admin/eggs/getEggCounts.ts';
+import CountCell from '@/elements/data-display/CountCell.tsx';
 import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import { ContextMenuChildrenProps, ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
@@ -65,7 +65,7 @@ const EggRow = forwardRef<HTMLTableRowElement, EggRowProps>(function EggRow(
 
       <TableData>{egg.description}</TableData>
 
-      <TableData>{counts ? (counts[egg.uuid]?.nestEggServers ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={counts?.[egg.uuid]?.nestEggServers} />
 
       <TableData>
         <FormattedTimestamp timestamp={egg.created} />

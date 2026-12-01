@@ -26,12 +26,8 @@ export default function AdminUserOAuthLinks({ user }: { user: z.infer<typeof adm
 
   const {
     data: userOAuthLinks,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.users.oauthLinks(user.uuid),
     fetcher: (page, search, perPage) => getUserOAuthLinks(user.uuid, page, search, perPage),
@@ -41,8 +37,7 @@ export default function AdminUserOAuthLinks({ user }: { user: z.infer<typeof adm
     <AdminSubContentContainer
       title={t('pages.admin.users.tabs.oauthLinks.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.users.view.oauthLinks.subContainer}
       registryProps={{ user }}
       contentRight={
@@ -67,14 +62,7 @@ export default function AdminUserOAuthLinks({ user }: { user: z.infer<typeof adm
         <UserOAuthLinkAddModal user={user} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={adminUserOAuthLinkTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={userOAuthLinks}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={adminUserOAuthLinkTableColumns()} {...tableProps}>
         {userOAuthLinks?.data.map((userOAuthLink) => (
           <UserOAuthLinkRow key={userOAuthLink.uuid} user={user} userOAuthLink={userOAuthLink} />
         ))}

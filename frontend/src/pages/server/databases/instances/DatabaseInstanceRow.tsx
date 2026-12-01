@@ -17,10 +17,10 @@ import postDatabaseInstancePower, {
 } from '@/api/server/databases/instances/postDatabaseInstancePower.ts';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
 import { databaseAgentTypeLabelMapping } from '@/lib/enums.ts';
@@ -77,7 +77,16 @@ const DatabaseInstanceRow = forwardRef<HTMLTableRowElement, DatabaseInstanceRowP
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={instance.uuid}
+        className='cursor-pointer'
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) navigate(`/server/${server.uuidShort}/databases/instances/${instance.uuid}`);
+        }}
         items={[
           {
             type: 'action',
@@ -128,57 +137,35 @@ const DatabaseInstanceRow = forwardRef<HTMLTableRowElement, DatabaseInstanceRowP
         registry={window.extensionContext.extensionRegistry.pages.server.databases.databaseInstanceContextMenu}
         registryProps={{ instance }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            className='cursor-pointer'
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-            onClick={(e) => {
-              onClick?.(e);
-              if (!e.defaultPrevented) navigate(`/server/${server.uuidShort}/databases/instances/${instance.uuid}`);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={instance.uuid} checked={isSelected} onChange={onSelectionChange} />
+        <TableData>{instance.name}</TableData>
+
+        <TableData>{databaseAgentTypeLabelMapping[instance.type]}</TableData>
+
+        <TableData>
+          {host ? (
+            <CopyOnClick content={host}>
+              <Code>
+                <RedactedText value={host} />
+              </Code>
+            </CopyOnClick>
+          ) : null}
+        </TableData>
+
+        <TableData>{bytesToString(mbToBytes(instance.memory))}</TableData>
+
+        <TableData>{bytesToString(mbToBytes(instance.disk))}</TableData>
+
+        <TableData>
+          <Group gap='xs' wrap='nowrap'>
+            {instance.isLocked ? (
+              <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
+            ) : (
+              <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
             )}
-
-            <TableData>{instance.name}</TableData>
-
-            <TableData>{databaseAgentTypeLabelMapping[instance.type]}</TableData>
-
-            <TableData>
-              {host ? (
-                <CopyOnClick content={host}>
-                  <Code>
-                    <RedactedText value={host} />
-                  </Code>
-                </CopyOnClick>
-              ) : null}
-            </TableData>
-
-            <TableData>{bytesToString(mbToBytes(instance.memory))}</TableData>
-
-            <TableData>{bytesToString(mbToBytes(instance.disk))}</TableData>
-
-            <TableData>
-              <Group gap='xs' wrap='nowrap'>
-                {instance.isLocked ? (
-                  <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
-                ) : (
-                  <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
-                )}
-                {instance.updateAvailable && <Badge color='yellow'>{t('common.badge.updateAvailable', {})}</Badge>}
-              </Group>
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+            {instance.updateAvailable && <Badge color='yellow'>{t('common.badge.updateAvailable', {})}</Badge>}
+          </Group>
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

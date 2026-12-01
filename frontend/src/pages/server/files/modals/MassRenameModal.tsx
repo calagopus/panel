@@ -6,13 +6,12 @@ import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import renameFiles from '@/api/server/files/renameFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import SegmentedControl from '@/elements/layout/SegmentedControl.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { buildRenamePreview, MassRenameOptions, RenameScope, RenameStatus } from '@/lib/files/massRename.ts';
 import { createUndoAction } from '@/lib/files/undoableFileMutation.ts';
@@ -306,14 +305,13 @@ export default function MassRenameModal({ files, ...props }: Props) {
         </div>
       </Stack>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!canSubmit}>
-          {t('pages.server.files.button.rename', {})}
-        </Button>
-        <Button variant='default' onClick={props.onClose}>
-          {t('common.button.cancel', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.rename', {})}
+        loading={loading}
+        disabled={!canSubmit}
+        onClose={props.onClose}
+        closeLabel={t('common.button.cancel', {})}
+      />
     </FormModal>
   );
 }

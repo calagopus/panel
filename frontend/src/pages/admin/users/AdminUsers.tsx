@@ -22,12 +22,8 @@ function UsersContainer() {
 
   const {
     data: users,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.users.all(),
     fetcher: getUsers,
@@ -37,8 +33,7 @@ function UsersContainer() {
     <AdminContentContainer
       title={t('pages.admin.users.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.users.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <>
           <UserLookupPopover />
@@ -54,14 +49,7 @@ function UsersContainer() {
         </>
       }
     >
-      <Table
-        columns={userTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={users}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={userTableColumns()} {...tableProps}>
         {users?.data.map((user) => (
           <UserRow key={user.uuid} user={user} />
         ))}

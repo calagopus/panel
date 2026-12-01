@@ -14,12 +14,8 @@ export default function TeamActivity({ team }: { team: z.infer<typeof userTeamSc
 
   const {
     data: activities,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.teams.activity(team.uuid),
     fetcher: (page, search, perPage) => getTeamActivity(team.uuid, page, search, perPage),
@@ -29,19 +25,11 @@ export default function TeamActivity({ team }: { team: z.infer<typeof userTeamSc
     <AccountSubContentContainer
       title={t('pages.account.teams.tabs.activity.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.view.activity.subContainer}
       registryProps={{ team }}
     >
-      <Table
-        columns={activityColumns()}
-        loading={loading}
-        pagination={activities}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={activityColumns()} {...tableProps}>
         {activities?.data.map((activity, index) => (
           <ActivityRow
             key={`${activity.created.toISOString()}-${index}`}

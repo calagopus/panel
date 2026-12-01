@@ -1,14 +1,12 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import updateSubuser from '@/api/server/subusers/updateSubuser.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import IgnoredFilesInput from '@/elements/input/IgnoredFilesInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import PermissionSelector from '@/elements/PermissionSelector.tsx';
 import { appendInheritedIgnoredFiles, stripInheritedIgnoredFiles } from '@/lib/domain/subusers.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -46,6 +44,11 @@ export default function SubuserUpdateModal({ subuser, ...props }: Props) {
       },
       validate: zod4Resolver(serverSubuserUpdateSchema),
       onClose: props.onClose,
+      opened: props.opened,
+      hydrate: () => ({
+        permissions: subuser.permissions,
+        ignoredFiles: stripInheritedIgnoredFiles(subuser.ignoredFiles, server.ignoredFiles),
+      }),
       onSubmit: async (values) => {
         const permissions = Array.from(values.permissions);
         const permissionsChanged =
@@ -61,18 +64,6 @@ export default function SubuserUpdateModal({ subuser, ...props }: Props) {
       },
     },
   );
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = {
-        permissions: subuser.permissions,
-        ignoredFiles: stripInheritedIgnoredFiles(subuser.ignoredFiles, server.ignoredFiles),
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   return (
     <FormModal
@@ -102,14 +93,12 @@ export default function SubuserUpdateModal({ subuser, ...props }: Props) {
           onChange={(value) => form.setFieldValue('ignoredFiles', value)}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.update', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.update', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

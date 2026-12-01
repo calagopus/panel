@@ -21,12 +21,8 @@ export default function AdminNodeDatabaseAgentHosts({ node }: { node: z.infer<ty
 
   const {
     data: nodeDatabaseAgentHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.databaseAgentHosts(node.uuid),
     fetcher: (page, search, perPage) => getNodeDatabaseAgentHosts(node.uuid, page, search, perPage),
@@ -36,8 +32,7 @@ export default function AdminNodeDatabaseAgentHosts({ node }: { node: z.infer<ty
     <AdminSubContentContainer
       title={t('pages.admin.nodes.tabs.databaseAgentHosts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.databaseAgentHosts.subContainer}
       registryProps={{ node }}
       contentRight={
@@ -56,14 +51,7 @@ export default function AdminNodeDatabaseAgentHosts({ node }: { node: z.infer<ty
         />
       </AdminCan>
 
-      <Table
-        columns={nodeDatabaseAgentHostTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={nodeDatabaseAgentHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nodeDatabaseAgentHostTableColumns()} {...tableProps}>
         {nodeDatabaseAgentHosts?.data.map((databaseAgentHost) => (
           <NodeDatabaseAgentHostRow
             key={databaseAgentHost.databaseAgentHost.uuid}

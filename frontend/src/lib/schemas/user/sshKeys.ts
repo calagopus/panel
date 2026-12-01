@@ -8,3 +8,15 @@ export const userSshKeySchema = z.looseObject({
   fingerprint: z.string(),
   created: z.coerce.date(),
 });
+
+export const userSshKeyNameSchema = z.string().min(3).max(31);
+
+export const userSshKeyCreateSchema = z.object({
+  name: userSshKeyNameSchema,
+  publicKey: z.string().trim().min(1),
+});
+
+export const userSshKeyImportSchema = z.object({
+  provider: userSshKeyProvider,
+  username: z.string().min(3).max(31),
+});

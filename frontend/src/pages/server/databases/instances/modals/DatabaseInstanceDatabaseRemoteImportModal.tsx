@@ -1,12 +1,11 @@
 import { ModalProps } from '@mantine/core';
 import { z } from 'zod';
 import importDatabaseInstanceDatabaseRemote from '@/api/server/databases/instances/importDatabaseInstanceDatabaseRemote.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import {
   serverDatabaseInstanceDatabaseSchema,
@@ -82,14 +81,12 @@ export default function DatabaseInstanceDatabaseRemoteImportModal({ instance, da
           {...form.getInputProps('wipe', { type: 'checkbox' })}
         />
 
-        <ModalFooter>
-          <Button type='submit' color={form.values.wipe ? 'red' : undefined} loading={loading}>
-            {t('common.button.import', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.import', {})}
+          submitColor={form.values.wipe ? 'red' : undefined}
+          loading={loading}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

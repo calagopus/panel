@@ -21,12 +21,8 @@ function DatabaseHostsContainer() {
 
   const {
     data: databaseHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseHosts.all(),
     fetcher: getDatabaseHosts,
@@ -36,8 +32,7 @@ function DatabaseHostsContainer() {
     <AdminContentContainer
       title={t('pages.admin.databaseHosts.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.databaseHosts.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='database-hosts.create'>
           <Button
@@ -50,14 +45,7 @@ function DatabaseHostsContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={databaseHostTableColumns()}
-        loading={loading}
-        pagination={databaseHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={databaseHostTableColumns()} {...tableProps}>
         {databaseHosts?.data.map((dh) => (
           <DatabaseHostRow key={dh.uuid} databaseHost={dh} />
         ))}

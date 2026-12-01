@@ -1,88 +1,84 @@
 import { faClone, faPencil, faTrash } from '@fortawesome/free-solid-svg-icons';
-import { useQueryClient } from '@tanstack/react-query';
-import { forwardRef, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteCommandSnippet from '@/api/me/command-snippets/deleteCommandSnippet.ts';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import duplicateCommandSnippet from '@/api/me/command-snippets/duplicateCommandSnippet.ts';
+import ContextMenuTableRow, { SelectableRowProps } from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
+import NameFormModal from '@/elements/modals/NameFormModal.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import { commandSnippetMatcherSummary } from '@/lib/enums.ts';
+import { duplicateName } from '@/lib/format/duplicateName.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { userCommandSnippetSchema } from '@/lib/schemas/user/commandSnippets.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import CommandSnippetDuplicateModal from './modals/CommandSnippetDuplicateModal.tsx';
-import CommandSnippetEditModal from './modals/CommandSnippetEditModal.tsx';
+import CommandSnippetCreateOrUpdateModal from './modals/CommandSnippetCreateOrUpdateModal.tsx';
 
-interface CommandSnippetRowProps {
+const nameSchema = userCommandSnippetSchema.shape.name;
+
+interface CommandSnippetRowProps extends SelectableRowProps {
   commandSnippet: z.infer<typeof userCommandSnippetSchema>;
   atLimit?: boolean;
-  isSelected?: boolean;
-  onSelectionChange?: (selected: boolean, range?: boolean) => void;
 }
 
-const CommandSnippetRow = forwardRef<HTMLTableRowElement, CommandSnippetRowProps>(function CommandSnippetRow(
-  { commandSnippet, atLimit = false, isSelected = false, onSelectionChange },
-  ref,
-) {
+export default function CommandSnippetRow({ commandSnippet, atLimit = false, ...rowProps }: CommandSnippetRowProps) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
+  const modals = useModalState<'edit' | 'duplicate' | 'delete'>();
 
-  const [openModal, setOpenModal] = useState<'edit' | 'duplicate' | 'delete' | null>(null);
-
-  const doDelete = async () => {
-    await deleteCommandSnippet(commandSnippet.uuid)
-      .then(() => {
-        setOpenModal(null);
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.commandSnippets.all() });
-        addToast(t('pages.account.commandSnippets.modal.deleteCommandSnippet.toast.removed', {}), 'success');
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
-  };
+  const invalidate = [queryKeys.user.commandSnippets.all()];
 
   return (
     <>
-      <CommandSnippetEditModal
-        commandSnippet={commandSnippet}
-        opened={openModal === 'edit'}
-        onClose={() => setOpenModal(null)}
+      <CommandSnippetCreateOrUpdateModal contextCommandSnippet={commandSnippet} {...modals.bind('edit')} />
+
+      <NameFormModal
+        {...modals.bind('duplicate')}
+        title={t('pages.account.commandSnippets.modal.duplicateCommandSnippet.title', {})}
+        label={t('common.form.newName', {})}
+        submitLabel={t('common.button.duplicate', {})}
+        initialName={duplicateName(commandSnippet.name, nameSchema.maxLength ?? undefined)}
+        schema={nameSchema}
+        onSubmit={(name) =>
+          toastAction(duplicateCommandSnippet(commandSnippet.uuid, name), {
+            success: t('pages.account.commandSnippets.modal.duplicateCommandSnippet.toast.duplicated', {}),
+            invalidate,
+          })
+        }
       />
-      <CommandSnippetDuplicateModal
-        commandSnippet={commandSnippet}
-        opened={openModal === 'duplicate'}
-        onClose={() => setOpenModal(null)}
-      />
+
       <ConfirmationModal
-        opened={openModal === 'delete'}
-        onClose={() => setOpenModal(null)}
+        {...modals.bind('delete')}
         title={t('pages.account.commandSnippets.modal.deleteCommandSnippet.title', {})}
         confirm={t('common.button.delete', {})}
-        onConfirmed={doDelete}
+        onConfirmed={() =>
+          toastAction(deleteCommandSnippet(commandSnippet.uuid), {
+            success: t('pages.account.commandSnippets.modal.deleteCommandSnippet.toast.removed', {}),
+            invalidate,
+          }).then(modals.close)
+        }
       >
-        {t('common.modal.deleteFromAccount.content', {
-          name: commandSnippet.name,
-        }).md()}
+        {t('common.modal.deleteFromAccount.content', { name: commandSnippet.name }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        {...rowProps}
+        selectionId={commandSnippet.uuid}
         items={[
           {
             type: 'action',
             icon: faPencil,
             label: t('common.button.edit', {}),
-            onClick: () => setOpenModal('edit'),
+            onClick: () => modals.open('edit'),
             color: 'gray',
           },
           {
             type: 'action',
             icon: faClone,
             label: t('common.button.duplicate', {}),
-            onClick: () => setOpenModal('duplicate'),
+            onClick: () => modals.open('duplicate'),
             disabled: atLimit,
             color: 'gray',
           },
@@ -90,40 +86,21 @@ const CommandSnippetRow = forwardRef<HTMLTableRowElement, CommandSnippetRowProps
             type: 'action',
             icon: faTrash,
             label: t('common.button.delete', {}),
-            onClick: () => setOpenModal('delete'),
+            onClick: () => modals.open('delete'),
             color: 'red',
           },
         ]}
         registry={window.extensionContext.extensionRegistry.pages.dashboard.commandSnippets.commandSnippetContextMenu}
         registryProps={{ commandSnippet }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={commandSnippet.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>!{commandSnippet.name}</TableData>
 
-            <TableData>!{commandSnippet.name}</TableData>
+        <TableData>{commandSnippetMatcherSummary(commandSnippet.matcher)}</TableData>
 
-            <TableData>{commandSnippetMatcherSummary(commandSnippet.matcher)}</TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={commandSnippet.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={commandSnippet.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
-});
-
-export default CommandSnippetRow;
+}

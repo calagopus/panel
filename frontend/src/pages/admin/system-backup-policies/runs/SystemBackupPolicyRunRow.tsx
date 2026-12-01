@@ -5,9 +5,9 @@ import { z } from 'zod';
 import cancelSystemBackupPolicyRun from '@/api/admin/system-backup-policies/runs/cancelSystemBackupPolicyRun.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import {
   getSystemBackupPolicyRunState,
@@ -74,7 +74,7 @@ export default function SystemBackupPolicyRunRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -96,35 +96,24 @@ export default function SystemBackupPolicyRunRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.systemBackupPolicies.view.runs.contextMenu}
         registryProps={{ systemBackupPolicy, run }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <FormattedTimestamp timestamp={run.created} />
-            </TableData>
-            <TableData>
-              <Badge color={run.manual ? 'violet' : 'gray'} variant='light'>
-                {run.manual
-                  ? t('pages.admin.systemBackupPolicies.tabs.runs.page.badge.manual', {})
-                  : t('pages.admin.systemBackupPolicies.tabs.runs.page.badge.scheduled', {})}
-              </Badge>
-            </TableData>
-            <TableData>
-              <Badge color={state.badgeColor}>{state.label()}</Badge>
-            </TableData>
-            <TableData>
-              <SystemBackupPolicyRunProgress run={run} />
-            </TableData>
-            <TableData>{run.completed && <FormattedTimestamp timestamp={run.completed} />}</TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={run.created} />
+        </TableData>
+        <TableData>
+          <Badge color={run.manual ? 'violet' : 'gray'} variant='light'>
+            {run.manual
+              ? t('pages.admin.systemBackupPolicies.tabs.runs.page.badge.manual', {})
+              : t('pages.admin.systemBackupPolicies.tabs.runs.page.badge.scheduled', {})}
+          </Badge>
+        </TableData>
+        <TableData>
+          <Badge color={state.badgeColor}>{state.label()}</Badge>
+        </TableData>
+        <TableData>
+          <SystemBackupPolicyRunProgress run={run} />
+        </TableData>
+        <TableData>{run.completed && <FormattedTimestamp timestamp={run.completed} />}</TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

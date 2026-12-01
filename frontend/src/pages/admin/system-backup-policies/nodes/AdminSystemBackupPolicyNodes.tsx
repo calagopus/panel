@@ -95,13 +95,9 @@ export default function AdminSystemBackupPolicyNodes({
 
   const {
     data: systemBackupPolicyNodes,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.systemBackupPolicies.nodes(systemBackupPolicy.uuid),
     fetcher: (page, search, perPage) => getSystemBackupPolicyNodes(systemBackupPolicy.uuid, page, search, perPage),
@@ -111,8 +107,7 @@ export default function AdminSystemBackupPolicyNodes({
     <AdminSubContentContainer
       title={t('pages.admin.systemBackupPolicies.tabs.nodes.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.systemBackupPolicies.view.nodes.subContainer}
       registryProps={{ systemBackupPolicy }}
       contentRight={
@@ -132,14 +127,7 @@ export default function AdminSystemBackupPolicyNodes({
         />
       )}
 
-      <Table
-        columns={[...nodeTableColumns(), '']}
-        loading={loading}
-        pagination={systemBackupPolicyNodes}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={[...nodeTableColumns(), '']} {...tableProps}>
         {systemBackupPolicyNodes?.data.map((systemBackupPolicyNode) => (
           <SystemBackupPolicyNodeRow
             key={systemBackupPolicyNode.node.uuid}

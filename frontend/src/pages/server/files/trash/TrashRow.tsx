@@ -16,9 +16,9 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import downloadFiles from '@/api/server/files/downloadFiles.ts';
 import deleteTrashEntries from '@/api/server/files/trash/deleteTrashEntries.ts';
 import restoreTrashEntries from '@/api/server/files/trash/restoreTrashEntries.ts';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { bytesToString } from '@/lib/format/size.ts';
@@ -139,7 +139,13 @@ const TrashRow = forwardRef<HTMLTableRowElement, TrashRowProps>(function TrashRo
         {t('pages.server.files.trash.modal.deleteEntry.content', { name: entry.name }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={entry.uuid}
+        className='cursor-pointer'
+        onClick={doOpen}
         items={[
           {
             type: 'action',
@@ -186,42 +192,23 @@ const TrashRow = forwardRef<HTMLTableRowElement, TrashRowProps>(function TrashRo
         registry={window.extensionContext.extensionRegistry.pages.server.files.trash.entryContextMenu}
         registryProps={{ entry }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            className='cursor-pointer'
-            onClick={doOpen}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={entry.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>
+          <span className='flex items-center gap-2'>
+            <FontAwesomeIcon icon={entry.directory ? faFolder : faFile} className='text-(--mantine-color-dimmed)' />
+            {entry.name}
+          </span>
+        </TableData>
 
-            <TableData>
-              <span className='flex items-center gap-2'>
-                <FontAwesomeIcon icon={entry.directory ? faFolder : faFile} className='text-(--mantine-color-dimmed)' />
-                {entry.name}
-              </span>
-            </TableData>
+        <TableData>
+          <Code>{join('/', dirname(entry.path))}</Code>
+        </TableData>
 
-            <TableData>
-              <Code>{join('/', dirname(entry.path))}</Code>
-            </TableData>
+        <TableData>{bytesToString(entry.size)}</TableData>
 
-            <TableData>{bytesToString(entry.size)}</TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={entry.deleted} precise />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={entry.deleted} precise />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

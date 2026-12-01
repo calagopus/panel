@@ -27,13 +27,9 @@ function EggConfigurationsContainer() {
 
   const {
     data: eggConfigurations,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.eggConfigurations.all(),
     fetcher: getEggConfigurations,
@@ -51,8 +47,7 @@ function EggConfigurationsContainer() {
   return (
     <AdminContentContainer
       title={t('pages.admin.eggConfigurations.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='egg-configurations.create'>
           <Button onClick={openFilePicker} color='blue'>
@@ -73,14 +68,7 @@ function EggConfigurationsContainer() {
     >
       <ImportOverlay visible={isDragging} title={t('pages.admin.eggConfigurations.dropzone.title', {})} />
 
-      <Table
-        columns={eggConfigurationTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={eggConfigurations}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={eggConfigurationTableColumns()} {...tableProps}>
         {eggConfigurations?.data.map((ec) => (
           <EggConfigurationRow key={ec.uuid} eggConfiguration={ec} />
         ))}

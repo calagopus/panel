@@ -1,13 +1,12 @@
 import { faImage } from '@fortawesome/free-solid-svg-icons';
 import { useMutation } from '@tanstack/react-query';
-import classNames from 'classnames';
 import { useRef, useState } from 'react';
 import AvatarEditor, { AvatarEditorRef } from 'react-avatar-editor';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import removeAvatar from '@/api/me/account/removeAvatar.ts';
 import updateAvatar from '@/api/me/account/updateAvatar.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import AccountCard, { ACCOUNT_CARD_ORDER, AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import FileInput from '@/elements/input/FileInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -15,7 +14,6 @@ import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
-import { AccountCardProps } from './DashboardAccount.tsx';
 
 export default function AvatarContainer({ requireTwoFactorActivation }: AccountCardProps) {
   const { t } = useTranslations();
@@ -56,13 +54,12 @@ export default function AvatarContainer({ requireTwoFactorActivation }: AccountC
   if (!allowChangingAvatar) return null;
 
   return (
-    <TitleCard
+    <AccountCard
       title={t('pages.account.account.containers.avatar.title', {})}
       icon={faImage}
-      className={classNames(
-        'h-full order-60 md:col-span-2',
-        requireTwoFactorActivation && 'blur-xs pointer-events-none select-none',
-      )}
+      order={ACCOUNT_CARD_ORDER.avatar}
+      blocked={requireTwoFactorActivation}
+      className='md:col-span-2'
     >
       <Group className='h-full'>
         <AvatarEditor
@@ -107,6 +104,6 @@ export default function AvatarContainer({ requireTwoFactorActivation }: AccountC
           </Group>
         </Stack>
       </Group>
-    </TitleCard>
+    </AccountCard>
   );
 }

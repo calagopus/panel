@@ -20,12 +20,8 @@ export default function AdminNodeDevices({ node }: { node: z.infer<typeof adminN
 
   const {
     data: nodeDevices,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.deviceAssignments.devicesByNode(node.uuid),
     fetcher: (page, search, perPage) => getNodeDevices(node.uuid, page, search, perPage),
@@ -36,8 +32,7 @@ export default function AdminNodeDevices({ node }: { node: z.infer<typeof adminN
     <AdminSubContentContainer
       title={t('pages.admin.nodes.tabs.devices.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.devices.subContainer}
       registryProps={{ node }}
       contentRight={
@@ -48,14 +43,7 @@ export default function AdminNodeDevices({ node }: { node: z.infer<typeof adminN
     >
       <NodeDeviceAddModal node={node} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
 
-      <Table
-        columns={nodeDeviceTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={nodeDevices}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nodeDeviceTableColumns()} {...tableProps}>
         {nodeDevices?.data.map((device) => (
           <NodeDeviceRow key={device.device.uuid} node={node} device={device} />
         ))}

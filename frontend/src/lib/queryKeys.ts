@@ -391,6 +391,7 @@ const user = {
   },
   oauthLinks: {
     all: () => ['user', 'oauth-links'] as const,
+    providers: () => ['user', 'oauth-links', 'providers'] as const,
   },
   securityKeys: {
     all: () => ['user', 'security-keys'] as const,

@@ -27,12 +27,8 @@ export default function AdminEggDevices({
 
   const {
     data: eggDevices,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.deviceAssignments.devicesByEgg(contextEgg.uuid),
     fetcher: (page, search, perPage) => getEggDevices(contextNest.uuid, contextEgg.uuid, page, search, perPage),
@@ -43,8 +39,7 @@ export default function AdminEggDevices({
     <AdminSubContentContainer
       title={t('pages.admin.nests.tabs.eggs.page.tabs.devices.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <Button onClick={() => setOpenModal('add')} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
           {t('common.button.add', {})}
@@ -58,14 +53,7 @@ export default function AdminEggDevices({
         onClose={() => setOpenModal(null)}
       />
 
-      <Table
-        columns={eggDeviceTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={eggDevices}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={eggDeviceTableColumns()} {...tableProps}>
         {eggDevices?.data.map((device) => (
           <EggDeviceRow key={device.device.uuid} nest={contextNest} egg={contextEgg} device={device} />
         ))}

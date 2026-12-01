@@ -21,12 +21,8 @@ function AnnouncementsContainer() {
 
   const {
     data: announcements,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.announcements.all(),
     fetcher: getAnnouncements,
@@ -36,8 +32,7 @@ function AnnouncementsContainer() {
     <AdminContentContainer
       title={t('pages.admin.announcements.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.announcements.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='announcements.create'>
           <Button
@@ -50,14 +45,7 @@ function AnnouncementsContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={announcementTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={announcements}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={announcementTableColumns()} {...tableProps}>
         {announcements?.data.map((announcement) => (
           <AnnouncementRow key={announcement.uuid} announcement={announcement} />
         ))}

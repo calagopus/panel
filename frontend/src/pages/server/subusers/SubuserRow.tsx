@@ -6,9 +6,9 @@ import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteSubuser from '@/api/server/subusers/deleteSubuser.ts';
 import Avatar from '@/elements/data-display/Avatar.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverSubuserSchema } from '@/lib/schemas/server/subusers.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -62,7 +62,11 @@ const SubuserRow = forwardRef<HTMLTableRowElement, SubuserRowProps>(function Sub
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={subuser.user.uuid}
         items={[
           {
             type: 'action',
@@ -84,43 +88,26 @@ const SubuserRow = forwardRef<HTMLTableRowElement, SubuserRowProps>(function Sub
         registry={window.extensionContext.extensionRegistry.pages.server.subusers.subuserContextMenu}
         registryProps={{ subuser }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={subuser.user.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>
+          <div className='size-5 aspect-square relative'>
+            <Avatar size={20} className='select-none' src={subuser.user.avatar} name={subuser.user.username} />
+          </div>
+        </TableData>
 
-            <TableData>
-              <div className='size-5 aspect-square relative'>
-                <Avatar size={20} className='select-none' src={subuser.user.avatar} name={subuser.user.username} />
-              </div>
-            </TableData>
+        <TableData>{subuser.user.username}</TableData>
 
-            <TableData>{subuser.user.username}</TableData>
+        <TableData>
+          {subuser.user.totpEnabled ? (
+            <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
+          ) : (
+            <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
+          )}
+        </TableData>
 
-            <TableData>
-              {subuser.user.totpEnabled ? (
-                <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
-              ) : (
-                <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
-              )}
-            </TableData>
+        <TableData>{subuser.permissions.length}</TableData>
 
-            <TableData>{subuser.permissions.length}</TableData>
-
-            <TableData>{subuser.ignoredFiles.length}</TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>{subuser.ignoredFiles.length}</TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { usernameSchema } from '@/lib/schemas/rules.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
+import { getTranslations } from '@/providers/contexts/translationContext.ts';
 
 export const dashboardAccountSchema = z.object({
   username: usernameSchema,
@@ -42,3 +43,8 @@ export const dashboardEmailTwoFactorToggleSchema = z.object({
 export const dashboardPasswordLoginSchema = z.object({
   password: z.string().max(512),
 });
+
+export const reauthPasswordSchema = (hasPassword: boolean | undefined) =>
+  hasPassword
+    ? z.string().min(1, getTranslations().t('common.form.passwordRequired', {})).max(512)
+    : z.string().max(512);

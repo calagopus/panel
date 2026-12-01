@@ -21,12 +21,8 @@ export default function ServerSystemBackups() {
 
   const {
     data: backups,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).backups.system(),
     fetcher: (page, search, perPage) => getSystemBackups(server.uuid, page, search, perPage),
@@ -36,19 +32,11 @@ export default function ServerSystemBackups() {
     <ServerContentContainer
       title={t('pages.server.systemBackups.title', {})}
       subtitle={t('pages.server.systemBackups.subtitle', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.server.backups.system.container}
     >
       <BackupsSubNavigation>
-        <Table
-          columns={columns.headers}
-          loading={loading}
-          pagination={backups}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-        >
+        <Table columns={columns.headers} {...tableProps}>
           {backups?.data.map((backup) => (
             <BackupRow backup={backup} columns={columns} key={backup.uuid} readOnly />
           ))}

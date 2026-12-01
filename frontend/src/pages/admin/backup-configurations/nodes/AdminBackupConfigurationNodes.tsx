@@ -17,12 +17,8 @@ export default function AdminBackupConfigurationNodes({
   const { t } = useTranslations();
   const {
     data: backupConfigurationNodes,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.backupConfigurations.nodes(backupConfiguration.uuid),
     fetcher: (page, search, perPage) => getBackupConfigurationNodes(backupConfiguration.uuid, page, search, perPage),
@@ -32,19 +28,11 @@ export default function AdminBackupConfigurationNodes({
     <AdminSubContentContainer
       title={t('pages.admin.backupConfigurations.tabs.nodes.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.backupConfigurations.view.nodes.subContainer}
       registryProps={{ backupConfiguration }}
     >
-      <Table
-        columns={nodeTableColumns()}
-        loading={loading}
-        pagination={backupConfigurationNodes}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={nodeTableColumns()} {...tableProps}>
         {backupConfigurationNodes?.data.map((node) => (
           <NodeRow key={node.uuid} node={node} />
         ))}

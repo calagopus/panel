@@ -1,6 +1,5 @@
 import { faPeopleGroup, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useState } from 'react';
 import getTeams from '@/api/me/teams/getTeams.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
@@ -9,6 +8,7 @@ import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardTeamTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import TeamCreateModal from './modals/TeamCreateModal.tsx';
@@ -16,29 +16,23 @@ import TeamRow from './TeamRow.tsx';
 
 export default function DashboardTeams() {
   const { t } = useTranslations();
-  const settings = useGlobalStore((state) => state.settings);
-
-  const [openModal, setOpenModal] = useState<'create' | null>(null);
+  const allowCreatingTeams = useGlobalStore((state) => state.settings.user.allowCreatingTeams);
+  const modals = useModalState<'create'>();
 
   const {
     data: teams,
-    loading,
-    error,
-    search,
+    tableProps,
+    searchProps,
     debouncedSearch,
-    setSearch,
-    setPage,
-    setPerPage,
+    isEmptyUnfiltered,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.teams.all(),
     fetcher: getTeams,
   });
 
-  const isEmpty = !loading && !error && !debouncedSearch && teams?.total === 0;
-
   const createButton = (label: string) => (
     <Button
-      onClick={() => setOpenModal('create')}
+      onClick={() => modals.open('create')}
       color='blue'
       leftSection={<FontAwesomeIcon icon={faPlus} />}
       disabled={!teams}
@@ -51,22 +45,16 @@ export default function DashboardTeams() {
     <AccountContentContainer
       title={t('pages.account.teams.title', {})}
       subtitle={t('pages.account.teams.subtitle', {})}
-      search={search}
-      setSearch={isEmpty ? undefined : setSearch}
-      contentRight={
-        isEmpty || !settings.user.allowCreatingTeams ? undefined : createButton(t('common.button.create', {}))
-      }
+      search={searchProps.search}
+      setSearch={isEmptyUnfiltered ? undefined : searchProps.setSearch}
+      contentRight={isEmptyUnfiltered || !allowCreatingTeams ? undefined : createButton(t('common.button.create', {}))}
       registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.container}
     >
-      <TeamCreateModal opened={openModal === 'create'} onClose={() => setOpenModal(null)} />
+      <TeamCreateModal {...modals.bind('create')} />
 
       <Table
         columns={dashboardTeamTableColumns()}
-        loading={loading}
-        pagination={teams}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
+        {...tableProps}
         empty={
           debouncedSearch ? undefined : (
             <EmptyState
@@ -74,12 +62,12 @@ export default function DashboardTeams() {
               icon={faPeopleGroup}
               title={t('pages.account.teams.empty.title', {})}
               description={
-                settings.user.allowCreatingTeams
+                allowCreatingTeams
                   ? t('pages.account.teams.empty.description', {})
                   : t('pages.account.teams.empty.descriptionReadOnly', {})
               }
             >
-              {settings.user.allowCreatingTeams && createButton(t('pages.account.teams.button.createFirstTeam', {}))}
+              {allowCreatingTeams && createButton(t('pages.account.teams.button.createFirstTeam', {}))}
             </EmptyState>
           )
         }

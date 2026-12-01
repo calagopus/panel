@@ -4,13 +4,12 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import deleteServer from '@/api/admin/servers/deleteServer.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { AdminServer } from '@/lib/schemas/admin/servers.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -95,14 +94,14 @@ export default function ServerDeleteModal({ server, ...props }: ModalProps & { s
           />
         </Stack>
 
-        <ModalFooter>
-          <Button color='red' type='submit' disabled={server.name != deleteServerName} loading={loading}>
-            {t('common.button.delete', {})}
-          </Button>
-          <Button variant='default' onClick={() => props.onClose()}>
-            {t('common.button.cancel', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.delete', {})}
+          submitColor='red'
+          loading={loading}
+          disabled={server.name != deleteServerName}
+          onClose={() => props.onClose()}
+          closeLabel={t('common.button.cancel', {})}
+        />
       </FormModal>
     </>
   );

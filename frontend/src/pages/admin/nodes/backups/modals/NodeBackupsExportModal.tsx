@@ -7,14 +7,13 @@ import queryNodeBackup from '@/api/admin/nodes/backups/queryNodeBackup.ts';
 import getNodeServers from '@/api/admin/nodes/servers/getNodeServers.ts';
 import getServers from '@/api/admin/servers/getServers.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import DirectoryBrowser from '@/elements/files/DirectoryBrowser.tsx';
 import Select from '@/elements/input/Select.tsx';
 import ServerSelect from '@/elements/input/ServerSelect.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { archiveFormatLabelMapping, streamingArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -167,14 +166,12 @@ export default function NodeBackupsExportModal({ node, backup, ...props }: Props
         })}
       </p>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!selectedServer}>
-          {t('common.button.export', {})}
-        </Button>
-        <Button variant='default' onClick={props.onClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.export', {})}
+        loading={loading}
+        disabled={!selectedServer}
+        onClose={props.onClose}
+      />
     </FormModal>
   );
 }

@@ -27,13 +27,9 @@ function DatabaseAgentTemplatesContainer() {
 
   const {
     data: databaseAgentTemplates,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseAgentTemplates.all(),
     fetcher: getDatabaseAgentTemplates,
@@ -52,8 +48,7 @@ function DatabaseAgentTemplatesContainer() {
     <AdminContentContainer
       title={t('pages.admin.databaseAgentTemplates.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.databaseAgentTemplates.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='database-agent-templates.create'>
           <Button onClick={openFilePicker} color='blue'>
@@ -74,14 +69,7 @@ function DatabaseAgentTemplatesContainer() {
     >
       <ImportOverlay visible={isDragging} title={t('pages.admin.databaseAgentTemplates.dropzone.title', {})} />
 
-      <Table
-        columns={databaseAgentTemplateTableColumns()}
-        loading={loading}
-        pagination={databaseAgentTemplates}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={databaseAgentTemplateTableColumns()} {...tableProps}>
         {databaseAgentTemplates?.data.map((template) => (
           <DatabaseAgentTemplateRow key={template.uuid} databaseAgentTemplate={template} />
         ))}

@@ -38,11 +38,8 @@ export default function ServerFilesTrash() {
 
   const {
     data: entries,
-    loading,
-    error,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).files.trash(),
     fetcher: (page, _search, perPage) => getTrashEntries(server.uuid, page, perPage),
@@ -150,11 +147,6 @@ export default function ServerFilesTrash() {
             t('pages.server.files.trash.table.columns.deletedAt', {}),
             '',
           ]}
-          loading={loading}
-          pagination={entries}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
           empty={
             <EmptyState
               flush
@@ -163,6 +155,7 @@ export default function ServerFilesTrash() {
               description={t('pages.server.files.trash.empty.description', {})}
             />
           }
+          {...tableProps}
         >
           {entries?.data.map((entry) => (
             <SelectionArea.Selectable key={entry.uuid} item={entry}>

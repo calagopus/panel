@@ -95,12 +95,8 @@ export default function AdminMountNestEggs({ mount }: { mount: z.infer<typeof ad
 
   const {
     data: mountNestEggs,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mountAssignments.eggsByMount(mount.uuid),
     fetcher: (page, search, perPage) => getMountNestEggs(mount.uuid, page, search, perPage),
@@ -111,8 +107,7 @@ export default function AdminMountNestEggs({ mount }: { mount: z.infer<typeof ad
     <AdminSubContentContainer
       title={t('pages.admin.mounts.tabs.eggs.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.mounts.view.eggs.subContainer}
       registryProps={{ mount }}
       contentRight={
@@ -127,14 +122,7 @@ export default function AdminMountNestEggs({ mount }: { mount: z.infer<typeof ad
         <MountAddEggModal mount={mount} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={[...eggTableColumns(), '']}
-        loading={loading}
-        pagination={mountNestEggs}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={[...eggTableColumns(), '']} {...tableProps}>
         {mountNestEggs?.data.map((nestEggMount) => (
           <MountEggRow
             key={nestEggMount.nestEgg.uuid}

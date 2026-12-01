@@ -25,12 +25,8 @@ export default function AdminUserServers({ user }: { user: z.infer<typeof adminF
 
   const {
     data: userServers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.users.servers(user.uuid),
     fetcher: (page, search, perPage) => getUserServers(user.uuid, page, search, showOwnedUserServers, perPage),
@@ -59,8 +55,7 @@ export default function AdminUserServers({ user }: { user: z.infer<typeof adminF
       <AdminSubContentContainer
         title={t('pages.admin.users.tabs.servers.page.title', {})}
         titleOrder={2}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         registry={window.extensionContext.extensionRegistry.pages.admin.users.view.servers.subContainer}
         registryProps={{ user }}
         contentRight={
@@ -81,11 +76,7 @@ export default function AdminUserServers({ user }: { user: z.infer<typeof adminF
               }),
               ...serverTableColumns(),
             ]}
-            loading={loading}
-            pagination={userServers}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
+            {...tableProps}
           >
             {userServers?.data.map((server) => (
               <SelectionArea.Selectable key={server.uuid} item={server}>

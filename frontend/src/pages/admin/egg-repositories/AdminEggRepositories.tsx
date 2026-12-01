@@ -21,12 +21,8 @@ function EggRepositoriesContainer() {
 
   const {
     data: eggRepositories,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.eggRepositories.all(),
     fetcher: getEggRepositories,
@@ -36,8 +32,7 @@ function EggRepositoriesContainer() {
     <AdminContentContainer
       title={t('pages.admin.eggRepositories.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.eggRepositories.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='egg-repositories.create'>
           <Button
@@ -50,14 +45,7 @@ function EggRepositoriesContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={eggRepositoryTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={eggRepositories}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={eggRepositoryTableColumns()} {...tableProps}>
         {eggRepositories?.data.map((eggRepository) => (
           <EggRepositoryRow key={eggRepository.uuid} eggRepository={eggRepository} />
         ))}

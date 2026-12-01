@@ -1,10 +1,7 @@
 import { faServer } from '@fortawesome/free-solid-svg-icons';
 import classNames from 'classnames';
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { getEmptyPaginationSet, httpErrorToHuman } from '@/api/axios.ts';
-import getServerGroups from '@/api/me/servers/groups/getServerGroups.ts';
 import getServers from '@/api/server/getServers.ts';
 import { AdminCan } from '@/elements/Can.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
@@ -17,41 +14,46 @@ import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Group from '@/elements/layout/Group.tsx';
-import { ObjectSet } from '@/lib/objectSet.ts';
+import ServerItem from '@/elements/servers/ServerItem.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverPowerAction, serverSchema } from '@/lib/schemas/server/server.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
-import { useSelectKeyHeld } from '@/plugins/selection/useSelectKeyHeld.ts';
 import { useBulkPowerActions } from '@/plugins/server/useBulkPowerActions.ts';
+import { useServerGroups } from '@/plugins/server/useServerGroups.ts';
 import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useServerSelection } from '@/plugins/server/useServerSelection.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { useUserStore } from '@/stores/user.ts';
-import BulkActionBar from './BulkActionBar.tsx';
 import DashboardHomeTitle from './DashboardHomeTitle.tsx';
-import ServerItem from './ServerItem.tsx';
+import ServerPowerActionBar from './ServerPowerActionBar.tsx';
+
+function ServerListPagination({
+  servers,
+  onPageSelect,
+  position,
+}: {
+  servers: Pagination<z.infer<typeof serverSchema>> | undefined;
+  onPageSelect: (page: number) => void;
+  position: 'top' | 'bottom';
+}) {
+  if (!servers || servers.total <= servers.perPage) return null;
+
+  return (
+    <>
+      {position === 'bottom' && <Divider my='md' />}
+      <Pagination data={servers} onPageSelect={onPageSelect} />
+      {position === 'top' && <Divider my='md' />}
+    </>
+  );
+}
 
 export default function DashboardHomeAll() {
   const { t } = useTranslations();
   const navigate = useNavigate();
-  const setServerGroups = useUserStore((state) => state.setServerGroups);
   const [serverListShowOthers, setServerListShowOthers] = useServerListShowOthers();
-  const { addToast } = useToast();
-
-  const [selectedServers, setSelectedServers] = useState(new ObjectSet<z.infer<typeof serverSchema>, 'uuid'>('uuid'));
-  const sKeyPressedRef = useSelectKeyHeld();
-
+  const selection = useServerSelection();
   const { handleBulkPowerAction, bulkActionLoading } = useBulkPowerActions();
 
-  useEffect(() => {
-    getServerGroups()
-      .then((response) => {
-        setServerGroups(response);
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
-  }, [addToast, setServerGroups]);
+  useServerGroups();
 
   const {
     data: servers,
@@ -68,32 +70,13 @@ export default function DashboardHomeAll() {
     deps: [serverListShowOthers],
   });
 
-  const selectedPageCount = servers?.data.filter((server) => selectedServers.has(server)).length ?? 0;
-  const allSelected = selectedPageCount > 0 && selectedPageCount === servers?.data.length;
-
-  const handleServerSelectionChange = (server: z.infer<typeof serverSchema>, selected: boolean) => {
-    setSelectedServers((prev) => {
-      const newSet = prev.clone();
-      if (selected) {
-        newSet.add(server);
-      } else {
-        newSet.delete(server);
-      }
-      return newSet;
-    });
-  };
-
-  const handleServerClick = (server: z.infer<typeof serverSchema>, event: React.MouseEvent) => {
-    if (sKeyPressedRef.current) {
-      event.preventDefault();
-      event.stopPropagation();
-      handleServerSelectionChange(server, !selectedServers.has(server));
-    }
-  };
+  const pageServers = servers?.data ?? [];
+  const selectedPageCount = pageServers.filter((server) => selection.selected.has(server)).length;
+  const allSelected = selectedPageCount > 0 && selectedPageCount === pageServers.length;
 
   const onBulkAction = async (action: z.infer<typeof serverPowerAction>) => {
-    await handleBulkPowerAction(selectedServers.keys(), action);
-    setSelectedServers(new ObjectSet('uuid'));
+    await handleBulkPowerAction(selection.selected.keys(), action);
+    selection.clear();
   };
 
   return (
@@ -110,28 +93,15 @@ export default function DashboardHomeAll() {
               className='shrink-0'
               checked={allSelected}
               indeterminate={selectedPageCount > 0 && !allSelected}
-              disabled={loading || !servers?.data.length}
-              onChange={(e) => {
-                const checked = e.currentTarget.checked;
-                setSelectedServers((previous) => {
-                  const next = previous.clone();
-                  for (const server of servers?.data ?? []) {
-                    if (checked) {
-                      next.add(server);
-                    } else {
-                      next.delete(server);
-                    }
-                  }
-                  return next;
-                });
-              }}
+              disabled={loading || pageServers.length === 0}
+              onChange={(e) => selection.toggleMany(pageServers, e.currentTarget.checked)}
             />
             <TextInput
               placeholder={t('common.input.search', {})}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
-                const firstServer = servers?.data[0];
+                const firstServer = pageServers[0];
                 if (e.key === 'Enter' && firstServer && !loading && search === debouncedSearch) {
                   e.preventDefault();
                   navigate(`/server/${firstServer.uuidShort}`);
@@ -151,12 +121,9 @@ export default function DashboardHomeAll() {
             />
           </AdminCan>
         </Group>
-        {(servers?.total ?? 0) > (servers?.perPage ?? 0) && (
-          <>
-            <Pagination data={servers ?? getEmptyPaginationSet()} onPageSelect={setPage} />
-            <Divider my='md' />
-          </>
-        )}
+
+        <ServerListPagination servers={servers} onPageSelect={setPage} position='top' />
+
         {loading && !servers ? (
           <Spinner.Centered />
         ) : error && !servers ? (
@@ -178,33 +145,30 @@ export default function DashboardHomeAll() {
               loading && 'opacity-50 pointer-events-none transition-opacity',
             )}
           >
-            {servers?.data.map((server) => (
+            {pageServers.map((server) => (
               <ServerItem
                 key={server.uuid}
                 server={server}
                 showContextMenu
                 showGroupAddButton
                 showForeignServerBadge
-                isSelected={selectedServers.has(server.uuid)}
-                onSelectionChange={(selected) => handleServerSelectionChange(server, selected)}
-                onClick={(e) => handleServerClick(server, e)}
-                sKeyPressedRef={sKeyPressedRef}
+                isSelected={selection.selected.has(server.uuid)}
+                onSelectionChange={(selected) => selection.toggle(server, selected)}
+                onClick={(e) => selection.handleClick(server, e)}
+                sKeyPressedRef={selection.sKeyPressedRef}
               />
             ))}
           </div>
         )}
-        <BulkActionBar
-          selectedCount={selectedServers.size}
-          onClear={() => setSelectedServers(new ObjectSet('uuid'))}
+
+        <ServerPowerActionBar
+          selectedCount={selection.selected.size}
+          onClear={selection.clear}
           onAction={onBulkAction}
           loading={bulkActionLoading}
         />
-        {(servers?.total ?? 0) > (servers?.perPage ?? 0) && (
-          <>
-            <Divider my='md' />
-            <Pagination data={servers ?? getEmptyPaginationSet()} onPageSelect={setPage} />
-          </>
-        )}
+
+        <ServerListPagination servers={servers} onPageSelect={setPage} position='bottom' />
       </DashboardHomeTitle>
     </AccountContentContainer>
   );

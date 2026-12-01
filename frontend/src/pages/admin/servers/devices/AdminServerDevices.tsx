@@ -19,12 +19,8 @@ export default function AdminServerDevices({ server }: { server: AdminServer }) 
 
   const {
     data: serverDevices,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.deviceAssignments.devicesByServer(server.uuid),
     fetcher: (page, search, perPage) => getServerDevices(server.uuid, page, search, perPage),
@@ -35,8 +31,7 @@ export default function AdminServerDevices({ server }: { server: AdminServer }) 
     <AdminSubContentContainer
       title={t('pages.admin.servers.tabs.devices.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <Button onClick={() => setOpenModal('add')} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
           {t('common.button.add', {})}
@@ -47,14 +42,7 @@ export default function AdminServerDevices({ server }: { server: AdminServer }) 
     >
       <ServerDeviceAddModal server={server} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
 
-      <Table
-        columns={serverDeviceTableColumns()}
-        loading={loading}
-        pagination={serverDevices}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverDeviceTableColumns()} {...tableProps}>
         {serverDevices?.data.map((device) => (
           <ServerDeviceRow key={device.device.uuid} server={server} device={device} />
         ))}

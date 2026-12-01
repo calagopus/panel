@@ -1,20 +1,20 @@
 import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router';
 import Button from '@/elements/buttons/Button.tsx';
+import AccountCard, { ACCOUNT_CARD_ORDER } from '@/elements/containers/AccountCard.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
+import { useTwoFactorRequirement } from '@/plugins/auth/useTwoFactorRequirement.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import EmailTwoFactorToggleButton from './actions/EmailTwoFactorToggleButton.tsx';
 import TwoFactorDisableButton from './actions/TwoFactorDisableButton.tsx';
 import TwoFactorSetupButton from './actions/TwoFactorSetupButton.tsx';
-import { useTwoFactorRequirement } from './useTwoFactorRequirement.ts';
 
 export default function TwoFactorContainer() {
   const { t, tReact } = useTranslations();
@@ -32,10 +32,10 @@ export default function TwoFactorContainer() {
   const offerSecurityKeys = methods.includes('security_key') || !locked || isAccepted('security_key');
 
   return (
-    <TitleCard
+    <AccountCard
       title={t('pages.account.account.containers.twoFactor.title', {})}
       icon={faShieldHalved}
-      className='h-full order-30'
+      order={ACCOUNT_CARD_ORDER.twoFactor}
     >
       <Stack h='100%'>
         {methods.length === 0 ? (
@@ -82,6 +82,6 @@ export default function TwoFactorContainer() {
           )}
         </Group>
       </Stack>
-    </TitleCard>
+    </AccountCard>
   );
 }

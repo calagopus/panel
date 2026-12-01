@@ -4,13 +4,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import updateBackupGroup from '@/api/server/backups/groups/updateBackupGroup.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import BackupRetentionInput from '@/elements/input/BackupRetentionInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { isBackupRetentionDisabled } from '@/lib/schemas/backupRetention.ts';
 import { serverBackupGroupSchema, serverBackupGroupUpdateSchema } from '@/lib/schemas/server/backups.ts';
@@ -86,14 +85,12 @@ export default function BackupGroupEditModal({ group, ...props }: Props) {
           </Alert>
         )}
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.save', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.save', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

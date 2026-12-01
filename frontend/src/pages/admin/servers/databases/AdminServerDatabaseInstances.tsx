@@ -12,12 +12,8 @@ export default function AdminServerDatabaseInstances({ server }: { server: Admin
   const { t } = useTranslations();
   const {
     data: instances,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseInstances.byServer(server.uuid),
     fetcher: (page, search, perPage) => getServerDatabaseInstances(server.uuid, page, search, perPage),
@@ -27,19 +23,11 @@ export default function AdminServerDatabaseInstances({ server }: { server: Admin
     <AdminSubContentContainer
       title={t('pages.admin.servers.tabs.databases.page.instances.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.servers.view.databases.instancesSubContainer}
       registryProps={{ server }}
     >
-      <Table
-        columns={serverDatabaseInstanceTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={instances}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={serverDatabaseInstanceTableColumns()} {...tableProps}>
         {instances?.data.map((databaseAgent) => (
           <AdminServerDatabaseInstanceRow key={databaseAgent.uuid} server={server} databaseAgent={databaseAgent} />
         ))}

@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { z } from 'zod';
 import createApiKey from '@/api/me/api-keys/createApiKey.ts';
 import updateApiKey from '@/api/me/api-keys/updateApiKey.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import DateTimePicker from '@/elements/input/DateTimePicker.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -15,7 +14,8 @@ import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import PermissionSelector from '@/elements/PermissionSelector.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { userApiKeySchema, userApiKeyUpdateSchema } from '@/lib/schemas/user/apiKeys.ts';
@@ -24,6 +24,31 @@ import { useAvailablePermissions } from '@/plugins/useAvailablePermissions.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import { PERMISSION_GROUPS, permissionGroupLabel } from '../redirectParams.ts';
+
+type ApiKeyFormValues = z.infer<typeof userApiKeyUpdateSchema>;
+
+const emptyFormValues: ApiKeyFormValues = {
+  name: '',
+  allowedIps: [],
+  enabled: true,
+  userPermissions: [],
+  serverPermissions: [],
+  adminPermissions: [],
+  unrestrictedAdmin: false,
+  expires: null,
+};
+
+const toFormValues = (apiKey: z.infer<typeof userApiKeySchema>): ApiKeyFormValues => ({
+  name: apiKey.name,
+  allowedIps: apiKey.allowedIps,
+  enabled: apiKey.enabled,
+  userPermissions: apiKey.userPermissions,
+  serverPermissions: apiKey.serverPermissions,
+  adminPermissions: apiKey.adminPermissions,
+  unrestrictedAdmin: apiKey.unrestrictedAdmin,
+  expires: apiKey.expires ? new Date(apiKey.expires) : null,
+});
 
 type Props = ModalProps & {
   contextApiKey?: z.infer<typeof userApiKeySchema>;
@@ -38,18 +63,11 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
   const { user } = useAuth();
   const stack = useModalsStack(['form', 'enableUnrestrictedAdmin']);
 
-  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof userApiKeyUpdateSchema>>({
-    initialValues: {
-      name: '',
-      allowedIps: [],
-      enabled: true,
-      userPermissions: [],
-      serverPermissions: [],
-      adminPermissions: [],
-      unrestrictedAdmin: false,
-      expires: null,
-    },
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<ApiKeyFormValues>({
+    initialValues: emptyFormValues,
     schema: userApiKeyUpdateSchema,
+    opened: props.opened,
+    hydrate: () => (contextApiKey ? toFormValues(contextApiKey) : undefined),
     onClose: props.onClose,
     onSubmit: async (values) => {
       if (contextApiKey) {
@@ -69,30 +87,6 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
       stack.open('form');
     } else {
       stack.closeAll();
-    }
-  }, [props.opened]);
-
-  useEffect(() => {
-    if (!props.opened) {
-      return;
-    }
-
-    if (contextApiKey) {
-      const values = {
-        name: contextApiKey.name,
-        allowedIps: contextApiKey.allowedIps,
-        enabled: contextApiKey.enabled,
-        userPermissions: contextApiKey.userPermissions,
-        serverPermissions: contextApiKey.serverPermissions,
-        adminPermissions: contextApiKey.adminPermissions,
-        unrestrictedAdmin: contextApiKey.unrestrictedAdmin,
-        expires: contextApiKey.expires ? new Date(contextApiKey.expires) : null,
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    } else {
-      form.reset();
     }
   }, [props.opened]);
 
@@ -157,42 +151,23 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
             {...form.getInputProps('allowedIps')}
           />
 
-          {availablePermissions?.userPermissions && (
+          {PERMISSION_GROUPS.filter((group) => group !== 'adminPermissions' || user!.admin).map((group) => (
             <PermissionSelector
-              label={t('pages.account.apiKeys.form.userPermissions', {})}
-              permissionsMapType='userPermissions'
-              permissions={availablePermissions.userPermissions}
-              selectedPermissions={form.values.userPermissions}
-              setSelectedPermissions={(permissions) => form.setFieldValue('userPermissions', permissions)}
+              key={group}
+              label={permissionGroupLabel(group)}
+              permissionsMapType={group}
+              permissions={availablePermissions[group]}
+              selectedPermissions={form.values[group]}
+              setSelectedPermissions={(permissions) => form.setFieldValue(group, permissions)}
             />
-          )}
-          {availablePermissions?.serverPermissions && (
-            <PermissionSelector
-              label={t('pages.account.apiKeys.form.serverPermissions', {})}
-              permissionsMapType='serverPermissions'
-              permissions={availablePermissions.serverPermissions}
-              selectedPermissions={form.values.serverPermissions}
-              setSelectedPermissions={(permissions) => form.setFieldValue('serverPermissions', permissions)}
-            />
-          )}
-          {user!.admin && availablePermissions?.adminPermissions && (
-            <PermissionSelector
-              label={t('pages.account.apiKeys.form.adminPermissions', {})}
-              permissionsMapType='adminPermissions'
-              permissions={availablePermissions.adminPermissions}
-              selectedPermissions={form.values.adminPermissions}
-              setSelectedPermissions={(permissions) => form.setFieldValue('adminPermissions', permissions)}
-            />
-          )}
+          ))}
 
-          <ModalFooter>
-            <Button type='submit' loading={loading} disabled={!form.isValid()}>
-              {t('common.button.save', {})}
-            </Button>
-            <Button variant='default' onClick={handleClose}>
-              {t('common.button.close', {})}
-            </Button>
-          </ModalFooter>
+          <FormModalFooter
+            submitLabel={t('common.button.save', {})}
+            loading={loading}
+            disabled={!form.isValid()}
+            onClose={handleClose}
+          />
         </Stack>
       </FormModal>
 

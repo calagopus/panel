@@ -8,10 +8,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteAllocation from '@/api/server/allocations/deleteAllocation.ts';
 import updateAllocation from '@/api/server/allocations/updateAllocation.ts';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TextArea from '@/elements/input/TextArea.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
@@ -143,7 +143,11 @@ const AllocationRow = forwardRef<HTMLTableRowElement, AllocationRowProps>(functi
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={allocation.uuid}
         items={[
           {
             type: 'action',
@@ -179,56 +183,39 @@ const AllocationRow = forwardRef<HTMLTableRowElement, AllocationRowProps>(functi
         registry={window.extensionContext.extensionRegistry.pages.server.network.allocationContextMenu}
         registryProps={{ allocation }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={allocation.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <td className='relative w-10 text-center'>
+          {allocation.isPrimary && (
+            <Tooltip label={t('common.tooltip.primary', {})}>
+              <FontAwesomeIcon icon={faStar} className='text-(--mantine-color-yellow-text) ml-3' />
+            </Tooltip>
+          )}
+        </td>
 
-            <td className='relative w-10 text-center'>
-              {allocation.isPrimary && (
-                <Tooltip label={t('common.tooltip.primary', {})}>
-                  <FontAwesomeIcon icon={faStar} className='text-(--mantine-color-yellow-text) ml-3' />
-                </Tooltip>
-              )}
-            </td>
+        <TableData>
+          <Code>
+            <RedactedText value={allocation.ipAlias ?? allocation.ip} />
+          </Code>
+        </TableData>
 
-            <TableData>
-              <Code>
-                <RedactedText value={allocation.ipAlias ?? allocation.ip} />
-              </Code>
-            </TableData>
+        <TableData>
+          <Code>{allocation.port}</Code>
+        </TableData>
 
-            <TableData>
-              <Code>{allocation.port}</Code>
-            </TableData>
+        <TableData>
+          <TextArea
+            rows={Math.min(3, notes.split('\n').length)}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t('common.table.columns.notes', {})}
+            disabled={!canUpdate}
+            className='min-w-32'
+          />
+        </TableData>
 
-            <TableData>
-              <TextArea
-                rows={Math.min(3, notes.split('\n').length)}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('common.table.columns.notes', {})}
-                disabled={!canUpdate}
-                className='min-w-32'
-              />
-            </TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={allocation.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={allocation.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

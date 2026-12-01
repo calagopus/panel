@@ -21,12 +21,8 @@ function RolesContainer() {
 
   const {
     data: roles,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.roles.all(),
     fetcher: getRoles,
@@ -36,8 +32,7 @@ function RolesContainer() {
     <AdminContentContainer
       title={t('pages.admin.roles.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.roles.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='roles.create'>
           <Button
@@ -50,14 +45,7 @@ function RolesContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={roleTableColumns()}
-        loading={loading}
-        pagination={roles}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={roleTableColumns()} {...tableProps}>
         {roles?.data.map((role) => (
           <RoleRow key={role.uuid} role={role} />
         ))}

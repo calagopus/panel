@@ -20,12 +20,8 @@ export default function AdminTeamMembers({ team }: { team: z.infer<typeof adminT
 
   const {
     data: members,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.teams.members(team.uuid),
     fetcher: (page, search, perPage) => getTeamMembers(team.uuid, page, search, perPage),
@@ -35,8 +31,7 @@ export default function AdminTeamMembers({ team }: { team: z.infer<typeof adminT
     <AdminSubContentContainer
       title={t('pages.admin.teams.tabs.members.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.teams.view.members.subContainer}
       registryProps={{ team }}
       contentRight={
@@ -60,11 +55,7 @@ export default function AdminTeamMembers({ team }: { team: z.infer<typeof adminT
           t('pages.account.teams.table.columns.joined', {}),
           '',
         ]}
-        loading={loading}
-        pagination={members}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
+        {...tableProps}
       >
         {members?.data.map((member) => (
           <AdminTeamMemberRow key={member.user.uuid} team={team} member={member} />

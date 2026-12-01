@@ -14,12 +14,8 @@ export default function AdminUserActivity({ user }: { user: z.infer<typeof admin
 
   const {
     data: userActivity,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.users.activity(user.uuid),
     fetcher: (page, search, perPage) => getUserActivity(user.uuid, page, search, perPage),
@@ -29,19 +25,11 @@ export default function AdminUserActivity({ user }: { user: z.infer<typeof admin
     <AdminSubContentContainer
       title={t('pages.admin.users.tabs.activity.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.users.view.activity.subContainer}
       registryProps={{ user }}
     >
-      <Table
-        columns={activityColumns({ avatar: false })}
-        loading={loading}
-        error={error}
-        pagination={userActivity}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={activityColumns({ avatar: false })} {...tableProps}>
         {userActivity?.data.map((activity, index) => (
           <ActivityRow key={`${activity.created.toISOString()}-${index}`} activity={activity} accountScoped />
         ))}

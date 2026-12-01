@@ -3,9 +3,9 @@ import { ReactNode, useState } from 'react';
 import { ContextMenuRegistry } from 'shared/src/registries/slices/contextMenu';
 import { z } from 'zod';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
@@ -41,7 +41,7 @@ export default function DatabaseTableRow<P>({ database, serverUuid, hostUuid, li
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu<P>
+      <ContextMenuTableRow<P>
         items={[
           {
             type: 'action',
@@ -54,39 +54,28 @@ export default function DatabaseTableRow<P>({ database, serverUuid, hostUuid, li
         ]}
         {...contextMenu}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>{database.name}</TableData>
+        <TableData>{database.name}</TableData>
 
-            <TableData>{linkColumn}</TableData>
+        <TableData>{linkColumn}</TableData>
 
-            <TableData>{databaseTypeLabelMapping[database.type]}</TableData>
+        <TableData>{databaseTypeLabelMapping[database.type]}</TableData>
 
-            <TableData>
-              <CopyOnClick content={host}>
-                <Code>
-                  <RedactedText value={host} />
-                </Code>
-              </CopyOnClick>
-            </TableData>
+        <TableData>
+          <CopyOnClick content={host}>
+            <Code>
+              <RedactedText value={host} />
+            </Code>
+          </CopyOnClick>
+        </TableData>
 
-            <TableData>{database.username}</TableData>
+        <TableData>{database.username}</TableData>
 
-            <TableData>{sizeLoading ? <Spinner size={16} /> : size !== undefined && bytesToString(size)}</TableData>
+        <TableData>{sizeLoading ? <Spinner size={16} /> : size !== undefined && bytesToString(size)}</TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={database.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={database.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

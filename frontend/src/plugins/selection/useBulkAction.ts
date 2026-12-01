@@ -3,7 +3,7 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-type ItemKey = Parameters<ReturnType<typeof useTranslations>['tItem']>[0];
+export type ItemKey = Parameters<ReturnType<typeof useTranslations>['tItem']>[0];
 
 interface BulkActionOptions {
   action: string;

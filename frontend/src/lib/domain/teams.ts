@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { endsWithInheritedIgnoredFiles } from '@/lib/domain/subusers.ts';
 import { teamMemberManagementLabelMapping } from '@/lib/enums.ts';
+import { queryKeys } from '@/lib/queryKeys.ts';
 import {
   userTeamMemberManagement,
   userTeamMemberSchema,
@@ -61,3 +62,9 @@ export const teamManagementLabel = (management: TeamMemberManagement[]): string 
   management.length === 0
     ? getTranslations().t('common.none', {})
     : management.map((entry) => teamMemberManagementLabelMapping[entry]()).join(', ');
+
+export const teamQueryKeys = (serverUuids: string[] = []) => [
+  queryKeys.user.teams.all(),
+  queryKeys.user.servers.all(),
+  ...serverUuids.map((uuid) => queryKeys.server(uuid).subusers.all()),
+];

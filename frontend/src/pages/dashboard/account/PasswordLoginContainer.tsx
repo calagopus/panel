@@ -1,12 +1,10 @@
 import { faRightToBracket } from '@fortawesome/free-solid-svg-icons';
-import classNames from 'classnames';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import AccountCard, { ACCOUNT_CARD_ORDER, AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import PasswordLoginToggleButton from './actions/PasswordLoginToggleButton.tsx';
-import { AccountCardProps } from './DashboardAccount.tsx';
 
 export default function PasswordLoginContainer({ requireTwoFactorActivation }: AccountCardProps) {
   const { t } = useTranslations();
@@ -16,10 +14,11 @@ export default function PasswordLoginContainer({ requireTwoFactorActivation }: A
   if (!user!.hasPassword || !passwordLoginEnabled) return null;
 
   return (
-    <TitleCard
+    <AccountCard
       title={t('pages.account.account.containers.passwordLogin.title', {})}
       icon={faRightToBracket}
-      className={classNames('h-full order-40', requireTwoFactorActivation && 'blur-xs pointer-events-none select-none')}
+      order={ACCOUNT_CARD_ORDER.passwordLogin}
+      blocked={requireTwoFactorActivation}
     >
       <Stack h='100%'>
         {user!.passwordLoginDisabled
@@ -30,6 +29,6 @@ export default function PasswordLoginContainer({ requireTwoFactorActivation }: A
           <PasswordLoginToggleButton />
         </div>
       </Stack>
-    </TitleCard>
+    </AccountCard>
   );
 }

@@ -27,12 +27,8 @@ export default function AdminEggMounts({
 
   const {
     data: eggMounts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mountAssignments.mountsByEgg(contextEgg.uuid),
     fetcher: (page, search, perPage) => getEggMounts(contextNest.uuid, contextEgg.uuid, page, search, perPage),
@@ -43,8 +39,7 @@ export default function AdminEggMounts({
     <AdminSubContentContainer
       title={t('pages.admin.nests.tabs.eggs.page.tabs.mounts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <Button onClick={() => setOpenModal('add')} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
           {t('common.button.add', {})}
@@ -58,14 +53,7 @@ export default function AdminEggMounts({
         onClose={() => setOpenModal(null)}
       />
 
-      <Table
-        columns={eggMountTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={eggMounts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={eggMountTableColumns()} {...tableProps}>
         {eggMounts?.data.map((mount) => (
           <EggMountRow key={mount.mount.uuid} nest={contextNest} egg={contextEgg} mount={mount} />
         ))}

@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { z } from 'zod';
 import attachTeamServer from '@/api/me/teams/servers/attachTeamServer.ts';
 import getAvailableTeamServers from '@/api/me/teams/servers/getAvailableTeamServers.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import ServerMultiSelect from '@/elements/input/ServerMultiSelect.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
+import { teamQueryKeys } from '@/lib/domain/teams.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverSchema } from '@/lib/schemas/server/server.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
@@ -40,10 +41,8 @@ export default function TeamServerAttachModal({ team, ...props }: Props) {
     });
 
     if (successful > 0) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.servers.all() });
-      for (const server of servers) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.server(server.uuid).subusers.all() });
+      for (const queryKey of teamQueryKeys(servers.map((server) => server.uuid))) {
+        queryClient.invalidateQueries({ queryKey });
       }
 
       handleClose();
@@ -67,14 +66,13 @@ export default function TeamServerAttachModal({ team, ...props }: Props) {
           onChange={setServers}
         />
 
-        <ModalFooter>
-          <Button onClick={doAttach} loading={loading === 'attach'} disabled={servers.length === 0}>
-            {t('pages.account.teams.tabs.servers.button.attach', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.account.teams.tabs.servers.button.attach', {})}
+          onSubmit={doAttach}
+          loading={loading === 'attach'}
+          disabled={servers.length === 0}
+          onClose={handleClose}
+        />
       </Stack>
     </Modal>
   );

@@ -34,14 +34,10 @@ export default function ServerNetwork() {
 
   const {
     data: allocations,
-    loading,
-    error,
-    search,
-    setSearch,
     debouncedSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).network.all(),
     fetcher: (page, search, perPage) => getAllocations(server.uuid, page, search, perPage),
@@ -86,8 +82,7 @@ export default function ServerNetwork() {
         current: allocations?.total ?? '...',
         max: server.featureLimits.allocations,
       })}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <ServerCan action='allocations.create'>
           <ConditionalTooltip
@@ -140,11 +135,6 @@ export default function ServerNetwork() {
               t('common.table.columns.created', {}),
               '',
             ]}
-            loading={loading}
-            pagination={allocations}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
             empty={
               debouncedSearch ? undefined : (
                 <EmptyState
@@ -159,6 +149,7 @@ export default function ServerNetwork() {
                 />
               )
             }
+            {...tableProps}
           >
             {allocations?.data.map((allocation) => (
               <SelectionArea.Selectable key={allocation.uuid} item={allocation}>

@@ -26,11 +26,8 @@ export default function AdminOAuthProviderMappings({
 
   const {
     data: mappings,
-    loading,
-    error,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.oAuthProviders.mappings(oauthProvider.uuid),
     fetcher: (page, _search, perPage) => getOAuthProviderMappings(oauthProvider.uuid, page, perPage),
@@ -57,14 +54,7 @@ export default function AdminOAuthProviderMappings({
         onSaved={() => refetch()}
       />
 
-      <Table
-        columns={adminOAuthProviderMappingsTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={mappings}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={adminOAuthProviderMappingsTableColumns()} {...tableProps}>
         {mappings?.data.map((mapping) => (
           <OAuthProviderMappingRow
             key={mapping.uuid}

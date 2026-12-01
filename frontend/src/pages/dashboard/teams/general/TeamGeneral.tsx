@@ -1,12 +1,7 @@
 import { faArrowRightFromBracket, faCog, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useForm } from '@mantine/form';
-import { useQueryClient } from '@tanstack/react-query';
-import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import updateTeam from '@/api/me/teams/updateTeam.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
@@ -18,89 +13,81 @@ import Text from '@/elements/typography/Text.tsx';
 import { isTeamMember, teamManagementLabel } from '@/lib/domain/teams.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { userTeamSchema, userTeamUpdateSchema } from '@/lib/schemas/user/teams.ts';
-import { liveValidation } from '@/plugins/form/liveValidation.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useAsyncForm } from '@/plugins/form/useAsyncForm.ts';
+import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import TeamDeleteModal from '../modals/TeamDeleteModal.tsx';
 import TeamLeaveModal from '../modals/TeamLeaveModal.tsx';
 
-export default function TeamGeneral({ team }: { team: z.infer<typeof userTeamSchema> }) {
+type Team = z.infer<typeof userTeamSchema>;
+type TeamFormValues = z.infer<typeof userTeamUpdateSchema>;
+
+const toFormValues = (team: Team): TeamFormValues => ({
+  name: team.name,
+  description: team.description ?? '',
+});
+
+function TeamMembership({ team }: { team: Team & { membership: NonNullable<Team['membership']> } }) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-
-  const [openModal, setOpenModal] = useState<'delete' | 'leave' | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const form = useForm<z.infer<typeof userTeamUpdateSchema>>({
-    initialValues: {
-      name: team.name,
-      description: team.description ?? '',
-    },
-    ...liveValidation,
-    validate: zod4Resolver(userTeamUpdateSchema),
-  });
-
-  useEffect(() => {
-    form.setValues({ name: team.name, description: team.description ?? '' });
-  }, [team.name, team.description]);
-
-  const doUpdate = () => {
-    setLoading(true);
-
-    updateTeam(team.uuid, userTeamUpdateSchema.parse(form.values))
-      .then(() => {
-        addToast(t('pages.account.teams.tabs.general.toast.updated', {}), 'success');
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      })
-      .finally(() => setLoading(false));
-  };
-
-  if (isTeamMember(team)) {
-    return (
-      <>
-        <TeamLeaveModal
-          team={team}
-          opened={openModal === 'leave'}
-          onClose={() => setOpenModal(null)}
-          onLeft={() => navigate('/account/teams')}
-        />
-
-        <TitleCard title={t('pages.account.teams.tabs.general.membership.title', {})} icon={faCog}>
-          <Stack>
-            <Text>
-              {t('pages.account.teams.tabs.general.membership.content', {
-                owner: team.owner.username,
-                preset: team.membership.preset.name,
-                management: teamManagementLabel(team.membership.management),
-              }).md()}
-            </Text>
-
-            <Group>
-              <Button
-                color='red'
-                leftSection={<FontAwesomeIcon icon={faArrowRightFromBracket} />}
-                onClick={() => setOpenModal('leave')}
-              >
-                {t('pages.account.teams.button.leave', {})}
-              </Button>
-            </Group>
-          </Stack>
-        </TitleCard>
-      </>
-    );
-  }
+  const modals = useModalState<'leave'>();
 
   return (
     <>
-      <TeamDeleteModal team={team} opened={openModal === 'delete'} onClose={() => setOpenModal(null)} />
+      <TeamLeaveModal team={team} {...modals.bind('leave')} onLeft={() => navigate('/account/teams')} />
+
+      <TitleCard title={t('pages.account.teams.tabs.general.membership.title', {})} icon={faCog}>
+        <Stack>
+          <Text>
+            {t('pages.account.teams.tabs.general.membership.content', {
+              owner: team.owner.username,
+              preset: team.membership.preset.name,
+              management: teamManagementLabel(team.membership.management),
+            }).md()}
+          </Text>
+
+          <Group>
+            <Button
+              color='red'
+              leftSection={<FontAwesomeIcon icon={faArrowRightFromBracket} />}
+              onClick={() => modals.open('leave')}
+            >
+              {t('pages.account.teams.button.leave', {})}
+            </Button>
+          </Group>
+        </Stack>
+      </TitleCard>
+    </>
+  );
+}
+
+function TeamSettings({ team }: { team: Team }) {
+  const { t } = useTranslations();
+  const toastAction = useToastAction();
+  const modals = useModalState<'delete'>();
+
+  const { form, handleSubmit, loading } = useAsyncForm<TeamFormValues>({
+    initialValues: toFormValues(team),
+    schema: userTeamUpdateSchema,
+    onSubmit: async (values) => {
+      await toastAction(updateTeam(team.uuid, values), {
+        success: t('pages.account.teams.tabs.general.toast.updated', {}),
+        invalidate: [queryKeys.user.teams.all()],
+      });
+      form.resetDirty();
+    },
+  });
+
+  useHydrateForm(form, team, toFormValues);
+
+  return (
+    <>
+      <TeamDeleteModal team={team} {...modals.bind('delete')} />
 
       <TitleCard title={t('pages.account.teams.tabs.general.settings.title', {})} icon={faCog}>
-        <form onSubmit={form.onSubmit(() => doUpdate())}>
+        <form onSubmit={handleSubmit}>
           <Stack>
             <TextInput withAsterisk label={t('common.form.name', {})} {...form.getInputProps('name')} />
 
@@ -113,7 +100,7 @@ export default function TeamGeneral({ team }: { team: z.infer<typeof userTeamSch
               <Button
                 color='red'
                 leftSection={<FontAwesomeIcon icon={faTrash} />}
-                onClick={() => setOpenModal('delete')}
+                onClick={() => modals.open('delete')}
               >
                 {t('common.button.delete', {})}
               </Button>
@@ -123,4 +110,8 @@ export default function TeamGeneral({ team }: { team: z.infer<typeof userTeamSch
       </TitleCard>
     </>
   );
+}
+
+export default function TeamGeneral({ team }: { team: Team }) {
+  return isTeamMember(team) ? <TeamMembership team={team} /> : <TeamSettings team={team} />;
 }

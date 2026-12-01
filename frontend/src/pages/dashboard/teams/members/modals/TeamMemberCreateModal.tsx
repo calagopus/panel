@@ -1,11 +1,9 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import createTeamMember from '@/api/me/teams/members/createTeamMember.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Captcha, { useCaptcha } from '@/elements/captcha/Captcha.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import MultiSelect from '@/elements/input/MultiSelect.tsx';
@@ -13,13 +11,14 @@ import TeamPresetSelect from '@/elements/input/TeamPresetSelect.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { grantableTeamManagement } from '@/lib/domain/teams.ts';
 import { teamMemberManagementLabelMapping } from '@/lib/enums.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { userTeamMemberCreateSchema, userTeamSchema } from '@/lib/schemas/user/teams.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
@@ -32,7 +31,7 @@ export default function TeamMemberCreateModal({ team, ...props }: Props) {
   const { t } = useTranslations();
   const { addToast } = useToast();
   const passwordLoginEnabled = useGlobalStore((state) => state.settings.app.passwordLoginEnabled);
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
 
   const captcha = useCaptcha();
 
@@ -48,9 +47,10 @@ export default function TeamMemberCreateModal({ team, ...props }: Props) {
     onClose: props.onClose,
     onSubmit: async (values) => {
       const captchaToken = await captcha.getToken();
-      await createTeamMember(team.uuid, { ...values, captcha: captchaToken });
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-      addToast(t('pages.account.teams.tabs.members.modal.createMember.toast.invited', {}), 'success');
+      await toastAction(createTeamMember(team.uuid, { ...values, captcha: captchaToken }), {
+        success: t('pages.account.teams.tabs.members.modal.createMember.toast.invited', {}),
+        invalidate: [queryKeys.user.teams.all()],
+      });
     },
     onError: (err) => {
       const message = httpErrorToHuman(err);
@@ -114,18 +114,16 @@ export default function TeamMemberCreateModal({ team, ...props }: Props) {
           {...form.getInputProps('management')}
         />
 
-        <ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.account.teams.tabs.members.button.invite', {})}
+          loading={loading}
+          disabled={!form.isValid() || !captcha.isValid}
+          onClose={handleClose}
+        >
           <div className='mr-auto w-full sm:w-auto'>
             <Captcha {...captcha.props} />
           </div>
-
-          <Button type='submit' loading={loading} disabled={!form.isValid() || !captcha.isValid}>
-            {t('pages.account.teams.tabs.members.button.invite', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        </FormModalFooter>
       </Stack>
     </FormModal>
   );

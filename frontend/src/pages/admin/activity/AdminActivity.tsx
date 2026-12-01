@@ -15,12 +15,8 @@ export default function AdminActivity() {
 
   const {
     data: activities,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.activity.all(filterUserUuid),
     fetcher: (page, search, perPage) => getAdminActivity(filterUserUuid, page, search, perPage),
@@ -29,19 +25,11 @@ export default function AdminActivity() {
   return (
     <AdminContentContainer
       title={t('pages.admin.activity.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={filterUserUuid ? <ClearUserFilterButton onClick={() => setFilterUserUuid(null)} /> : null}
       registry={window.extensionContext.extensionRegistry.pages.admin.activity.container}
     >
-      <Table
-        columns={activityColumns()}
-        loading={loading}
-        error={error}
-        pagination={activities}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={activityColumns()} {...tableProps}>
         {activities?.data.map((activity, index) => (
           <ActivityRow
             key={`${activity.created.toISOString()}-${index}`}

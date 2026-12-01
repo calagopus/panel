@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
+export const userSecurityKeyNameSchema = z.string().min(3).max(31);
+
 export const userSecurityKeyCreateSchema = z.object({
-  name: z.string().min(3).max(31),
+  name: userSecurityKeyNameSchema,
   allowUsernamelessLogin: z.boolean(),
   password: z.string().max(512),
 });

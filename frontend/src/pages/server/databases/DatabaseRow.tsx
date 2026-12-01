@@ -16,9 +16,9 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import getDatabaseHostSizes from '@/api/server/databases/getDatabaseHostSizes.ts';
 import updateDatabase from '@/api/server/databases/updateDatabase.ts';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
 import { databaseTypeLabelMapping } from '@/lib/enums.ts';
@@ -87,7 +87,11 @@ const DatabaseRow = forwardRef<HTMLTableRowElement, DatabaseRowProps>(function D
       />
       <DatabaseDeleteModal database={database} opened={openModal === 'delete'} onClose={() => setOpenModal(null)} />
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={database.uuid}
         items={[
           {
             type: 'action',
@@ -148,53 +152,36 @@ const DatabaseRow = forwardRef<HTMLTableRowElement, DatabaseRowProps>(function D
         registry={window.extensionContext.extensionRegistry.pages.server.databases.databaseContextMenu}
         registryProps={{ database }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={database.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>{database.name}</TableData>
 
-            <TableData>{database.name}</TableData>
+        <TableData>{databaseTypeLabelMapping[database.type]}</TableData>
 
-            <TableData>{databaseTypeLabelMapping[database.type]}</TableData>
+        <TableData>
+          <CopyOnClick content={host}>
+            <Code>
+              <RedactedText value={host} />
+            </Code>
+          </CopyOnClick>
+        </TableData>
 
-            <TableData>
-              <CopyOnClick content={host}>
-                <Code>
-                  <RedactedText value={host} />
-                </Code>
-              </CopyOnClick>
-            </TableData>
+        <TableData>{database.username}</TableData>
 
-            <TableData>{database.username}</TableData>
+        <TableData>
+          {sizesLoading && sizes === undefined ? (
+            <Spinner size={16} />
+          ) : (
+            sizes?.[database.uuid] !== undefined && bytesToString(sizes[database.uuid])
+          )}
+        </TableData>
 
-            <TableData>
-              {sizesLoading && sizes === undefined ? (
-                <Spinner size={16} />
-              ) : (
-                sizes?.[database.uuid] !== undefined && bytesToString(sizes[database.uuid])
-              )}
-            </TableData>
-
-            <TableData>
-              {database.isLocked ? (
-                <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
-              ) : (
-                <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
-              )}
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          {database.isLocked ? (
+            <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
+          ) : (
+            <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
+          )}
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

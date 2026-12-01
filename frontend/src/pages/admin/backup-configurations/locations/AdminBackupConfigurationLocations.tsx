@@ -17,12 +17,8 @@ export default function AdminBackupConfigurationLocations({
   const { t } = useTranslations();
   const {
     data: backupConfigurationLocations,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.backupConfigurations.locations(backupConfiguration.uuid),
     fetcher: (page, search, perPage) =>
@@ -33,19 +29,11 @@ export default function AdminBackupConfigurationLocations({
     <AdminSubContentContainer
       title={t('pages.admin.backupConfigurations.tabs.locations.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.backupConfigurations.view.locations.subContainer}
       registryProps={{ backupConfiguration }}
     >
-      <Table
-        columns={locationTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={backupConfigurationLocations}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={locationTableColumns()} {...tableProps}>
         {backupConfigurationLocations?.data.map((location) => (
           <LocationRow key={location.uuid} location={location} />
         ))}

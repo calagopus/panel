@@ -1,14 +1,12 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import updateDatabaseInstance from '@/api/server/databases/instances/updateDatabaseInstance.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import {
   serverDatabaseInstanceEditSchema,
@@ -38,6 +36,11 @@ export default function DatabaseInstanceEditModal({ instance, ...props }: Props)
     },
     schema: serverDatabaseInstanceEditSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({
+      name: instance.name,
+      locked: instance.isLocked,
+    }),
     onSubmit: async (values) => {
       await updateDatabaseInstance(server.uuid, instance.uuid, values);
       addToast(t('pages.server.databases.instance.modal.editDatabaseInstance.toast.updated', {}), 'success');
@@ -47,18 +50,6 @@ export default function DatabaseInstanceEditModal({ instance, ...props }: Props)
       });
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = {
-        name: instance.name,
-        locked: instance.isLocked,
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   return (
     <FormModal
@@ -78,14 +69,12 @@ export default function DatabaseInstanceEditModal({ instance, ...props }: Props)
           {...form.getInputProps('locked', { type: 'checkbox' })}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.save', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.save', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

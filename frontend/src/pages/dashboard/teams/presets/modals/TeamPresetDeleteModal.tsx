@@ -1,15 +1,13 @@
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteTeamPreset from '@/api/me/teams/presets/deleteTeamPreset.ts';
 import TeamPresetSelect from '@/elements/input/TeamPresetSelect.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { userTeamPresetSchema, userTeamSchema } from '@/lib/schemas/user/teams.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = ModalProps & {
@@ -19,8 +17,7 @@ type Props = ModalProps & {
 
 export default function TeamPresetDeleteModal({ team, preset, ...props }: Props) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
 
   const [replacementPresetUuid, setReplacementPresetUuid] = useState<string | null>(null);
 
@@ -30,24 +27,17 @@ export default function TeamPresetDeleteModal({ team, preset, ...props }: Props)
     }
   }, [props.opened]);
 
-  const doDelete = async () => {
-    await deleteTeamPreset(team.uuid, preset.uuid, replacementPresetUuid)
-      .then(() => {
-        props.onClose();
-        addToast(t('pages.account.teams.tabs.presets.modal.deletePreset.toast.deleted', {}), 'success');
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.teams.all() });
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
-  };
-
   return (
     <ConfirmationModal
       {...props}
       title={t('pages.account.teams.tabs.presets.modal.deletePreset.title', {})}
       confirm={t('common.button.delete', {})}
-      onConfirmed={doDelete}
+      onConfirmed={() =>
+        toastAction(deleteTeamPreset(team.uuid, preset.uuid, replacementPresetUuid), {
+          success: t('pages.account.teams.tabs.presets.modal.deletePreset.toast.deleted', {}),
+          invalidate: [queryKeys.user.teams.all()],
+        }).then(props.onClose)
+      }
     >
       <Stack>
         {t('common.modal.delete.content', { name: preset.name }).md()}

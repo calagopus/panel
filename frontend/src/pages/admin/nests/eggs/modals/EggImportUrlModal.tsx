@@ -2,11 +2,10 @@ import { ModalProps } from '@mantine/core';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import importEggsFromUrl from '@/api/admin/nests/eggs/importEggsFromUrl.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TagsInput from '@/elements/input/TagsInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -70,14 +69,12 @@ export default function EggImportUrlModal({
           {...form.getInputProps('urls')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={form.getValues().urls.length < 1}>
-            {t('common.button.import', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.import', {})}
+          loading={loading}
+          disabled={form.getValues().urls.length < 1}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

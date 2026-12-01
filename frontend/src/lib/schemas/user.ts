@@ -54,6 +54,8 @@ export const fullUserSchema = z.lazy(() =>
   }),
 );
 
+export const userServerGroupNameSchema = z.string().min(2).max(31);
+
 export const userServerGroupSchema = z.looseObject({
   uuid: z.string(),
   name: z.string(),

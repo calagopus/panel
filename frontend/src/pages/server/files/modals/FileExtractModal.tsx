@@ -3,12 +3,11 @@ import { join } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import decompressFile from '@/api/server/files/decompressFile.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import DirectoryBrowser from '@/elements/files/DirectoryBrowser.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverDirectoryEntrySchema, serverFilesExtractSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -77,14 +76,11 @@ export default function FileExtractModal({ file, ...props }: Props) {
         path={form.values.destination}
       />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.extract', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.extract', {})}
+        loading={loading}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

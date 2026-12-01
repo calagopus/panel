@@ -17,12 +17,8 @@ export default function AdminDatabaseAgentHostInstances({
   const { t } = useTranslations();
   const {
     data: instances,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseInstances.byHost(databaseAgentHost.uuid),
     fetcher: (page, search, perPage) => getDatabaseAgentHostInstances(databaseAgentHost.uuid, page, search, perPage),
@@ -32,19 +28,11 @@ export default function AdminDatabaseAgentHostInstances({
     <AdminSubContentContainer
       title={t('pages.admin.databaseAgentHosts.tabs.instances.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.databaseAgentHosts.view.instances.subContainer}
       registryProps={{ databaseAgentHost }}
     >
-      <Table
-        columns={databaseAgentHostInstanceTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={instances}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={databaseAgentHostInstanceTableColumns()} {...tableProps}>
         {instances?.data.map((databaseAgent) => (
           <DatabaseAgentRow
             key={databaseAgent.uuid}

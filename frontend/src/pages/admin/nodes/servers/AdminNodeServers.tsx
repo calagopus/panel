@@ -48,12 +48,9 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
 
   const {
     data: nodeServers,
-    loading,
-    error,
     search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.servers(node.uuid),
     fetcher: (page, search, perPage) => getNodeServers(node.uuid, page, search, perPage),
@@ -156,8 +153,7 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
       <AdminSubContentContainer
         title={t('pages.admin.nodes.tabs.servers.page.title', {})}
         titleOrder={2}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.servers.subContainer}
         registryProps={{ node }}
         contentRight={
@@ -186,14 +182,7 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
         }
       >
         <SelectionArea {...selectionAreaProps}>
-          <Table
-            columns={columns}
-            loading={loading}
-            error={error}
-            pagination={nodeServers}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-          >
+          <Table columns={columns} {...tableProps}>
             {nodeServers?.data.map((server) => (
               <SelectionArea.Selectable key={server.uuid} item={server}>
                 {(innerRef: Ref<HTMLElement>) => (

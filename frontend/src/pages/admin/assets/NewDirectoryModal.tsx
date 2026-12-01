@@ -1,10 +1,9 @@
 import { ModalProps } from '@mantine/core';
 import { join } from 'pathe';
 import { z } from 'zod';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { assetDirectoryCreateSchema } from '@/lib/schemas/admin/assets.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -55,14 +54,13 @@ export default function NewDirectoryModal({ currentDirectory, onNavigate, ...pro
         })}
       </p>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.cancel', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.create', {})}
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+        closeLabel={t('common.button.cancel', {})}
+      />
     </FormModal>
   );
 }

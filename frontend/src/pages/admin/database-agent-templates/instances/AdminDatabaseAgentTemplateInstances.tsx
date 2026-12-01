@@ -39,13 +39,9 @@ export default function AdminDatabaseAgentTemplateInstances({
 
   const {
     data: instances,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseInstances.byTemplate(databaseAgentTemplate.uuid),
     fetcher: (page, search, perPage) =>
@@ -99,8 +95,7 @@ export default function AdminDatabaseAgentTemplateInstances({
     <AdminSubContentContainer
       title={t('pages.admin.databaseAgentTemplates.tabs.instances.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={
         window.extensionContext.extensionRegistry.pages.admin.databaseAgentTemplates.view.instances.subContainer
       }
@@ -168,14 +163,7 @@ export default function AdminDatabaseAgentTemplateInstances({
       </ActionBar>
 
       <SelectionArea onSelectedStart={selectionAreaProps.onSelectedStart} onSelected={selectionAreaProps.onSelected}>
-        <Table
-          columns={columns}
-          loading={loading}
-          error={error}
-          pagination={instances}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-        >
+        <Table columns={columns} {...tableProps}>
           {instances?.data.map((databaseAgent) => (
             <SelectionArea.Selectable key={databaseAgent.uuid} item={databaseAgent}>
               {(innerRef: Ref<HTMLElement>) => (

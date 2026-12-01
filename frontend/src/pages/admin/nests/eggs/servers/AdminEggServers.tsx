@@ -21,12 +21,8 @@ export default function AdminEggServers({
 
   const {
     data: eggServers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.eggs.servers(contextEgg.uuid),
     fetcher: (page, search, perPage) => getEggServers(contextNest.uuid, contextEgg.uuid, page, search, perPage),
@@ -36,17 +32,9 @@ export default function AdminEggServers({
     <AdminSubContentContainer
       title={t('pages.admin.nests.tabs.eggs.page.tabs.servers.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
     >
-      <Table
-        columns={serverTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={eggServers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={serverTableColumns()} {...tableProps}>
         {eggServers?.data.map((server) => (
           <ServerRow key={server.uuid} server={server} />
         ))}

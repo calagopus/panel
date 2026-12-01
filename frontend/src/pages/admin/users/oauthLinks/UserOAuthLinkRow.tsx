@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 import deleteUserOAuthLink from '@/api/admin/users/oauthLinks/deleteUserOAuthLink.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -55,7 +55,7 @@ export default function UserOAuthLinkRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -68,39 +68,28 @@ export default function UserOAuthLinkRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.users.view.oauthLinks.contextMenu}
         registryProps={{ user, userOAuthLink }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <Code>{userOAuthLink.uuid}</Code>
-            </TableData>
+        <TableData>
+          <Code>{userOAuthLink.uuid}</Code>
+        </TableData>
 
-            <TableData>
-              <TableLink to={`/admin/oauth-providers/${userOAuthLink.oauthProvider.uuid}`}>
-                <Code>{userOAuthLink.oauthProvider.name}</Code>
-              </TableLink>
-            </TableData>
+        <TableData>
+          <TableLink to={`/admin/oauth-providers/${userOAuthLink.oauthProvider.uuid}`}>
+            <Code>{userOAuthLink.oauthProvider.name}</Code>
+          </TableLink>
+        </TableData>
 
-            <TableData>
-              <Code>{userOAuthLink.identifier}</Code>
-            </TableData>
+        <TableData>
+          <Code>{userOAuthLink.identifier}</Code>
+        </TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={userOAuthLink.lastUsed} showNA />
-            </TableData>
+        <TableData>
+          <FormattedTimestamp timestamp={userOAuthLink.lastUsed} showNA />
+        </TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={userOAuthLink.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={userOAuthLink.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

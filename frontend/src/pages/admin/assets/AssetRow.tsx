@@ -2,12 +2,12 @@ import { faCopy, faFolder, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Ref, useState } from 'react';
 import { createSearchParams, useNavigate } from 'react-router';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
 import ItemPreviewList from '@/elements/data-display/ItemPreviewList.tsx';
 import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { handleRawCopyToClipboard } from '@/lib/clipboard/copy.ts';
@@ -104,7 +104,14 @@ export default function AssetRow({
         </Stack>
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) {
+            toggleSelectedAsset(asset, e.shiftKey);
+          }
+        }}
         items={[
           {
             type: 'action',
@@ -123,42 +130,24 @@ export default function AssetRow({
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onClick={(e) => {
-              if (e.ctrlKey || e.metaKey || e.shiftKey) {
-                toggleSelectedAsset(asset, e.shiftKey);
-              }
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-            ref={ref}
-          >
-            <TableSelectionCell
-              id={asset.name}
-              checked={isSelected}
-              onChange={(_, range) => toggleSelectedAsset(asset, range)}
-            />
+        <TableSelectionCell
+          id={asset.name}
+          checked={isSelected}
+          onChange={(_, range) => toggleSelectedAsset(asset, range)}
+        />
 
-            <TableData>
-              <TableLink to={asset.url} target='_blank'>
-                <Code>{displayName}</Code>
-              </TableLink>
-            </TableData>
+        <TableData>
+          <TableLink to={asset.url} target='_blank'>
+            <Code>{displayName}</Code>
+          </TableLink>
+        </TableData>
 
-            <TableData>{bytesToString(asset.size)}</TableData>
+        <TableData>{bytesToString(asset.size)}</TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={asset.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={asset.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

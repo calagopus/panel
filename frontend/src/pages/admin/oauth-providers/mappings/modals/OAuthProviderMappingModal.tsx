@@ -6,7 +6,6 @@ import getRoles from '@/api/admin/roles/getRoles.ts';
 import getServers from '@/api/admin/servers/getServers.ts';
 import getTeams from '@/api/admin/teams/getTeams.ts';
 import getTeamPresets from '@/api/admin/teams/presets/getTeamPresets.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import IgnoredFilesInput from '@/elements/input/IgnoredFilesInput.tsx';
 import MultiSelect from '@/elements/input/MultiSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
@@ -17,7 +16,7 @@ import Divider from '@/elements/layout/Divider.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import PermissionSelector from '@/elements/PermissionSelector.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { teamMemberManagementLabelMapping } from '@/lib/enums.ts';
@@ -274,14 +273,12 @@ export default function OAuthProviderMappingModal({
           sources={Object.keys(oauthProvider.infoUrls)}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!canSubmit}>
-            {isEdit ? t('common.button.save', {}) : t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={isEdit ? t('common.button.save', {}) : t('common.button.create', {})}
+          loading={loading}
+          disabled={!canSubmit}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

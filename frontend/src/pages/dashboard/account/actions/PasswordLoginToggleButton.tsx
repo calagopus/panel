@@ -1,19 +1,15 @@
-import { useForm } from '@mantine/form';
-import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { FormEvent, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import updatePasswordLogin from '@/api/me/account/updatePasswordLogin.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
-import PasswordInput from '@/elements/input/PasswordInput.tsx';
+import ReauthFields from '@/elements/input/ReauthFields.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import { dashboardPasswordLoginSchema } from '@/lib/schemas/dashboard.ts';
-import { liveValidation } from '@/plugins/form/liveValidation.ts';
+import { dashboardPasswordLoginSchema, reauthPasswordSchema } from '@/lib/schemas/dashboard.ts';
+import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -27,39 +23,24 @@ export default function PasswordLoginToggleButton() {
   const hasSecurityKey = user!.twoFactorMethods.includes('security_key');
 
   const [opened, setOpened] = useState(false);
-  const [loading, setLoading] = useState(false);
 
-  const form = useForm<z.infer<typeof dashboardPasswordLoginSchema>>({
+  const schema = useMemo(() => dashboardPasswordLoginSchema.extend({ password: reauthPasswordSchema(true) }), []);
+
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<
+    z.infer<typeof dashboardPasswordLoginSchema>
+  >({
     initialValues: {
       password: '',
     },
-    ...liveValidation,
-    validate: zod4Resolver(
-      dashboardPasswordLoginSchema.extend({
-        password: z.string().min(1, t('common.form.passwordRequired', {})).max(512),
-      }),
-    ),
+    schema,
+    onClose: () => setOpened(false),
+    onSubmit: async (values) => {
+      await updatePasswordLogin({ ...values, disabled: !disabled });
+
+      setUser({ ...user!, passwordLoginDisabled: !disabled });
+      addToast(t('pages.account.account.containers.passwordLogin.toast.updated', {}), 'success');
+    },
   });
-
-  useEffect(() => {
-    if (!opened) {
-      form.reset();
-    }
-  }, [opened]);
-
-  const doToggle = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLoading(true);
-
-    updatePasswordLogin({ ...form.values, disabled: !disabled })
-      .then(() => {
-        setUser({ ...user!, passwordLoginDisabled: !disabled });
-        addToast(t('pages.account.account.containers.passwordLogin.toast.updated', {}), 'success');
-        setOpened(false);
-      })
-      .catch((msg) => addToast(httpErrorToHuman(msg), 'error'))
-      .finally(() => setLoading(false));
-  };
 
   return (
     <>
@@ -69,34 +50,28 @@ export default function PasswordLoginToggleButton() {
             ? t('pages.account.account.containers.passwordLogin.modal.enable.title', {})
             : t('pages.account.account.containers.passwordLogin.modal.disable.title', {})
         }
-        onClose={() => setOpened(false)}
         opened={opened}
+        onClose={handleClose}
+        isDirty={isDirty}
         loading={loading}
-        onSubmit={doToggle}
+        onSubmit={handleSubmit}
       >
         <Stack>
-          <HiddenUsernameInput username={user?.username ?? ''} />
           <Text>
             {disabled
               ? t('pages.account.account.containers.passwordLogin.modal.enable.description', {}).md()
               : t('pages.account.account.containers.passwordLogin.modal.disable.description', {}).md()}
           </Text>
 
-          <PasswordInput
-            withAsterisk
-            label={t('common.form.password', {})}
-            autoComplete='current-password'
-            {...form.getInputProps('password')}
-          />
+          <ReauthFields alwaysShowPassword inputProps={form.getInputProps('password')} />
 
-          <ModalFooter>
-            <Button color={disabled ? undefined : 'red'} type='submit' loading={loading} disabled={!form.isValid()}>
-              {disabled ? t('common.button.enable', {}) : t('common.button.disable', {})}
-            </Button>
-            <Button variant='default' onClick={() => setOpened(false)}>
-              {t('common.button.close', {})}
-            </Button>
-          </ModalFooter>
+          <FormModalFooter
+            submitLabel={disabled ? t('common.button.enable', {}) : t('common.button.disable', {})}
+            submitColor={disabled ? undefined : 'red'}
+            loading={loading}
+            disabled={!form.isValid()}
+            onClose={handleClose}
+          />
         </Stack>
       </FormModal>
 

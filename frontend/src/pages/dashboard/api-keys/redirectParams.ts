@@ -1,10 +1,37 @@
 import { z } from 'zod';
 import { permissionMapSchema } from '@/lib/schemas/generic.ts';
+import { getTranslations } from '@/providers/TranslationProvider.tsx';
 
-export interface PermissionSets {
-  userPermissions: string[];
-  serverPermissions: string[];
-  adminPermissions: string[];
+export const PERMISSION_GROUPS = ['userPermissions', 'serverPermissions', 'adminPermissions'] as const;
+
+export type PermissionGroup = (typeof PERMISSION_GROUPS)[number];
+
+export type PermissionSets = Record<PermissionGroup, string[]>;
+
+export const permissionGroupLabel = (group: PermissionGroup): string => {
+  const { t } = getTranslations();
+
+  switch (group) {
+    case 'userPermissions':
+      return t('pages.account.apiKeys.form.userPermissions', {});
+    case 'serverPermissions':
+      return t('pages.account.apiKeys.form.serverPermissions', {});
+    case 'adminPermissions':
+      return t('pages.account.apiKeys.form.adminPermissions', {});
+  }
+};
+
+const permissionGroupParams: Record<PermissionGroup, string> = {
+  userPermissions: 'user_permissions',
+  serverPermissions: 'server_permissions',
+  adminPermissions: 'admin_permissions',
+};
+
+export type PermissionTone = 'added' | 'existing' | 'removed';
+
+export interface RequestedPermission {
+  permission: string;
+  tone?: PermissionTone;
 }
 
 function parsePermissionParam(
@@ -27,29 +54,26 @@ function parsePermissionParam(
 
 export function parseRequestedPermissions(
   searchParams: URLSearchParams,
-  availablePermissions: {
-    userPermissions: z.infer<typeof permissionMapSchema>;
-    serverPermissions: z.infer<typeof permissionMapSchema>;
-    adminPermissions: z.infer<typeof permissionMapSchema>;
-  },
+  availablePermissions: Record<PermissionGroup, z.infer<typeof permissionMapSchema>>,
   isAdmin: boolean,
 ): PermissionSets {
+  const parse = (group: PermissionGroup) =>
+    parsePermissionParam(searchParams, permissionGroupParams[group], availablePermissions[group]);
+
   return {
-    userPermissions: parsePermissionParam(searchParams, 'user_permissions', availablePermissions.userPermissions),
-    serverPermissions: parsePermissionParam(searchParams, 'server_permissions', availablePermissions.serverPermissions),
-    adminPermissions: isAdmin
-      ? parsePermissionParam(searchParams, 'admin_permissions', availablePermissions.adminPermissions)
-      : [],
+    userPermissions: parse('userPermissions'),
+    serverPermissions: parse('serverPermissions'),
+    adminPermissions: isAdmin ? parse('adminPermissions') : [],
   };
 }
 
 export function getDroppedPermissions(searchParams: URLSearchParams, accepted: PermissionSets): string[] {
-  const kept = new Set([...accepted.userPermissions, ...accepted.serverPermissions, ...accepted.adminPermissions]);
+  const kept = new Set(PERMISSION_GROUPS.flatMap((group) => accepted[group]));
 
   return Array.from(
     new Set(
-      ['user_permissions', 'server_permissions', 'admin_permissions'].flatMap((param) =>
-        (searchParams.get(param)?.split(',') ?? [])
+      PERMISSION_GROUPS.flatMap((group) =>
+        (searchParams.get(permissionGroupParams[group])?.split(',') ?? [])
           .map((perm) => perm.trim())
           .filter((perm) => perm && !kept.has(perm)),
       ),
@@ -66,4 +90,37 @@ export function parseCallbackUrl(searchParams: URLSearchParams): URL | null {
   } catch {
     return null;
   }
+}
+
+interface ResolvedPermissions {
+  final: string[];
+  entries: RequestedPermission[];
+  changed: boolean;
+}
+
+function resolvePermissions(existing: string[], requested: string[], replace: boolean): ResolvedPermissions {
+  const final = replace ? [...requested].sort() : Array.from(new Set([...existing, ...requested])).sort();
+  const entries: RequestedPermission[] = Array.from(new Set([...existing, ...final]))
+    .sort()
+    .map((permission) => ({
+      permission,
+      tone: !final.includes(permission) ? 'removed' : existing.includes(permission) ? 'existing' : 'added',
+    }));
+
+  return { final, entries, changed: entries.some((entry) => entry.tone !== 'existing') };
+}
+
+export function resolvePermissionSets(
+  existing: PermissionSets,
+  requested: PermissionSets,
+  replace: boolean,
+  isAdmin: boolean,
+): Record<PermissionGroup, ResolvedPermissions> {
+  return {
+    userPermissions: resolvePermissions(existing.userPermissions, requested.userPermissions, replace),
+    serverPermissions: resolvePermissions(existing.serverPermissions, requested.serverPermissions, replace),
+    adminPermissions: isAdmin
+      ? resolvePermissions(existing.adminPermissions, requested.adminPermissions, replace)
+      : { final: existing.adminPermissions, entries: [], changed: false },
+  };
 }

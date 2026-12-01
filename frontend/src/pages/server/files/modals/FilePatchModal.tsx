@@ -3,14 +3,13 @@ import { join, relative } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import patchFiles from '@/api/server/files/patchFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import DirectoryBrowser from '@/elements/files/DirectoryBrowser.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { patchFormatLabelMapping } from '@/lib/enums.ts';
 import { patchFormat, serverDirectoryEntrySchema, serverFilesPatchSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
@@ -134,14 +133,11 @@ export default function FilePatchModal({ file, ...props }: Props) {
         }
       />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.applyPatch', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.applyPatch', {})}
+        loading={loading}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

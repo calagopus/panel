@@ -21,12 +21,8 @@ function LocationsContainer() {
 
   const {
     data: locations,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.locations.all(),
     fetcher: getLocations,
@@ -35,8 +31,7 @@ function LocationsContainer() {
   return (
     <AdminContentContainer
       title={t('pages.admin.locations.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='locations.create'>
           <Button
@@ -50,14 +45,7 @@ function LocationsContainer() {
       }
       registry={window.extensionContext.extensionRegistry.pages.admin.locations.container}
     >
-      <Table
-        columns={locationTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={locations}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={locationTableColumns()} {...tableProps}>
         {locations?.data.map((location) => (
           <LocationRow key={location.uuid} location={location} />
         ))}

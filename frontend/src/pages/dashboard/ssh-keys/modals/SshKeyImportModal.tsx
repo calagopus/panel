@@ -1,44 +1,36 @@
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import importSshKeys from '@/api/me/ssh-keys/importSshKeys.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
-import { sshKeyProviderLabelMapping } from '@/lib/enums.ts';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { mappingToSelectData, sshKeyProviderLabelMapping } from '@/lib/enums.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
+import { userSshKeyImportSchema } from '@/lib/schemas/user/sshKeys.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-const schema = z.object({
-  provider: z.enum(['github', 'gitlab', 'launchpad']),
-  username: z.string().min(3).max(31),
-});
-
-export default function SshKeyImportModal({ ...props }: ModalProps) {
+export default function SshKeyImportModal(props: ModalProps) {
   const { t, tItem } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
 
-  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof schema>>({
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof userSshKeyImportSchema>>({
     initialValues: {
       provider: 'github',
       username: '',
     },
-    schema: schema,
+    schema: userSshKeyImportSchema,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      const keys = await importSshKeys(values);
-      addToast(
-        t('pages.account.sshKeys.modal.importSshKeys.toast.created', { sshKeys: tItem('sshKey', keys.length) }),
-        'success',
-      );
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.sshKeys.all() });
+      await toastAction(importSshKeys(values), {
+        success: (keys) =>
+          t('pages.account.sshKeys.modal.importSshKeys.toast.created', { sshKeys: tItem('sshKey', keys.length) }),
+        invalidate: [queryKeys.user.sshKeys.all()],
+      });
     },
   });
 
@@ -56,10 +48,7 @@ export default function SshKeyImportModal({ ...props }: ModalProps) {
           <Select
             withAsterisk
             label={t('common.form.provider', {})}
-            data={Object.entries(sshKeyProviderLabelMapping).map(([value, label]) => ({
-              label,
-              value,
-            }))}
+            data={mappingToSelectData(sshKeyProviderLabelMapping)}
             {...form.getInputProps('provider')}
           />
 
@@ -72,14 +61,12 @@ export default function SshKeyImportModal({ ...props }: ModalProps) {
           />
         </div>
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.import', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.import', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

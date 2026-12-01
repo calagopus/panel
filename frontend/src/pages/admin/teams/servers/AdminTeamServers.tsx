@@ -86,12 +86,8 @@ export default function AdminTeamServers({ team }: { team: z.infer<typeof adminT
 
   const {
     data: servers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.teams.servers(team.uuid),
     fetcher: (page, search, perPage) => getTeamServers(team.uuid, page, search, perPage),
@@ -101,8 +97,7 @@ export default function AdminTeamServers({ team }: { team: z.infer<typeof adminT
     <AdminSubContentContainer
       title={t('pages.admin.teams.tabs.servers.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.teams.view.servers.subContainer}
       registryProps={{ team }}
       contentRight={
@@ -117,14 +112,7 @@ export default function AdminTeamServers({ team }: { team: z.infer<typeof adminT
         <TeamServerAttachModal team={team} opened={openModal === 'attach'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={[...serverTableColumns(), '']}
-        loading={loading}
-        pagination={servers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={[...serverTableColumns(), '']} {...tableProps}>
         {servers?.data.map((server) => (
           <TeamServerRow key={server.uuid} team={team} server={server} />
         ))}

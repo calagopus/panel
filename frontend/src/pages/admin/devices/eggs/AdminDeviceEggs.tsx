@@ -97,12 +97,8 @@ export default function AdminDeviceNestEggs({ device }: { device: z.infer<typeof
 
   const {
     data: deviceNestEggs,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.deviceAssignments.eggsByDevice(device.uuid),
     fetcher: (page, search, perPage) => getDeviceNestEggs(device.uuid, page, search, perPage),
@@ -113,8 +109,7 @@ export default function AdminDeviceNestEggs({ device }: { device: z.infer<typeof
     <AdminSubContentContainer
       title={t('pages.admin.devices.tabs.eggs.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.devices.view.eggs.subContainer}
       registryProps={{ device }}
       contentRight={
@@ -139,14 +134,7 @@ export default function AdminDeviceNestEggs({ device }: { device: z.infer<typeof
         <DeviceAddEggModal device={device} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={[...eggTableColumns(), '']}
-        loading={loading}
-        pagination={deviceNestEggs}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={[...eggTableColumns(), '']} {...tableProps}>
         {deviceNestEggs?.data.map((nestEggDevice) => (
           <DeviceEggRow
             key={nestEggDevice.nestEgg.uuid}

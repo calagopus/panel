@@ -32,12 +32,8 @@ function ServersContainer() {
 
   const {
     data: servers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.servers.all(),
     fetcher: getServers,
@@ -64,8 +60,7 @@ function ServersContainer() {
     <>
       <AdminContentContainer
         title={t('pages.admin.servers.title', {})}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         contentRight={
           <>
             <ServerLookupPopover />
@@ -92,11 +87,7 @@ function ServersContainer() {
               }),
               ...serverTableColumns(),
             ]}
-            loading={loading}
-            pagination={servers}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
+            {...tableProps}
           >
             {servers?.data.map((server) => (
               <SelectionArea.Selectable key={server.uuid} item={server}>

@@ -17,12 +17,8 @@ export default function AdminBackupConfigurationServers({
   const { t } = useTranslations();
   const {
     data: backupConfigurationServers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.backupConfigurations.servers(backupConfiguration.uuid),
     fetcher: (page, search, perPage) => getBackupConfigurationServers(backupConfiguration.uuid, page, search, perPage),
@@ -32,19 +28,11 @@ export default function AdminBackupConfigurationServers({
     <AdminSubContentContainer
       title={t('pages.admin.backupConfigurations.tabs.servers.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.backupConfigurations.view.servers.subContainer}
       registryProps={{ backupConfiguration }}
     >
-      <Table
-        columns={serverTableColumns()}
-        loading={loading}
-        pagination={backupConfigurationServers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverTableColumns()} {...tableProps}>
         {backupConfigurationServers?.data.map((server) => (
           <ServerRow key={server.uuid} server={server} />
         ))}

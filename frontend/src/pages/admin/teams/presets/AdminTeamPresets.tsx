@@ -13,12 +13,8 @@ export default function AdminTeamPresets({ team }: { team: z.infer<typeof adminT
 
   const {
     data: presets,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.teams.presets(team.uuid),
     fetcher: (page, search, perPage) => getTeamPresets(team.uuid, page, search, perPage),
@@ -28,8 +24,7 @@ export default function AdminTeamPresets({ team }: { team: z.infer<typeof adminT
     <AdminSubContentContainer
       title={t('pages.admin.teams.tabs.presets.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.teams.view.presets.subContainer}
       registryProps={{ team }}
     >
@@ -40,11 +35,7 @@ export default function AdminTeamPresets({ team }: { team: z.infer<typeof adminT
           t('pages.server.subusers.table.columns.permissions', {}),
           t('pages.server.subusers.table.columns.ignoredFiles', {}),
         ]}
-        loading={loading}
-        pagination={presets}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
+        {...tableProps}
       >
         {presets?.data.map((preset) => (
           <AdminTeamPresetRow key={preset.uuid} preset={preset} />

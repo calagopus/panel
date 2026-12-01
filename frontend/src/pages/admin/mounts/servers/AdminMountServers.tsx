@@ -13,12 +13,8 @@ export default function AdminMountServers({ mount }: { mount: z.infer<typeof adm
   const { t } = useTranslations();
   const {
     data: mountServers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mountAssignments.serversByMount(mount.uuid),
     fetcher: (page, search, perPage) => getMountServers(mount.uuid, page, search, perPage),
@@ -29,19 +25,11 @@ export default function AdminMountServers({ mount }: { mount: z.infer<typeof adm
     <AdminSubContentContainer
       title={t('pages.admin.mounts.tabs.servers.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.mounts.view.servers.subContainer}
       registryProps={{ mount }}
     >
-      <Table
-        columns={serverTableColumns()}
-        loading={loading}
-        pagination={mountServers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverTableColumns()} {...tableProps}>
         {mountServers?.data.map((serverMount) => (
           <ServerRow key={serverMount.server.uuid} server={serverMount.server} />
         ))}

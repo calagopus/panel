@@ -23,13 +23,9 @@ export default function ServerDevices() {
 
   const {
     data: devices,
-    loading,
-    error,
-    search,
-    setSearch,
     debouncedSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).devices.all(),
     fetcher: (page, search, perPage) => getDevices(server.uuid, page, search, perPage),
@@ -48,8 +44,7 @@ export default function ServerDevices() {
   return (
     <ServerContentContainer
       title={t('pages.server.devices.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.server.devices.container}
     >
       <MountsSubNavigation>
@@ -74,11 +69,6 @@ export default function ServerDevices() {
               t('pages.admin.devices.tabs.general.page.form.permissions', {}),
               '',
             ]}
-            loading={loading}
-            pagination={devices}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
             empty={
               debouncedSearch ? undefined : (
                 <EmptyState
@@ -89,6 +79,7 @@ export default function ServerDevices() {
                 />
               )
             }
+            {...tableProps}
           >
             {devices?.data.map((device) => (
               <SelectionArea.Selectable key={device.uuid} item={device}>

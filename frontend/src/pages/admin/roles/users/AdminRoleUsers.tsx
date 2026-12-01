@@ -13,12 +13,8 @@ export default function AdminRoleUsers({ role }: { role: z.infer<typeof roleSche
   const { t } = useTranslations();
   const {
     data: roleUsers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.roles.users(role.uuid),
     fetcher: (page, search, perPage) => getRoleUsers(role.uuid, page, search, perPage),
@@ -28,19 +24,11 @@ export default function AdminRoleUsers({ role }: { role: z.infer<typeof roleSche
     <AdminSubContentContainer
       title={t('pages.admin.roles.tabs.users.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.roles.view.users.subContainer}
       registryProps={{ role }}
     >
-      <Table
-        columns={userTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={roleUsers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={userTableColumns()} {...tableProps}>
         {roleUsers?.data.map((user) => (
           <UserRow key={user.uuid} user={user} />
         ))}

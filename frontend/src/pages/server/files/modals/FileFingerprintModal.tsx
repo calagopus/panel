@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getFileFingerprint from '@/api/server/files/getFileFingerprint.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import { fingerprintAlgorithmLabelMapping } from '@/lib/enums.ts';
 import { serverDirectoryEntrySchema, serverFilesFingerprintSchema } from '@/lib/schemas/server/files.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
@@ -79,14 +79,11 @@ export default function FileFingerprintsModal({ file, ...props }: Props) {
           </CopyOnClick>
         </div>
 
-        <ModalFooter>
-          <Button type='submit' loading={loading}>
-            {t('pages.server.files.modal.fileFingerprints.button.calculate', {})}
-          </Button>
-          <Button variant='default' onClick={props.onClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.server.files.modal.fileFingerprints.button.calculate', {})}
+          loading={loading}
+          onClose={props.onClose}
+        />
       </form>
     </Modal>
   );

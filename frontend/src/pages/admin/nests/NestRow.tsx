@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import getNestCounts from '@/api/admin/nests/getNestCounts.ts';
+import CountCell from '@/elements/data-display/CountCell.tsx';
 import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -31,9 +31,9 @@ export default function NestRow({ nest }: { nest: z.infer<typeof adminNestSchema
 
       <TableData>{nest.description}</TableData>
 
-      <TableData>{counts ? (nestCounts?.nestEggs ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={nestCounts?.nestEggs} />
 
-      <TableData>{counts ? (nestCounts?.nestServers ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={nestCounts?.nestServers} />
 
       <TableData>
         <FormattedTimestamp timestamp={nest.created} />

@@ -1,23 +1,17 @@
 import { z } from 'zod';
 import { isTwoFactorMethodAvailable } from '@/lib/auth/twoFactor.ts';
+import { twoFactorMethodLabelMapping } from '@/lib/enums.ts';
 import { twoFactorMethod } from '@/lib/schemas/user.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
-import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 
 type TwoFactorMethod = z.infer<typeof twoFactorMethod>;
 
+const methodLabel = (method: TwoFactorMethod) => twoFactorMethodLabelMapping[method]();
+
 export function useTwoFactorRequirement() {
-  const { t } = useTranslations();
   const { user } = useAuth();
   const settings = useGlobalStore((state) => state.settings);
-
-  const methodLabel = (method: TwoFactorMethod) =>
-    method === 'totp'
-      ? t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.totp', {})
-      : method === 'security_key'
-        ? t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.securityKey', {})
-        : t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.email', {});
 
   const isAccepted = (method: TwoFactorMethod) => settings.app.twoFactorAcceptedMethods.includes(method);
 

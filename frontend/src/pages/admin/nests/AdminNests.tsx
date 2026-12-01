@@ -21,12 +21,8 @@ function NestsContainer() {
 
   const {
     data: nests,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nests.all(),
     fetcher: getNests,
@@ -35,8 +31,7 @@ function NestsContainer() {
   return (
     <AdminContentContainer
       title={t('pages.admin.nests.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='nests.create'>
           <Button
@@ -49,14 +44,7 @@ function NestsContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={nestTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={nests}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={nestTableColumns()} {...tableProps}>
         {nests?.data.map((nest) => (
           <NestRow key={nest.uuid} nest={nest} />
         ))}

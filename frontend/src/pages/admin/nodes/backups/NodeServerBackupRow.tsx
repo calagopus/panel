@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { ContextMenuRegistry } from 'shared/src/registries/slices/contextMenu';
 import { z } from 'zod';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
@@ -77,7 +77,8 @@ export default function NodeServerBackupRow<P>({
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu<P>
+      <ContextMenuTableRow<P>
+        className={isDeleting ? 'opacity-50' : undefined}
         items={[
           downloadMenuItem(backup, { hidden: actionsHidden, canAccess: canBackups }),
           {
@@ -119,62 +120,50 @@ export default function NodeServerBackupRow<P>({
         ]}
         {...contextMenu}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            className={isDeleting ? 'opacity-50' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <div className='flex flex-row flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal'>
-                <span className='whitespace-nowrap'>{backup.name}</span>
-                {backup.systemBackupPolicyUuid && (
-                  <TableLink to={`/admin/system-backup-policies/${backup.systemBackupPolicyUuid}`}>
-                    <Badge className='cursor-pointer!' color='blue'>
-                      {t('common.badge.systemBackup', {})}
-                    </Badge>
-                  </TableLink>
-                )}
-              </div>
-            </TableData>
+        <TableData>
+          <div className='flex flex-row flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal'>
+            <span className='whitespace-nowrap'>{backup.name}</span>
+            {backup.systemBackupPolicyUuid && (
+              <TableLink to={`/admin/system-backup-policies/${backup.systemBackupPolicyUuid}`}>
+                <Badge className='cursor-pointer!' color='blue'>
+                  {t('common.badge.systemBackup', {})}
+                </Badge>
+              </TableLink>
+            )}
+          </div>
+        </TableData>
 
-            <BackupKindCells backup={backup} kind={showKind} source={showSource} />
+        <BackupKindCells backup={backup} kind={showKind} source={showSource} />
 
-            <TableData>
-              <Code>
-                {backup.server ? (
-                  <TableLink to={`/admin/servers/${backup.server.uuid}`}>{backup.server.name}</TableLink>
-                ) : (
-                  t('common.na', {})
-                )}
-              </Code>
-            </TableData>
+        <TableData>
+          <Code>
+            {backup.server ? (
+              <TableLink to={`/admin/servers/${backup.server.uuid}`}>{backup.server.name}</TableLink>
+            ) : (
+              t('common.na', {})
+            )}
+          </Code>
+        </TableData>
 
-            <TableData className='flex flex-row items-center'>
-              <Code>
-                <TableLink to={`/admin/nodes/${backup.node.uuid}`}>{backup.node.name}</TableLink>
-              </Code>
-              {backup.server && backup.server.node.uuid !== backup.node.uuid && (
-                <Tooltip label={t('common.tooltip.backupOnDifferentNode', {})}>
-                  <FontAwesomeIcon icon={faWarning} className='ml-1 text-(--mantine-color-yellow-text)' />
-                </Tooltip>
-              )}
-            </TableData>
+        <TableData className='flex flex-row items-center'>
+          <Code>
+            <TableLink to={`/admin/nodes/${backup.node.uuid}`}>{backup.node.name}</TableLink>
+          </Code>
+          {backup.server && backup.server.node.uuid !== backup.node.uuid && (
+            <Tooltip label={t('common.tooltip.backupOnDifferentNode', {})}>
+              <FontAwesomeIcon icon={faWarning} className='ml-1 text-(--mantine-color-yellow-text)' />
+            </Tooltip>
+          )}
+        </TableData>
 
-            <BackupStatusCells backup={backup} files={showFiles} />
+        <BackupStatusCells backup={backup} files={showFiles} />
 
-            <BackupRetentionCell backup={backup} />
+        <BackupRetentionCell backup={backup} />
 
-            <TableData>
-              <FormattedTimestamp timestamp={backup.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={backup.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

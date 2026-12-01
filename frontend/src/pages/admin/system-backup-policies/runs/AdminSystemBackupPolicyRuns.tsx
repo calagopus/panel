@@ -15,13 +15,7 @@ export default function AdminSystemBackupPolicyRuns({
   systemBackupPolicy: z.infer<typeof adminSystemBackupPolicySchema>;
 }) {
   const { t } = useTranslations();
-  const {
-    data: runs,
-    loading,
-    error,
-    setPage,
-    setPerPage,
-  } = useSearchablePaginatedTable({
+  const { data: runs, tableProps } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.systemBackupPolicies.runs(systemBackupPolicy.uuid),
     fetcher: (page, _search, perPage) => getSystemBackupPolicyRuns(systemBackupPolicy.uuid, page, perPage),
     refetchInterval: (data) => (data?.data.some((run) => !run.completed) ? 5000 : false),
@@ -34,14 +28,7 @@ export default function AdminSystemBackupPolicyRuns({
       registry={window.extensionContext.extensionRegistry.pages.admin.systemBackupPolicies.view.runs.subContainer}
       registryProps={{ systemBackupPolicy }}
     >
-      <Table
-        columns={systemBackupPolicyRunTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={runs}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={systemBackupPolicyRunTableColumns()} {...tableProps}>
         {runs?.data.map((run) => (
           <SystemBackupPolicyRunRow key={run.uuid} systemBackupPolicy={systemBackupPolicy} run={run} />
         ))}

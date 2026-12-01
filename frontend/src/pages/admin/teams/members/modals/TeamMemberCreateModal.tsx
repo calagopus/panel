@@ -4,12 +4,11 @@ import { z } from 'zod';
 import createTeamMember from '@/api/admin/teams/members/createTeamMember.ts';
 import getTeamPresets from '@/api/admin/teams/presets/getTeamPresets.ts';
 import getUsers from '@/api/admin/users/getUsers.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import MultiSelect from '@/elements/input/MultiSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { teamMemberManagementLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminTeamMemberCreateSchema, adminTeamSchema } from '@/lib/schemas/admin/teams.ts';
@@ -102,14 +101,12 @@ export default function TeamMemberCreateModal({ team, ...props }: Props) {
           {...form.getInputProps('management')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.add', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.add', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

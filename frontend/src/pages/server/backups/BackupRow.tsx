@@ -23,12 +23,12 @@ import Button from '@/elements/buttons/Button.tsx';
 import BackupRetentionStatusBadge from '@/elements/data-display/BackupRetentionStatusBadge.tsx';
 import BackupSourceLabel from '@/elements/data-display/BackupSourceLabel.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import HljsCode from '@/elements/editors/HljsCode.tsx';
 import Progress from '@/elements/feedback/Progress.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
@@ -225,7 +225,12 @@ const BackupRow = forwardRef<HTMLTableRowElement, BackupRowProps>(function Backu
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={backup.uuid}
+        className={isDeleting ? 'opacity-50' : undefined}
         items={[
           {
             type: 'action',
@@ -331,124 +336,106 @@ const BackupRow = forwardRef<HTMLTableRowElement, BackupRowProps>(function Backu
         registry={window.extensionContext.extensionRegistry.pages.server.backups.backupContextMenu}
         registryProps={{ backup }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            className={isDeleting ? 'opacity-50' : undefined}
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={backup.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
-
-            <TableData>
-              <div className='min-w-0'>
-                <div className='truncate'>{backup.name}</div>
-                {backupGroupName && (
-                  <div className='truncate text-xs text-(--mantine-color-dimmed)'>
-                    {t('pages.server.backupGroups.group', {})}: {backupGroupName}
-                  </div>
-                )}
+        <TableData>
+          <div className='min-w-0'>
+            <div className='truncate'>{backup.name}</div>
+            {backupGroupName && (
+              <div className='truncate text-xs text-(--mantine-color-dimmed)'>
+                {t('pages.server.backupGroups.group', {})}: {backupGroupName}
               </div>
-            </TableData>
-
-            {columns.kind && (
-              <TableData>
-                <Badge className='w-max!' variant='light' color={backup.kind === 'server' ? 'gray' : 'blue'}>
-                  {serverBackupKindLabelMapping[backup.kind]()}
-                </Badge>
-              </TableData>
             )}
+          </div>
+        </TableData>
 
-            {columns.source && (
-              <TableData>
-                <BackupSourceLabel
-                  backup={backup}
-                  to={
-                    backup.databaseInstanceUuid && canReadDatabaseInstances
-                      ? `/server/${server.uuidShort}/databases/instances/${backup.databaseInstanceUuid}`
-                      : undefined
-                  }
-                />
-              </TableData>
-            )}
-
-            {isDeleting || isDeleteFailed ? (
-              <TableData colSpan={columns.statusColSpan}>
-                {isDeleting ? (
-                  <Badge className='w-max!' color='yellow'>
-                    {t('pages.server.backups.badge.deleting', {})}
-                  </Badge>
-                ) : (
-                  <Badge className='w-max!' color='red'>
-                    {t('pages.server.backups.badge.deleteFailed', {})}
-                  </Badge>
-                )}
-              </TableData>
-            ) : !isFailed ? (
-              <>
-                <TableData>{backup.checksum && <Code>{backup.checksum}</Code>}</TableData>
-
-                {backup.completed ? (
-                  <TableData>{bytesToString(backup.bytes)}</TableData>
-                ) : (
-                  <TableData colSpan={columns.progressColSpan}>
-                    <Tooltip
-                      label={
-                        columns.files
-                          ? `${bytesProgressString(progress?.progress || 0, progress?.total || 0)} · ${tItem('file', progress?.files || 0)}`
-                          : bytesProgressString(progress?.progress || 0, progress?.total || 0)
-                      }
-                      innerClassName='w-full'
-                    >
-                      <Progress
-                        indeterminate={!progress?.total}
-                        value={((progress?.progress || 0) / (progress?.total || 1)) * 100}
-                      />
-                    </Tooltip>
-                  </TableData>
-                )}
-
-                {columns.files && (
-                  <TableData hidden={!backup.completed}>{backup.completed ? backup.files : null}</TableData>
-                )}
-              </>
-            ) : (
-              <TableData colSpan={columns.statusColSpan}>
-                <Badge className='w-max!' color='red'>
-                  {t('common.badge.failed', {})}
-                </Badge>
-              </TableData>
-            )}
-
-            {columns.retention && (
-              <TableData>
-                <BackupRetentionStatusBadge status={backup.retentionStatus} />
-              </TableData>
-            )}
-
-            <TableData>
-              <FormattedTimestamp timestamp={backup.created} />
-            </TableData>
-
-            {columns.locked && (
-              <TableData>
-                {backup.isLocked ? (
-                  <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
-                ) : (
-                  <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
-                )}
-              </TableData>
-            )}
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
+        {columns.kind && (
+          <TableData>
+            <Badge className='w-max!' variant='light' color={backup.kind === 'server' ? 'gray' : 'blue'}>
+              {serverBackupKindLabelMapping[backup.kind]()}
+            </Badge>
+          </TableData>
         )}
-      </ContextMenu>
+
+        {columns.source && (
+          <TableData>
+            <BackupSourceLabel
+              backup={backup}
+              to={
+                backup.databaseInstanceUuid && canReadDatabaseInstances
+                  ? `/server/${server.uuidShort}/databases/instances/${backup.databaseInstanceUuid}`
+                  : undefined
+              }
+            />
+          </TableData>
+        )}
+
+        {isDeleting || isDeleteFailed ? (
+          <TableData colSpan={columns.statusColSpan}>
+            {isDeleting ? (
+              <Badge className='w-max!' color='yellow'>
+                {t('pages.server.backups.badge.deleting', {})}
+              </Badge>
+            ) : (
+              <Badge className='w-max!' color='red'>
+                {t('pages.server.backups.badge.deleteFailed', {})}
+              </Badge>
+            )}
+          </TableData>
+        ) : !isFailed ? (
+          <>
+            <TableData>{backup.checksum && <Code>{backup.checksum}</Code>}</TableData>
+
+            {backup.completed ? (
+              <TableData>{bytesToString(backup.bytes)}</TableData>
+            ) : (
+              <TableData colSpan={columns.progressColSpan}>
+                <Tooltip
+                  label={
+                    columns.files
+                      ? `${bytesProgressString(progress?.progress || 0, progress?.total || 0)} · ${tItem('file', progress?.files || 0)}`
+                      : bytesProgressString(progress?.progress || 0, progress?.total || 0)
+                  }
+                  innerClassName='w-full'
+                >
+                  <Progress
+                    indeterminate={!progress?.total}
+                    value={((progress?.progress || 0) / (progress?.total || 1)) * 100}
+                  />
+                </Tooltip>
+              </TableData>
+            )}
+
+            {columns.files && (
+              <TableData hidden={!backup.completed}>{backup.completed ? backup.files : null}</TableData>
+            )}
+          </>
+        ) : (
+          <TableData colSpan={columns.statusColSpan}>
+            <Badge className='w-max!' color='red'>
+              {t('common.badge.failed', {})}
+            </Badge>
+          </TableData>
+        )}
+
+        {columns.retention && (
+          <TableData>
+            <BackupRetentionStatusBadge status={backup.retentionStatus} />
+          </TableData>
+        )}
+
+        <TableData>
+          <FormattedTimestamp timestamp={backup.created} />
+        </TableData>
+
+        {columns.locked && (
+          <TableData>
+            {backup.isLocked ? (
+              <FontAwesomeIcon className='text-(--mantine-color-green-text)' icon={faLock} />
+            ) : (
+              <FontAwesomeIcon className='text-(--mantine-color-red-text)' icon={faLockOpen} />
+            )}
+          </TableData>
+        )}
+      </ContextMenuTableRow>
     </>
   );
 });

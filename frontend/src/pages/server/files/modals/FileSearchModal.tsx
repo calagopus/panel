@@ -12,7 +12,6 @@ import { startTransition, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import searchFiles from '@/api/server/files/searchFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import UnstyledButton from '@/elements/buttons/UnstyledButton.tsx';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import SizeInput from '@/elements/input/SizeInput.tsx';
@@ -25,7 +24,7 @@ import Flex from '@/elements/layout/Flex.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { serverFilesSearchSchema } from '@/lib/schemas/server/files.ts';
 import { ROOT_DIRECTORY } from '@/pages/server/files/tree/fileTreeData.ts';
@@ -374,14 +373,12 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
         </Collapse>
       </Stack>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.search', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.cancel', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.search', {})}
+        loading={loading}
+        onClose={handleClose}
+        closeLabel={t('common.button.cancel', {})}
+      />
     </FormModal>
   );
 }

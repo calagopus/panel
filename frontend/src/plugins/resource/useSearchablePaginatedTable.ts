@@ -20,6 +20,8 @@ interface UseSearchablePaginatedTableOptions<T> {
   backgroundRefetch?: boolean;
 }
 
+type PaginationOf<T> = T extends Pagination<unknown> ? T : never;
+
 function parseNumber(num: string | null): number | null {
   if (!num) return null;
 
@@ -153,11 +155,15 @@ export function useSearchablePaginatedTable<T>({
     }
   }, [data]);
 
+  const loading =
+    isFetching && ((refetchInterval === false && !backgroundRefetch) || isPlaceholderData || data === undefined);
+  const errorMessage = error ? httpErrorToHuman(error) : null;
+  const pagination = data as PaginationOf<T> | undefined;
+
   return {
     data: data as T | undefined,
-    loading:
-      isFetching && ((refetchInterval === false && !backgroundRefetch) || isPlaceholderData || data === undefined),
-    error: error ? httpErrorToHuman(error) : null,
+    loading,
+    error: errorMessage,
     search,
     debouncedSearch,
     setSearch,
@@ -167,5 +173,14 @@ export function useSearchablePaginatedTable<T>({
     setPerPage,
     refetch: () => refetch(),
     invalidate: () => queryClient.invalidateQueries({ queryKey: [...queryKey, ...deps] }),
+    tableProps: {
+      loading,
+      error: errorMessage,
+      pagination,
+      onPageSelect: setPage,
+      onPerPageSelect: setPerPage,
+    },
+    searchProps: { search, setSearch },
+    isEmptyUnfiltered: !loading && !errorMessage && !debouncedSearch && pagination?.total === 0,
   };
 }

@@ -1,46 +1,40 @@
 import {
   faAdd,
-  faBan,
   faCheckCircle,
   faCircleXmark,
   faEllipsisVertical,
-  faHardDrive,
   faInfoCircle,
-  faMemory,
-  faMicrochip,
   faMinus,
   faPeopleGroup,
   faPlay,
   faRotateRight,
   faSkull,
   faStop,
-  faTriangleExclamation,
   faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { NavLink } from 'react-router';
 import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
-import CopyOnClick from '@/elements/CopyOnClick.tsx';
 import Card from '@/elements/data-display/Card.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import ContextMenu, { ContextMenuItem } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import ScrollingText from '@/elements/ScrollingText.tsx';
-import RedactedText from '@/elements/typography/RedactedText.tsx';
-import { formatAllocation, serverStatusInfo, statusToColor } from '@/lib/domain/server.ts';
-import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
+import { statusToColor } from '@/lib/domain/server.ts';
 import { serverPowerAction, serverSchema } from '@/lib/schemas/server/server.ts';
 import { useBulkPowerActions } from '@/plugins/server/useBulkPowerActions.ts';
 import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
-import { useServerStats, useServerStatsUnavailable } from '@/plugins/server/useServerStats.ts';
+import { useServerStats } from '@/plugins/server/useServerStats.ts';
+import { useModalState } from '@/plugins/useModalState.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useUserStore } from '@/stores/user.ts';
 import ServerAddGroupModal from './modals/ServerAddGroupModal.tsx';
+import ServerAllocation from './ServerAllocation.tsx';
+import ServerItemStats from './ServerItemStats.tsx';
 
 export default function ServerItem({
   server,
@@ -72,9 +66,8 @@ export default function ServerItem({
   const serverGroups = useUserStore((state) => state.serverGroups);
   const [serverListShowOthers] = useServerListShowOthers();
 
-  const [openModal, setOpenModal] = useState<'add-group' | 'kill' | null>(null);
+  const modals = useModalState<'add-group' | 'kill'>();
   const stats = useServerStats(server);
-  const statsUnavailable = useServerStatsUnavailable(server);
 
   const availableServerGroups = useMemo(
     () => serverGroups.filter((g) => !g.serverOrder.includes(server.uuid)),
@@ -99,11 +92,6 @@ export default function ServerItem({
     (action: z.infer<typeof serverPowerAction>) => handleBulkPowerAction([server.uuid], action),
     [handleBulkPowerAction, server.uuid],
   );
-
-  const diskLimit = server.limits.disk !== 0 ? bytesToString(mbToBytes(server.limits.disk)) : t('common.unlimited', {});
-  const memoryLimit =
-    server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : t('common.unlimited', {});
-  const cpuLimit = server.limits.cpu !== 0 ? `${server.limits.cpu}%` : t('common.unlimited', {});
 
   const contextMenuItems: ContextMenuItem[] = useMemo(
     () => [
@@ -141,7 +129,7 @@ export default function ServerItem({
         hidden: state !== 'stopping',
         canAccess: canPower('control.stop'),
         disabled: powerBlocked || bulkActionLoading !== null,
-        onClick: () => setOpenModal('kill'),
+        onClick: () => modals.open('kill'),
       },
     ],
     [t, doPowerAction, canPower, powerBlocked, bulkActionLoading, state],
@@ -149,11 +137,10 @@ export default function ServerItem({
 
   return (
     <>
-      <ServerAddGroupModal server={server} opened={openModal === 'add-group'} onClose={() => setOpenModal(null)} />
+      <ServerAddGroupModal server={server} {...modals.bind('add-group')} />
 
       <ConfirmationModal
-        opened={openModal === 'kill'}
-        onClose={() => setOpenModal(null)}
+        {...modals.bind('kill')}
         title={t('pages.server.console.power.modal.forceStop.title', {})}
         confirm={t('common.button.continue', {})}
         onConfirmed={() => doPowerAction('kill')}
@@ -234,47 +221,7 @@ export default function ServerItem({
                       </span>
                     </div>
                     <div className='flex flex-row items-center min-w-0 @md:justify-end @md:max-w-none'>
-                      {server.allocation ? (
-                        server.egg.separatePort ? (
-                          <div className='flex flex-row gap-2 min-w-0'>
-                            <CopyOnClick
-                              content={server.allocation.ipAlias ?? server.allocation.ip}
-                              className='min-w-0'
-                            >
-                              <Card p='xs' hoverable className='leading-[100%] min-w-0 rounded-lg!'>
-                                <p className='text-sm text-(--mantine-color-dimmed)'>
-                                  <ScrollingText>
-                                    <RedactedText value={server.allocation.ipAlias ?? server.allocation.ip} />
-                                  </ScrollingText>
-                                </p>
-                              </Card>
-                            </CopyOnClick>
-                            <CopyOnClick content={server.allocation.port.toString()} className='shrink-0'>
-                              <Card p='xs' hoverable className='leading-[100%] text-nowrap rounded-lg!'>
-                                <p className='text-sm text-(--mantine-color-dimmed)'>
-                                  {server.allocation.port.toString()}
-                                </p>
-                              </Card>
-                            </CopyOnClick>
-                          </div>
-                        ) : (
-                          <CopyOnClick content={formatAllocation(server.allocation)} className='min-w-0'>
-                            <Card p='xs' hoverable className='leading-[100%] min-w-0 rounded-lg!'>
-                              <p className='text-sm text-(--mantine-color-dimmed)'>
-                                <ScrollingText>
-                                  <RedactedText value={formatAllocation(server.allocation)} />
-                                </ScrollingText>
-                              </p>
-                            </Card>
-                          </CopyOnClick>
-                        )
-                      ) : (
-                        <Card p='xs' className='leading-[100%] min-w-0 rounded-lg! max-w-full'>
-                          <p className='text-sm text-(--mantine-color-dimmed) truncate'>
-                            {t('common.server.noAllocation', {})}
-                          </p>
-                        </Card>
-                      )}
+                      <ServerAllocation server={server} />
                       {showGroupAddButton && (
                         <Tooltip
                           label={
@@ -290,7 +237,7 @@ export default function ServerItem({
                             disabled={availableServerGroups.length === 0}
                             onClick={(e) => {
                               e.preventDefault();
-                              setOpenModal('add-group');
+                              modals.open('add-group');
                             }}
                           >
                             <FontAwesomeIcon icon={faAdd} />
@@ -336,74 +283,7 @@ export default function ServerItem({
                   <div className='flex flex-col justify-between'>
                     <Divider my='md' />
 
-                    {server.isSuspended ? (
-                      <div className='col-span-3 flex flex-row items-center justify-center'>
-                        <FontAwesomeIcon size='1x' icon={faBan} color='red' />
-                        <p className='ml-2 text-sm'>{t('common.server.state.suspended', {})}</p>
-                      </div>
-                    ) : server.isTransferring ? (
-                      <div className='col-span-3 flex flex-row items-center justify-center'>
-                        <Spinner size={16} />
-                        <p className='ml-2 text-sm'>{t('common.server.state.transferring', {})}</p>
-                      </div>
-                    ) : server.nodeMaintenanceEnabled ? (
-                      <div className='col-span-3 flex flex-row items-center justify-center'>
-                        <FontAwesomeIcon size='1x' icon={faBan} color='red' />
-                        <p className='ml-2 text-sm'>{t('common.server.state.nodeMaintenance', {})}</p>
-                      </div>
-                    ) : server.status ? (
-                      <div className='col-span-3 flex flex-row items-center justify-center'>
-                        {serverStatusInfo[server.status].failed ? (
-                          <FontAwesomeIcon size='1x' icon={faTriangleExclamation} color='yellow' />
-                        ) : (
-                          <Spinner size={16} />
-                        )}
-                        <p className='ml-2 text-sm'>{serverStatusInfo[server.status].label()}</p>
-                      </div>
-                    ) : !stats ? (
-                      <div className='col-span-3 flex flex-row items-center justify-center'>
-                        {statsUnavailable ? (
-                          <>
-                            <FontAwesomeIcon size='1x' icon={faTriangleExclamation} color='yellow' />
-                            <p className='ml-2 text-sm'>{t('common.server.state.resourcesUnavailable', {})}</p>
-                          </>
-                        ) : (
-                          <Spinner size={16} />
-                        )}
-                      </div>
-                    ) : (
-                      <div className='flex flex-col sm:flex-row justify-center'>
-                        <div className='flex gap-2 text-sm justify-start sm:justify-center items-center'>
-                          <FontAwesomeIcon icon={faMicrochip} className='size-5 flex-none' />
-                          <div>
-                            <span className='mr-1'>{stats.cpuAbsolute.toFixed(2)}%</span>
-                            <span className='inline-block text-xs text-(--mantine-color-dimmed)'>/ {cpuLimit}</span>
-                          </div>
-                        </div>
-
-                        <Divider mx='sm' orientation='vertical' className='hidden sm:block' />
-                        <Divider my='xs' className='sm:hidden' />
-
-                        <div className='flex gap-2 text-sm justify-start sm:justify-center items-center'>
-                          <FontAwesomeIcon icon={faMemory} className='size-5 flex-none' />
-                          <div>
-                            <span className='mr-1'>{bytesToString(stats.memoryBytes)}</span>
-                            <span className='inline-block text-xs text-(--mantine-color-dimmed)'>/ {memoryLimit}</span>
-                          </div>
-                        </div>
-
-                        <Divider mx='sm' orientation='vertical' className='hidden sm:block' />
-                        <Divider my='xs' className='sm:hidden' />
-
-                        <div className='flex gap-2 text-sm justify-start sm:justify-center items-center'>
-                          <FontAwesomeIcon icon={faHardDrive} className='size-5 flex-none' />
-                          <div>
-                            <span className='mr-1'>{bytesToString(stats.diskBytes)}</span>
-                            <span className='inline-block text-xs text-(--mantine-color-dimmed)'>/ {diskLimit}</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <ServerItemStats server={server} />
                   </div>
                 </Card>
               </NavLink>

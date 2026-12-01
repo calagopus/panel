@@ -87,14 +87,10 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
 
   const {
     data: nodeAllocations,
-    loading,
-    error,
-    search,
     debouncedSearch,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.allocations(node.uuid),
     fetcher: (page, search, perPage) => getNodeAllocations(node.uuid, page, buildFilter(search), perPage),
@@ -159,8 +155,7 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
     <AdminSubContentContainer
       title={t('pages.admin.nodes.tabs.allocations.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.allocations.subContainer}
       registryProps={{ node }}
       contentRight={
@@ -257,14 +252,7 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
       />
 
       <SelectionArea onSelectedStart={onSelectedStart} onSelected={onSelected} disabled={!!openModal}>
-        <Table
-          columns={nodeAllocationTableColumns()}
-          loading={loading}
-          error={error}
-          pagination={nodeAllocations}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-        >
+        <Table columns={nodeAllocationTableColumns()} {...tableProps}>
           {nodeAllocations?.data.map((allocation) => (
             <SelectionArea.Selectable key={allocation.uuid} item={allocation}>
               {(innerRef: Ref<HTMLElement>) => (

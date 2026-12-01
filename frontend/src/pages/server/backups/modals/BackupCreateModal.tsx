@@ -1,6 +1,5 @@
 import { ModalProps } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import createBackup from '@/api/server/backups/createBackup.ts';
 import getBackupGroups from '@/api/server/backups/groups/getBackupGroups.ts';
@@ -62,6 +61,13 @@ export default function BackupCreateModal({
     },
     schema: serverBackupCreateSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({
+      name: generateBackupName(),
+      backupGroupUuid: groupUuid ?? null,
+      databaseInstanceUuid: createDefaults?.databaseInstanceUuid ?? null,
+      ignoredFiles: [],
+    }),
     onSubmit: async (values) => {
       await createBackup(server.uuid, values);
 
@@ -70,20 +76,6 @@ export default function BackupCreateModal({
       addToast(t('pages.server.backups.modal.createBackup.toast.created', {}), 'success');
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = {
-        name: generateBackupName(),
-        backupGroupUuid: groupUuid ?? null,
-        databaseInstanceUuid: createDefaults?.databaseInstanceUuid ?? null,
-        ignoredFiles: [],
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   const sourceKindLocked = !!createDefaults?.databaseInstanceUuid;
   const isDatabase = form.values.databaseInstanceUuid !== null;

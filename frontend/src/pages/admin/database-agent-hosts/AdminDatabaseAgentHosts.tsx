@@ -27,12 +27,8 @@ function DatabaseAgentHostsContainer() {
 
   const {
     data: databaseAgentHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseAgentHosts.all(),
     fetcher: getDatabaseAgentHosts,
@@ -61,8 +57,7 @@ function DatabaseAgentHostsContainer() {
     <AdminContentContainer
       title={t('pages.admin.databaseAgentHosts.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.databaseAgentHosts.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='database-agent-hosts.create'>
           <Button
@@ -78,14 +73,7 @@ function DatabaseAgentHostsContainer() {
       <DatabaseAgentHostActionBar selectedHosts={selectedHosts} setSelectedHosts={setSelectedHosts} />
 
       <SelectionArea {...selectionAreaProps}>
-        <Table
-          columns={columns}
-          loading={loading}
-          pagination={databaseAgentHosts}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-        >
+        <Table columns={columns} {...tableProps}>
           {databaseAgentHosts?.data.map((host) => (
             <SelectionArea.Selectable key={host.uuid} item={host}>
               {(innerRef: Ref<HTMLElement>) => (

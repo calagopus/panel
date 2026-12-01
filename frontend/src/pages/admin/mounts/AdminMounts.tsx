@@ -21,12 +21,8 @@ function MountsContainer() {
 
   const {
     data: mounts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.mounts.all(),
     fetcher: getMounts,
@@ -37,8 +33,7 @@ function MountsContainer() {
     <AdminContentContainer
       title={t('pages.admin.mounts.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.admin.mounts.container}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <AdminCan action='mounts.create'>
           <Button
@@ -51,14 +46,7 @@ function MountsContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={mountTableColumns()}
-        loading={loading}
-        pagination={mounts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={mountTableColumns()} {...tableProps}>
         {mounts?.data.map((m) => (
           <MountRow key={m.uuid} mount={m} />
         ))}

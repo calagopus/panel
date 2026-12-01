@@ -21,12 +21,8 @@ function SystemBackupPoliciesContainer() {
 
   const {
     data: systemBackupPolicies,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.systemBackupPolicies.all(),
     fetcher: getSystemBackupPolicies,
@@ -35,8 +31,7 @@ function SystemBackupPoliciesContainer() {
   return (
     <AdminContentContainer
       title={t('pages.admin.systemBackupPolicies.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.systemBackupPolicies.container}
       contentRight={
         <AdminCan action='system-backup-policies.create'>
@@ -50,14 +45,7 @@ function SystemBackupPoliciesContainer() {
         </AdminCan>
       }
     >
-      <Table
-        columns={systemBackupPolicyTableColumns()}
-        loading={loading}
-        pagination={systemBackupPolicies}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={systemBackupPolicyTableColumns()} {...tableProps}>
         {systemBackupPolicies?.data.map((systemBackupPolicy) => (
           <SystemBackupPolicyRow key={systemBackupPolicy.uuid} systemBackupPolicy={systemBackupPolicy} />
         ))}

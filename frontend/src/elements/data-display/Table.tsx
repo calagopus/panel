@@ -220,7 +220,7 @@ export const NoItems = () => {
   );
 };
 
-interface TableProps {
+export interface TableProps {
   columns: (LazyString | TableHeaderProps)[];
   loading?: boolean;
   error?: string | null;

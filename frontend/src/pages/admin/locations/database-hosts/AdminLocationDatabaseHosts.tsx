@@ -21,12 +21,8 @@ export default function AdminLocationDatabaseHosts({ location }: { location: z.i
 
   const {
     data: locationDatabaseHosts,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.locations.databaseHosts(location.uuid),
     fetcher: (page, search, perPage) => getLocationDatabaseHosts(location.uuid, page, search, perPage),
@@ -36,8 +32,7 @@ export default function AdminLocationDatabaseHosts({ location }: { location: z.i
     <AdminSubContentContainer
       title={t('pages.admin.locations.tabs.databaseHosts.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.locations.view.databaseHosts.subContainer}
       registryProps={{ location }}
       contentRight={
@@ -56,14 +51,7 @@ export default function AdminLocationDatabaseHosts({ location }: { location: z.i
         />
       </AdminCan>
 
-      <Table
-        columns={locationDatabaseHostTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={locationDatabaseHosts}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={locationDatabaseHostTableColumns()} {...tableProps}>
         {locationDatabaseHosts?.data.map((databaseHost) => (
           <LocationDatabaseHostRow
             key={databaseHost.databaseHost.uuid}

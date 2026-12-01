@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import getLocationCounts from '@/api/admin/locations/getLocationCounts.ts';
+import CountCell from '@/elements/data-display/CountCell.tsx';
 import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -50,9 +50,9 @@ export default ({ location }: { location: z.infer<typeof adminLocationSchema> })
         </Code>
       </TableData>
 
-      <TableData>{counts ? (locationCounts?.locationNodes ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={locationCounts?.locationNodes} />
 
-      <TableData>{counts ? (locationCounts?.locationServers ?? 0) : countsLoading && <Spinner size={16} />}</TableData>
+      <CountCell loaded={!!counts} loading={countsLoading} value={locationCounts?.locationServers} />
 
       <TableData>
         <FormattedTimestamp timestamp={location.created} />

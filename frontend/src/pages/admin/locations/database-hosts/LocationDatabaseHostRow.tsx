@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 import deleteLocationDatabaseHost from '@/api/admin/locations/database-hosts/deleteLocationDatabaseHost.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { databaseTypeLabelMapping } from '@/lib/enums.ts';
@@ -57,7 +57,7 @@ export default function LocationDatabaseHostRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -70,32 +70,21 @@ export default function LocationDatabaseHostRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.locations.view.databaseHosts.contextMenu}
         registryProps={{ location, databaseHost }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <DatabaseHostHealthIcon databaseHost={databaseHost.databaseHost} />
-            </TableData>
-            <TableData>
-              <TableLink to={`/admin/database-hosts/${databaseHost.databaseHost.uuid}`}>
-                <Code>{databaseHost.databaseHost.uuid}</Code>
-              </TableLink>
-            </TableData>
-            <TableData>{databaseHost.databaseHost.name}</TableData>
-            <TableData>{databaseTypeLabelMapping[databaseHost.databaseHost.type]}</TableData>
+        <TableData>
+          <DatabaseHostHealthIcon databaseHost={databaseHost.databaseHost} />
+        </TableData>
+        <TableData>
+          <TableLink to={`/admin/database-hosts/${databaseHost.databaseHost.uuid}`}>
+            <Code>{databaseHost.databaseHost.uuid}</Code>
+          </TableLink>
+        </TableData>
+        <TableData>{databaseHost.databaseHost.name}</TableData>
+        <TableData>{databaseTypeLabelMapping[databaseHost.databaseHost.type]}</TableData>
 
-            <TableData>
-              <FormattedTimestamp timestamp={databaseHost.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={databaseHost.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

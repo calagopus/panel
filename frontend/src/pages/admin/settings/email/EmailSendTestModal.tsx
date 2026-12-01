@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { z } from 'zod';
 import testSystemEmail from '@/api/admin/system/email/testSystemEmail.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import { adminSettingsEmailTestSchema } from '@/lib/schemas/admin/settings.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
@@ -53,14 +53,12 @@ export default function EmailSendTestModal({ ...props }: ModalProps) {
           {...form.getInputProps('email')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.sendTestEmail', {})}
-          </Button>
-          <Button variant='default' onClick={props.onClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.sendTestEmail', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={props.onClose}
+        />
       </form>
     </Modal>
   );

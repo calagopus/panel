@@ -16,10 +16,10 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteDatabaseInstanceDatabase from '@/api/server/databases/instances/deleteDatabaseInstanceDatabase.ts';
 import getDatabaseInstanceDatabaseSize from '@/api/server/databases/instances/getDatabaseInstanceDatabaseSize.ts';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { bytesToString } from '@/lib/format/size.ts';
@@ -125,7 +125,7 @@ export default function DatabaseInstanceDatabaseRow({
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -190,32 +190,21 @@ export default function DatabaseInstanceDatabaseRow({
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData className='flex flex-row items-center'>
-              <CopyOnClick content={database.name}>
-                <Code>{database.name}</Code>
-              </CopyOnClick>
-              {!hasUser && (
-                <Tooltip label={t('pages.server.databases.instance.databases.tooltip.noUser', {})}>
-                  <FontAwesomeIcon icon={faWarning} className='ml-2 text-(--mantine-color-yellow-text)' />
-                </Tooltip>
-              )}
-            </TableData>
+        <TableData className='flex flex-row items-center'>
+          <CopyOnClick content={database.name}>
+            <Code>{database.name}</Code>
+          </CopyOnClick>
+          {!hasUser && (
+            <Tooltip label={t('pages.server.databases.instance.databases.tooltip.noUser', {})}>
+              <FontAwesomeIcon icon={faWarning} className='ml-2 text-(--mantine-color-yellow-text)' />
+            </Tooltip>
+          )}
+        </TableData>
 
-            <TableData>
-              {offline ? t('common.na', {}) : sizeLoading ? <Spinner size={16} /> : bytesToString(size ?? 0)}
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          {offline ? t('common.na', {}) : sizeLoading ? <Spinner size={16} /> : bytesToString(size ?? 0)}
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

@@ -4,10 +4,10 @@ import { z } from 'zod';
 import deleteOAuthProviderMapping from '@/api/admin/oauth-providers/mappings/deleteOAuthProviderMapping.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { oauthProviderMappingMatcherSummary } from '@/lib/enums.ts';
@@ -64,7 +64,7 @@ export default function OAuthProviderMappingRow({
         onSaved={onChanged}
       />
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -85,64 +85,49 @@ export default function OAuthProviderMappingRow({
         registry={window.extensionContext.extensionRegistry.pages.admin.oauthProviders.view.mappings.contextMenu}
         registryProps={{ oauthProvider, mapping }}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
+        <TableData>
+          <Code>{mapping.uuid}</Code>
+        </TableData>
+
+        <TableData>{mapping.name ?? t('common.na', {})}</TableData>
+
+        <TableData>
+          <Badge
+            className='w-max!'
+            color={
+              mapping.mapping.type === 'role' ? 'blue' : mapping.mapping.type === 'server_subuser' ? 'grape' : 'teal'
+            }
           >
-            <TableData>
-              <Code>{mapping.uuid}</Code>
-            </TableData>
+            {mapping.mapping.type === 'role'
+              ? t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.role', {})
+              : mapping.mapping.type === 'server_subuser'
+                ? t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.serverSubuser', {})
+                : t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.teamMember', {})}
+          </Badge>
+        </TableData>
 
-            <TableData>{mapping.name ?? t('common.na', {})}</TableData>
+        <TableData>
+          {mapping.mapping.type === 'role' ? (
+            <TableLink to={`/admin/roles/${mapping.mapping.roleUuid}`}>
+              <Code>{mapping.mapping.roleUuid}</Code>
+            </TableLink>
+          ) : mapping.mapping.type === 'server_subuser' ? (
+            <TableLink to={`/admin/servers/${mapping.mapping.serverUuid}`}>
+              <Code>{mapping.mapping.serverUuid}</Code>
+            </TableLink>
+          ) : (
+            <TableLink to={`/admin/teams/${mapping.mapping.teamUuid}`}>
+              <Code>{mapping.mapping.teamUuid}</Code>
+            </TableLink>
+          )}
+        </TableData>
 
-            <TableData>
-              <Badge
-                className='w-max!'
-                color={
-                  mapping.mapping.type === 'role'
-                    ? 'blue'
-                    : mapping.mapping.type === 'server_subuser'
-                      ? 'grape'
-                      : 'teal'
-                }
-              >
-                {mapping.mapping.type === 'role'
-                  ? t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.role', {})
-                  : mapping.mapping.type === 'server_subuser'
-                    ? t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.serverSubuser', {})
-                    : t('pages.admin.oAuthProviders.tabs.mappings.page.enum.mappingType.teamMember', {})}
-              </Badge>
-            </TableData>
+        <TableData>{oauthProviderMappingMatcherSummary(mapping.matcher)}</TableData>
 
-            <TableData>
-              {mapping.mapping.type === 'role' ? (
-                <TableLink to={`/admin/roles/${mapping.mapping.roleUuid}`}>
-                  <Code>{mapping.mapping.roleUuid}</Code>
-                </TableLink>
-              ) : mapping.mapping.type === 'server_subuser' ? (
-                <TableLink to={`/admin/servers/${mapping.mapping.serverUuid}`}>
-                  <Code>{mapping.mapping.serverUuid}</Code>
-                </TableLink>
-              ) : (
-                <TableLink to={`/admin/teams/${mapping.mapping.teamUuid}`}>
-                  <Code>{mapping.mapping.teamUuid}</Code>
-                </TableLink>
-              )}
-            </TableData>
-
-            <TableData>{oauthProviderMappingMatcherSummary(mapping.matcher)}</TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={mapping.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={mapping.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

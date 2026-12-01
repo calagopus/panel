@@ -1,83 +1,66 @@
 import { faUser } from '@fortawesome/free-solid-svg-icons';
-import { useForm } from '@mantine/form';
-import classNames from 'classnames';
-import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import updateAccount from '@/api/me/account/updateAccount.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import AccountCard, { ACCOUNT_CARD_ORDER, AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import { dashboardAccountSchema } from '@/lib/schemas/dashboard.ts';
-import { liveValidation } from '@/plugins/form/liveValidation.ts';
+import { fullUserSchema } from '@/lib/schemas/user.ts';
+import { useAsyncForm } from '@/plugins/form/useAsyncForm.ts';
+import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
-import { AccountCardProps } from './DashboardAccount.tsx';
+
+type AccountFormValues = z.infer<typeof dashboardAccountSchema>;
+
+const toFormValues = (user: z.infer<typeof fullUserSchema>): AccountFormValues => ({
+  username: user.username,
+  nameFirst: user.nameFirst ?? '',
+  nameLast: user.nameLast ?? '',
+  language: user.language,
+});
 
 export default function AccountContainer({ requireTwoFactorActivation }: AccountCardProps) {
   const { t } = useTranslations();
   const { addToast } = useToast();
   const { user, setUser } = useAuth();
   const languages = useGlobalStore((state) => state.languages);
-  const settings = useGlobalStore((state) => state.settings);
+  const allowChangingLanguage = useGlobalStore((state) => state.settings.user.allowChangingLanguage);
 
-  const [loading, setLoading] = useState(false);
-
-  const form = useForm<z.infer<typeof dashboardAccountSchema>>({
+  const { form, handleSubmit, loading } = useAsyncForm<AccountFormValues>({
     initialValues: {
       username: '',
       nameFirst: '',
       nameLast: '',
       language: '',
     },
-    ...liveValidation,
-    validate: zod4Resolver(dashboardAccountSchema),
+    schema: dashboardAccountSchema,
+    onSubmit: async (values) => {
+      await updateAccount(values);
+      addToast(t('pages.account.account.containers.account.toast.updated', {}), 'success');
+
+      form.resetDirty();
+      setUser({ ...user!, ...values });
+    },
   });
 
-  useEffect(() => {
-    if (user) {
-      form.setValues({
-        username: user.username,
-        nameFirst: user.nameFirst ?? '',
-        nameLast: user.nameLast ?? '',
-        language: user.language,
-      });
-    }
-  }, [user?.username, user?.nameFirst, user?.nameLast, user?.language]);
-
-  const doUpdate = () => {
-    setLoading(true);
-
-    const values = dashboardAccountSchema.parse(form.values);
-
-    updateAccount(values)
-      .then(() => {
-        addToast(t('pages.account.account.containers.account.toast.updated', {}), 'success');
-
-        setUser({
-          ...user!,
-          ...values,
-        });
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      })
-      .finally(() => setLoading(false));
-  };
+  useHydrateForm(form, user, toFormValues, {
+    key: (user) => `${user.username}|${user.nameFirst}|${user.nameLast}|${user.language}`,
+  });
 
   return (
-    <TitleCard
+    <AccountCard
       title={t('pages.account.account.containers.account.title', {})}
       icon={faUser}
-      className={classNames('h-full order-50', requireTwoFactorActivation && 'blur-xs pointer-events-none select-none')}
+      order={ACCOUNT_CARD_ORDER.account}
+      blocked={requireTwoFactorActivation}
     >
-      <form onSubmit={form.onSubmit(() => doUpdate())} className='h-full'>
+      <form onSubmit={handleSubmit} className='h-full'>
         <Stack h='100%'>
           <Group grow>
             <TextInput
@@ -98,7 +81,7 @@ export default function AccountContainer({ requireTwoFactorActivation }: Account
               autoComplete='username'
               {...form.getInputProps('username')}
             />
-            {settings.user.allowChangingLanguage && (
+            {allowChangingLanguage && (
               <Select
                 withAsterisk
                 label={t('common.form.language', {})}
@@ -117,6 +100,6 @@ export default function AccountContainer({ requireTwoFactorActivation }: Account
           </Group>
         </Stack>
       </form>
-    </TitleCard>
+    </AccountCard>
   );
 }

@@ -25,12 +25,8 @@ export default function AdminOAuthProviderUsers({
 
   const {
     data: oauthProviderUsers,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.oAuthProviders.users(oauthProvider.uuid),
     fetcher: (page, search, perPage) => getOAuthProviderUsers(oauthProvider.uuid, page, search, perPage),
@@ -40,8 +36,7 @@ export default function AdminOAuthProviderUsers({
     <AdminSubContentContainer
       title={t('pages.admin.oAuthProviders.tabs.users.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.oauthProviders.view.users.subContainer}
       registryProps={{ oauthProvider }}
       contentRight={
@@ -63,14 +58,7 @@ export default function AdminOAuthProviderUsers({
         </>
       }
     >
-      <Table
-        columns={adminOAuthProviderUsersTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={oauthProviderUsers}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={adminOAuthProviderUsersTableColumns()} {...tableProps}>
         {oauthProviderUsers?.data.map((userOAuthLink) => (
           <UserOAuthLinkRow key={userOAuthLink.uuid} userOAuthLink={userOAuthLink} />
         ))}

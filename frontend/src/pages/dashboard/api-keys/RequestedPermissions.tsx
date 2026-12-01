@@ -4,13 +4,13 @@ import Card from '@/elements/data-display/Card.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-
-export type PermissionTone = 'added' | 'existing' | 'removed';
-
-export interface RequestedPermission {
-  permission: string;
-  tone?: PermissionTone;
-}
+import {
+  PERMISSION_GROUPS,
+  PermissionGroup,
+  permissionGroupLabel,
+  PermissionTone,
+  RequestedPermission,
+} from './redirectParams.ts';
 
 const toneColors: Record<PermissionTone, string> = {
   added: 'green',
@@ -52,4 +52,14 @@ export default function RequestedPermissions({
       </div>
     </Card>
   );
+}
+
+export function RequestedPermissionGroups({
+  groups,
+}: {
+  groups: Record<PermissionGroup, (string | RequestedPermission)[]>;
+}) {
+  return PERMISSION_GROUPS.filter((group) => groups[group].length > 0).map((group) => (
+    <RequestedPermissions key={group} label={permissionGroupLabel(group)} permissions={groups[group]} />
+  ));
 }

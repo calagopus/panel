@@ -1,7 +1,6 @@
 import { faUpload } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ModalProps } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { ChangeEvent, useRef } from 'react';
 import { z } from 'zod';
 import createSshKey from '@/api/me/ssh-keys/createSshKey.ts';
@@ -10,34 +9,30 @@ import TextArea from '@/elements/input/TextArea.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
+import { userSshKeyCreateSchema } from '@/lib/schemas/user/sshKeys.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-const schema = z.object({
-  name: z.string().min(3).max(31),
-  publicKey: z.string().trim().min(1),
-});
-
-export default function SshKeyCreateModal({ ...props }: ModalProps) {
+export default function SshKeyCreateModal(props: ModalProps) {
   const { t } = useTranslations();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const toastAction = useToastAction();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof schema>>({
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof userSshKeyCreateSchema>>({
     initialValues: {
       name: '',
       publicKey: '',
     },
-    schema: schema,
+    schema: userSshKeyCreateSchema,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      await createSshKey(values);
-      addToast(t('pages.account.sshKeys.modal.createSshKey.toast.created', {}), 'success');
-      queryClient.invalidateQueries({ queryKey: queryKeys.user.sshKeys.all() });
+      await toastAction(createSshKey(values), {
+        success: t('pages.account.sshKeys.modal.createSshKey.toast.created', {}),
+        invalidate: [queryKeys.user.sshKeys.all()],
+      });
     },
   });
 
@@ -94,14 +89,12 @@ export default function SshKeyCreateModal({ ...props }: ModalProps) {
           {t('pages.account.sshKeys.modal.createSshKey.button.uploadKeyFile', {})}
         </Button>
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.create', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

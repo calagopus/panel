@@ -17,12 +17,8 @@ export default function AdminDatabaseHostDatabases({
   const { t } = useTranslations();
   const {
     data: databaseHostDatabases,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseHosts.databases(databaseHost.uuid),
     fetcher: (page, search, perPage) => getDatabaseHostDatabases(databaseHost.uuid, page, search, perPage),
@@ -32,19 +28,11 @@ export default function AdminDatabaseHostDatabases({
     <AdminSubContentContainer
       title={t('pages.admin.databaseHosts.tabs.databases.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={window.extensionContext.extensionRegistry.pages.admin.databaseHosts.view.databases.subContainer}
       registryProps={{ databaseHost }}
     >
-      <Table
-        columns={databaseHostDatabaseTableColumns()}
-        loading={loading}
-        error={error}
-        pagination={databaseHostDatabases}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-      >
+      <Table columns={databaseHostDatabaseTableColumns()} {...tableProps}>
         {databaseHostDatabases?.data.map((database) => (
           <DatabaseRow key={database.uuid} databaseHost={databaseHost} database={database} />
         ))}

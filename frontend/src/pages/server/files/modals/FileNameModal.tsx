@@ -5,11 +5,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverFilesNameSchema } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -80,14 +79,14 @@ export default function FileNameModal({ onFileName, directory, ...props }: Props
         </Alert>
       )}
 
-      <ModalFooter>
-        <Button type='submit' color={overwriting ? 'red' : undefined} disabled={!form.isValid()}>
-          {overwriting ? t('pages.server.files.modal.createFile.overwrite', {}) : t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={
+          overwriting ? t('pages.server.files.modal.createFile.overwrite', {}) : t('common.button.create', {})
+        }
+        submitColor={overwriting ? 'red' : undefined}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }
