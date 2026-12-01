@@ -1435,6 +1435,23 @@ const baseTranslations = defineTranslations({
               noUsernamelessKey:
                 'No passkey that can be used without a username was found on this device. If you have one that was set up without "Allow signing in without a username", enter your username first and it will work as usual.',
             },
+            state: {
+              waiting: {
+                title: 'Waiting for your passkey',
+                description: "Follow your browser's prompt to verify it's you.",
+              },
+              verifying: {
+                title: 'Verifying',
+                description: 'Checking your passkey with the server.',
+              },
+              success: {
+                title: 'Welcome back!',
+                description: 'Signing you in...',
+              },
+              error: {
+                title: 'Passkey check failed',
+              },
+            },
           },
           step: {
             username: {
@@ -1453,6 +1470,7 @@ const baseTranslations = defineTranslations({
                 passkeyLogin: 'Sign in with a Passkey',
                 oauthLogin: 'OAuth Login',
               },
+              passkeySubtitle: 'Pick a passkey saved on this device or a security key',
             },
             passkey: {
               title: 'Authenticate with Passkey',
@@ -1861,6 +1879,24 @@ const baseTranslations = defineTranslations({
               toast: {
                 created: 'Security key created successfully.',
                 aborted: 'Security key creation aborted.',
+              },
+              state: {
+                waiting: {
+                  title: 'Waiting for your security key',
+                  description: "Follow your browser's prompt to create the passkey.",
+                },
+                verifying: {
+                  title: 'Registering',
+                  description: 'Saving your new passkey.',
+                },
+                success: {
+                  title: 'Passkey ready!',
+                  description: 'You can now use {name} to sign in.',
+                },
+                error: {
+                  title: 'Setup did not complete',
+                  description: 'You can adjust the settings and try again.',
+                },
               },
             },
             editSecurityKey: {
