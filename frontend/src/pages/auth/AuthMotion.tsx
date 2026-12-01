@@ -91,21 +91,23 @@ export function StepTransition({
   stepKey: string;
   direction: number;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <AnimatePresence mode='wait' custom={direction}>
-      <m.div
-        key={stepKey}
-        className={className}
-        custom={direction}
-        variants={stepVariants}
-        initial='initial'
-        animate='animate'
-        exit='exit'
-      >
-        {children}
-      </m.div>
+      {children != null && children !== false && (
+        <m.div
+          key={stepKey}
+          className={className}
+          custom={direction}
+          variants={stepVariants}
+          initial='initial'
+          animate='animate'
+          exit='exit'
+        >
+          {children}
+        </m.div>
+      )}
     </AnimatePresence>
   );
 }
@@ -118,17 +120,25 @@ export function StepItem({ children, className }: { children: ReactNode; classNa
   );
 }
 
+const persistedHeights = new Map<string, number>();
+
 export function AnimatedHeight({
   children,
   className,
   innerClassName,
+  persistKey,
+  continueFromPrevious = false,
 }: {
   children: ReactNode;
   className?: string;
   innerClassName?: string;
+  persistKey?: string;
+  continueFromPrevious?: boolean;
 }) {
   const innerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | 'auto'>('auto');
+  const [height, setHeight] = useState<number | 'auto'>(
+    () => (continueFromPrevious && persistKey && persistedHeights.get(persistKey)) || 'auto',
+  );
   const [animating, setAnimating] = useState(false);
 
   useLayoutEffect(() => {
@@ -136,12 +146,14 @@ export function AnimatedHeight({
     if (!element) return;
 
     const observer = new ResizeObserver(([entry]) => {
-      setHeight(entry.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight);
+      const measured = entry.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight;
+      if (persistKey) persistedHeights.set(persistKey, measured);
+      setHeight(measured);
     });
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, []);
+  }, [persistKey]);
 
   return (
     <m.div
@@ -232,18 +244,37 @@ export function AuthAlerts({ error, onCloseError }: { error: string; onCloseErro
   );
 }
 
+function useArrivedFromStep(direction: number) {
+  const [arrived] = useState(() => direction !== 0);
+  return arrived;
+}
+
 export function StepCard({
   stepKey,
   direction,
+  lead,
   children,
 }: {
   stepKey: string;
   direction: number;
+  lead?: ReactNode;
   children: ReactNode;
 }) {
+  const arrived = useArrivedFromStep(direction);
+
   return (
     <Card padding={0}>
-      <AnimatedHeight innerClassName='p-(--mantine-spacing-md)'>
+      <AnimatedHeight innerClassName='p-(--mantine-spacing-md)' persistKey='auth-card' continueFromPrevious={arrived}>
+        {lead && (
+          <m.div
+            className='mb-(--mantine-spacing-md)'
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: authEase }}
+          >
+            {lead}
+          </m.div>
+        )}
         <StepTransition stepKey={stepKey} direction={direction}>
           {children}
         </StepTransition>
@@ -263,12 +294,19 @@ export function StepHeader({
   title: ReactNode;
   subtitle?: ReactNode;
 }) {
+  const arrived = useArrivedFromStep(direction);
+
+  const titleKey = typeof title === 'string' ? `title:${title}` : `title:${stepKey}`;
+  const subtitleKey = typeof subtitle === 'string' ? `subtitle:${subtitle}` : `subtitle:${stepKey}`;
+
   return (
-    <AnimatedHeight>
-      <StepTransition stepKey={stepKey} direction={direction}>
+    <AnimatedHeight persistKey='auth-header' continueFromPrevious={arrived}>
+      <StepTransition stepKey={titleKey} direction={direction}>
         <StepItem>
           <Title order={2}>{title}</Title>
         </StepItem>
+      </StepTransition>
+      <StepTransition stepKey={subtitleKey} direction={direction}>
         {subtitle && (
           <StepItem>
             <Text c='dimmed'>{subtitle}</Text>

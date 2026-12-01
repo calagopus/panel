@@ -2,7 +2,7 @@ import { faKey } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import checkpointLogin from '@/api/auth/checkpointLogin.ts';
@@ -33,6 +33,17 @@ interface TwoFactorInformation {
 
 const viewOrder = ['totp', 'email', 'email-sent', 'totp-recovery'] as const;
 
+function parseTwoFactorInformation(data: string | null): TwoFactorInformation | null | 'invalid' {
+  if (!data) return null;
+
+  try {
+    return JSON.parse(atob(data.replaceAll('-', '+').replaceAll('_', '/')));
+  } catch (err) {
+    console.error('Failed to parse checkpoint data', err);
+    return 'invalid';
+  }
+}
+
 export default function LoginCheckpoint() {
   const { doLogin } = useAuth();
   const { t } = useTranslations();
@@ -41,8 +52,15 @@ export default function LoginCheckpoint() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [step, setStep] = useState<'totp' | 'totp-recovery' | 'email'>('totp');
-  const [twoFactorInformation, setTwoFactorInformation] = useState<TwoFactorInformation | null>(null);
+  const parsedInformation = useMemo(() => parseTwoFactorInformation(params.get('data')), [params]);
+  const twoFactorInformation = parsedInformation === 'invalid' ? null : parsedInformation;
+  const [step, setStep] = useState<'totp' | 'totp-recovery' | 'email'>(() =>
+    twoFactorInformation?.methods &&
+    !twoFactorInformation.methods.includes('totp') &&
+    twoFactorInformation.methods.includes('email')
+      ? 'email'
+      : 'totp',
+  );
   const [sendingCode, setSendingCode] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -58,20 +76,8 @@ export default function LoginCheckpoint() {
   const direction = useStepDirection(viewOrder, view);
 
   useEffect(() => {
-    const data = params.get('data');
-    if (data) {
-      try {
-        const parsed: TwoFactorInformation = JSON.parse(atob(data.replaceAll('-', '+').replaceAll('_', '/')));
-        setTwoFactorInformation(parsed);
-        if (parsed.methods && !parsed.methods.includes('totp') && parsed.methods.includes('email')) {
-          setStep('email');
-        }
-      } catch (err) {
-        console.error('Failed to parse checkpoint data', err);
-        navigate('/auth/login');
-      }
-    }
-  }, [params, navigate]);
+    if (parsedInformation === 'invalid') navigate('/auth/login');
+  }, [parsedInformation, navigate]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -110,7 +116,7 @@ export default function LoginCheckpoint() {
       .finally(() => setSendingCode(false));
   };
 
-  const doSubmit = async () => {
+  const doSubmit = async (code: string) => {
     if (submitting.current) return;
 
     submitting.current = true;
@@ -119,7 +125,7 @@ export default function LoginCheckpoint() {
 
     try {
       const response = await checkpointLogin({
-        code: form.values.code,
+        code,
         method: step === 'totp-recovery' ? undefined : step,
         confirmation_token: twoFactorInformation?.token ?? '',
       });
@@ -137,14 +143,14 @@ export default function LoginCheckpoint() {
   };
 
   const welcome = (
-    <StepItem className='flex items-center gap-3'>
+    <div className='flex items-center gap-3'>
       <Avatar size={56} src={twoFactorInformation?.user.avatar} name={twoFactorInformation?.user.username} />
       <span className='text-(--mantine-color-dimmed)'>
         {t('pages.auth.login.step.totp.welcomeBack', {
           username: twoFactorInformation?.user.username ?? '',
         })}
       </span>
-    </StepItem>
+    </div>
   );
 
   const pinInput = (
@@ -158,6 +164,7 @@ export default function LoginCheckpoint() {
           type='number'
           oneTimeCode
           autoFocus
+          disabled={loading}
           {...form.getInputProps('code')}
         />
       </Center>
@@ -212,7 +219,7 @@ export default function LoginCheckpoint() {
         className='w-full'
         onSubmit={form.onSubmit(() => {
           if (step !== 'email' || codeSent) {
-            doSubmit();
+            doSubmit(form.values.code);
           }
         })}
       >
@@ -226,10 +233,9 @@ export default function LoginCheckpoint() {
           />
 
           <div ref={cardRef}>
-            <StepCard stepKey={view} direction={direction}>
+            <StepCard stepKey={view} direction={direction} lead={welcome}>
               {view === 'totp' ? (
                 <div className={stepClassName}>
-                  {welcome}
                   <StepItem>
                     <Text c='dimmed'>{t('pages.auth.login.step.totp.enterCode', {})}</Text>
                   </StepItem>
@@ -259,7 +265,6 @@ export default function LoginCheckpoint() {
                 </div>
               ) : view === 'email-sent' ? (
                 <div className={stepClassName}>
-                  {welcome}
                   <StepItem>
                     <Text c='dimmed'>{t('pages.auth.login.step.email.enterCode', {})}</Text>
                   </StepItem>
@@ -287,7 +292,6 @@ export default function LoginCheckpoint() {
                 </div>
               ) : view === 'email' ? (
                 <div className={stepClassName}>
-                  {welcome}
                   <StepItem>
                     <Text c='dimmed'>{t('pages.auth.login.step.email.subtitle', {})}</Text>
                   </StepItem>
