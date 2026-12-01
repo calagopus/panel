@@ -1,6 +1,0 @@
-/**
- * @deprecated `@/lib/export.ts` has moved to `@/lib/download/export.ts`.
- * This re-export is kept for backward compatibility and will be removed in a future release.
- * Update imports to the new path.
- */
-export * from '@/lib/download/export.ts';
