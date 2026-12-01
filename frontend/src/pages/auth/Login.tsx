@@ -314,7 +314,12 @@ export default function Login() {
   const oAuthButtons =
     oAuthProviders.length > 3 ? (
       <StepItem>
-        <Button variant='light' onClick={() => navigate('/auth/login/oauth', { state: authRouteState(1) })} size='md' fullWidth>
+        <Button
+          variant='light'
+          onClick={() => navigate('/auth/login/oauth', { state: authRouteState(1) })}
+          size='md'
+          fullWidth
+        >
           {t('pages.auth.login.step.username.button.oauthLogin', {})}
         </Button>
       </StepItem>

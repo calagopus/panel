@@ -62,7 +62,12 @@ export default function LoginOAuth() {
             </StepItem>
 
             <StepItem>
-              <Button variant='light' onClick={() => navigate('/auth/login', { state: authRouteState(-1) })} size='md' fullWidth>
+              <Button
+                variant='light'
+                onClick={() => navigate('/auth/login', { state: authRouteState(-1) })}
+                size='md'
+                fullWidth
+              >
                 {t('common.button.back', {})}
               </Button>
             </StepItem>
