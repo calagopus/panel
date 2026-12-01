@@ -4,20 +4,19 @@ import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import getOAuthProviders from '@/api/auth/getOAuthProviders.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import Card from '@/elements/data-display/Card.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
-import Text from '@/elements/typography/Text.tsx';
-import Title from '@/elements/typography/Title.tsx';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import { authRouteState, StepCard, StepHeader, StepItem, useRouteDirection } from '../AuthMotion.tsx';
 import AuthWrapper from '../AuthWrapper.tsx';
 import OAuthProviderButton from '../OAuthProviderButton.tsx';
 
 export default function LoginOAuth() {
   const { t } = useTranslations();
   const navigate = useNavigate();
+  const direction = useRouteDirection();
 
   const [error, setError] = useState('');
   const [oAuthProviders, setOAuthProviders] = useState<z.infer<typeof oAuthProviderSchema>[]>([]);
@@ -43,24 +42,32 @@ export default function LoginOAuth() {
           </Alert>
         )}
 
-        <div>
-          <Title order={2}>{t('pages.auth.oauth.title', {})}</Title>
-          <Text c='dimmed'>{t('pages.auth.oauth.subtitle', {})}</Text>
-        </div>
+        <StepHeader
+          stepKey='oauth'
+          direction={direction}
+          title={t('pages.auth.oauth.title', {})}
+          subtitle={t('pages.auth.oauth.subtitle', {})}
+        />
 
-        <Card>
-          <Stack>
+        <StepCard stepKey='oauth' direction={direction}>
+          <div className='flex flex-col gap-(--mantine-spacing-md)'>
             {oAuthProviders.map((oAuthProvider) => (
-              <OAuthProviderButton key={oAuthProvider.uuid} oAuthProvider={oAuthProvider} />
+              <StepItem key={oAuthProvider.uuid}>
+                <OAuthProviderButton oAuthProvider={oAuthProvider} />
+              </StepItem>
             ))}
 
-            <Divider label={t('common.divider.or', {})} labelPosition='center' />
+            <StepItem>
+              <Divider label={t('common.divider.or', {})} labelPosition='center' />
+            </StepItem>
 
-            <Button variant='light' onClick={() => navigate('/auth/login')} size='md' fullWidth>
-              {t('common.button.back', {})}
-            </Button>
-          </Stack>
-        </Card>
+            <StepItem>
+              <Button variant='light' onClick={() => navigate('/auth/login', { state: authRouteState(-1) })} size='md' fullWidth>
+                {t('common.button.back', {})}
+              </Button>
+            </StepItem>
+          </div>
+        </StepCard>
       </Stack>
     </AuthWrapper>
   );

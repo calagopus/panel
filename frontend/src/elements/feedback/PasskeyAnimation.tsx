@@ -106,6 +106,22 @@ function PasskeyAnimation({ state, title, description, size = 112 }: PasskeyAnim
             transition={{ duration: 0.5, ease: 'easeInOut' }}
           >
             <AnimatePresence>
+              {state === 'idle' && !reduceMotion && (
+                <m.span
+                  key='halo'
+                  className='pointer-events-none absolute -inset-3 rounded-full'
+                  style={{
+                    background:
+                      'radial-gradient(circle closest-side, color-mix(in srgb, currentColor 45%, transparent) 65%, transparent 100%)',
+                    willChange: 'transform, opacity',
+                  }}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: [0.4, 1, 0.4], scale: [0.96, 1.06, 0.96] }}
+                  exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                />
+              )}
+
               {state === 'waiting' && !reduceMotion && (
                 <m.span
                   key='ripple'
@@ -190,19 +206,9 @@ function PasskeyAnimation({ state, title, description, size = 112 }: PasskeyAnim
 
             <m.div
               className='absolute inset-0 rounded-full border-2 border-current'
-              style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
-              animate={
-                state === 'idle'
-                  ? { scale: [1, 1.04, 1] }
-                  : state === 'success'
-                    ? { scale: [1, 1.12, 1] }
-                    : { scale: 1 }
-              }
-              transition={
-                state === 'idle'
-                  ? { duration: 3, repeat: Infinity, ease: 'easeInOut' }
-                  : { duration: 0.45, ease: 'easeOut' }
-              }
+              style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)', willChange: 'transform' }}
+              animate={state === 'success' ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
             />
 
             <AnimatePresence>

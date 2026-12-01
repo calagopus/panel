@@ -1,6 +1,7 @@
 import { faGlobe } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ReactNode, useMemo, useRef } from 'react';
+import { m } from 'motion/react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ContainerRegistry, makeComponentHookable } from 'shared';
 import AppIcon from '@/elements/AppIcon.tsx';
 import ContentContainer from '@/elements/containers/ContentContainer.tsx';
@@ -11,6 +12,9 @@ import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeigh
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
+import { authEase, AuthMotionProvider, useRouteDirection } from './AuthMotion.tsx';
+
+let introPlayed = false;
 
 export interface Props {
   title?: string;
@@ -39,6 +43,12 @@ function AuthWrapper(props: Props) {
   const authRegistry = window.extensionContext.extensionRegistry.pages.auth;
   const containerRef = useRef<HTMLDivElement>(null);
   const { getParent } = useCurrentWindow();
+  const [playIntro] = useState(() => !introPlayed);
+  const routeDirection = useRouteDirection();
+
+  useEffect(() => {
+    introPlayed = true;
+  }, []);
 
   useContainerAutoHeight({
     containerRef,
@@ -52,48 +62,65 @@ function AuthWrapper(props: Props) {
 
   return (
     <ContentContainer title={settings.app.name}>
-      <div ref={containerRef} className='flex flex-col overflow-auto h-(--auth-page-height)'>
-        <div className='m-auto flex flex-col items-center px-2 md:px-0 max-w-100 w-full'>
-          <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
-          <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
+      <AuthMotionProvider>
+        <div ref={containerRef} className='flex flex-col overflow-auto h-(--auth-page-height)'>
+          <div className='m-auto flex flex-col items-center px-2 md:px-0 max-w-100 w-full'>
+            <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
+            <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
 
-          <AppIcon className='mb-5 w-full sm:w-fit' />
-          {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
+            <m.div
+              className='mb-5 w-full sm:w-fit'
+              initial={playIntro ? { opacity: 0, scale: 0.85, y: 8 } : false}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: authEase }}
+            >
+              <AppIcon className='w-full sm:w-fit' />
+            </m.div>
 
-          <ExtensionSlot
-            components={registry?.prependedContentComponents ?? []}
-            name='prepended-content'
-            props={modifiedProps}
-          />
+            <m.div
+              className='flex flex-col items-center w-full'
+              initial={playIntro || routeDirection === 0 ? { opacity: 0, y: 14 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: playIntro ? 0.12 : 0, ease: authEase }}
+            >
+              {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
 
-          {children}
+              <ExtensionSlot
+                components={registry?.prependedContentComponents ?? []}
+                name='prepended-content'
+                props={modifiedProps}
+              />
 
-          <ExtensionSlot
-            components={registry?.appendedContentComponents ?? []}
-            name='appended-content'
-            props={modifiedProps}
-          />
+              {children}
 
-          {settings.user.allowChangingLanguage && languages.length > 1 && (
-            <Select
-              className='mt-4'
-              size='xs'
-              aria-label={t('common.form.language', {})}
-              leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
-              data={languages.map((language) => ({
-                label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
-                value: language,
-              }))}
-              value={language}
-              onChange={(value) => value && setLanguage(value)}
-            />
-          )}
+              <ExtensionSlot
+                components={registry?.appendedContentComponents ?? []}
+                name='appended-content'
+                props={modifiedProps}
+              />
 
-          <Copyright className='mt-4 text-sm' />
+              {settings.user.allowChangingLanguage && languages.length > 1 && (
+                <Select
+                  className='mt-4'
+                  size='xs'
+                  aria-label={t('common.form.language', {})}
+                  leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
+                  data={languages.map((language) => ({
+                    label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
+                    value: language,
+                  }))}
+                  value={language}
+                  onChange={(value) => value && setLanguage(value)}
+                />
+              )}
 
-          <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
+              <Copyright className='mt-4 text-sm' />
+            </m.div>
+
+            <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
+          </div>
         </div>
-      </div>
+      </AuthMotionProvider>
     </ContentContainer>
   );
 }
