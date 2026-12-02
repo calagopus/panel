@@ -2,14 +2,14 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod get {
+    use axum::http::StatusCode;
     use serde::Serialize;
     use shared::{
+        ApiError,
         models::user::{AuthMethod, GetAuthMethod},
         response::{ApiResponse, ApiResponseResult},
-        ApiError,
     };
     use utoipa::ToSchema;
-    use axum::http::StatusCode;
 
     #[derive(ToSchema, Serialize)]
     struct Response {
