@@ -478,6 +478,9 @@ nestify::nest! {
             #[schema(inline)]
             pub used_process: u64,
             #[schema(inline)]
+            #[serde(default)]
+            pub available: u64,
+            #[schema(inline)]
             pub total: u64,
         },
 
@@ -485,6 +488,9 @@ nestify::nest! {
         pub disk: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct SystemStatsDisk {
             #[schema(inline)]
             pub used: u64,
+            #[schema(inline)]
+            #[serde(default)]
+            pub available: u64,
             #[schema(inline)]
             pub total: u64,
             #[schema(inline)]

@@ -1,7 +1,7 @@
 import fs from "fs"
 import http from "http"
 import { oas31 } from "openapi3-ts"
-import generateSchemaObject from "@/generate-schema-object"
+import generateSchemaObject, { setSerdeDefaultProperties } from "@/generate-schema-object"
 import { pascalCase, snakeCase } from "change-case"
 import { convertType } from "@/generate-schema-property"
 
@@ -79,7 +79,10 @@ const compatBodyProperties: Record<string, Record<string, 'client' | 'extra'>> =
 const serdeDefaultProperties: Record<string, string[]> = {
     QueryResultSet: ['truncated'],
     ResourceUsage: ['trash_bytes', 'disk'],
+    SystemStatsMemory: ['available'],
+    SystemStatsDisk: ['available'],
 }
+setSerdeDefaultProperties(serdeDefaultProperties)
 
 /** The same, for properties of a route's inline response bodies. */
 const serdeDefaultResponseProperties: Record<string, string[]> = {
@@ -438,7 +441,7 @@ for (const [name, schema] of Object.entries(openapi.components?.schemas || {})) 
     // internally tagged enums the generator cannot represent, hand-written in extra.rs
     if (name === 'QueryValue' || name === 'ServerSelector' || name === 'BackupTestTarget' || name === 'Source' || name === 'TupleUnit') continue
 
-    generateSchemaObject(output, 0, null, name, schema as oas31.SchemaObject, false, { serdeDefault: serdeDefaultProperties[name] })
+    generateSchemaObject(output, 0, null, name, schema as oas31.SchemaObject)
 }
 
 for (const [path, route] of Object.entries(openapi.paths ?? {})) {

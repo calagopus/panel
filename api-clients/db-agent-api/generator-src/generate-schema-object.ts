@@ -3,6 +3,12 @@ import fs from "fs"
 import { oas31 } from "openapi3-ts"
 import generateSchemaProperty, { convertType, getSchema, renameSchema } from "@/generate-schema-property"
 
+let serdeDefaultProperties: Record<string, string[]> = {}
+
+export function setSerdeDefaultProperties(properties: Record<string, string[]>) {
+    serdeDefaultProperties = properties
+}
+
 function resolveAllOf(object: oas31.SchemaObject): oas31.SchemaObject {
     const properties: Record<string, oas31.SchemaObject | oas31.ReferenceObject> = {}
 
@@ -19,9 +25,10 @@ function resolveAllOf(object: oas31.SchemaObject): oas31.SchemaObject {
     return { ...object, allOf: undefined, type: 'object', properties }
 }
 
-export default function generateSchemaObject(output: fs.WriteStream, _spaces: number, parent: string | null, name: string, object: oas31.SchemaObject, inlined: boolean = false) {
+export default function generateSchemaObject(output: fs.WriteStream, _spaces: number, parent: string | null, name: string, object: oas31.SchemaObject, inlined: boolean = false, options: { deriveDefault?: boolean } = {}) {
     const spaces = ' '.repeat(_spaces)
     name = renameSchema(name)
+    const serdeDefault = serdeDefaultProperties[pascalCase(name)]
 
     if (object.allOf) {
         object = resolveAllOf(object)
@@ -58,12 +65,12 @@ export default function generateSchemaObject(output: fs.WriteStream, _spaces: nu
         }
 
         if (!parent) output.write(`${spaces}nestify::nest! {\n`)
-        output.write(`${parent ? '' : spaces + '    '}#[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct ${pascalCase(name)} {\n`)
+        output.write(`${parent ? '' : spaces + '    '}#[derive(Debug, ToSchema, Deserialize, Serialize, Clone${options.deriveDefault ? ', Default' : ''})] pub struct ${pascalCase(name)} {\n`)
 
         if (object.properties) {
             for (const [propertyName, property] of Object.entries(object.properties)) {
                 const p = parent?.startsWith(pascalCase(name)) ? parent?.replace(pascalCase(name), '') ?? '' : pascalCase(name)
-                generateSchemaProperty(output, _spaces + (parent ? 0 : 8), p, propertyName, property)
+                generateSchemaProperty(output, _spaces + (parent ? 0 : 8), p, propertyName, property, serdeDefault?.includes(propertyName))
             }
         }
 

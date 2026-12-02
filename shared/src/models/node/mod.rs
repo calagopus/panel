@@ -298,6 +298,7 @@ impl ResolvableModel for Node {
 }
 
 impl Node {
+    /// UUID version not v4, hardcoded and same on all instances.
     pub const AIO_NODE_UUID: uuid::Uuid = uuid::uuid!("7dbbbb63-1734-48c4-e1de-d1a65f62cada");
 
     #[deprecated(note = "`Server.node` is inlined now, use it directly")]

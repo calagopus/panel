@@ -1,7 +1,7 @@
 import fs from "fs"
 import http from "http"
 import { oas31 } from "openapi3-ts"
-import generateSchemaObject from "@/generate-schema-object"
+import generateSchemaObject, { setSerdeDefaultProperties } from "@/generate-schema-object"
 import { pascalCase, snakeCase } from "change-case"
 import { convertType, renameSchema, setSchemas } from "@/generate-schema-property"
 
@@ -13,6 +13,12 @@ function rustIdent(name: string): string {
 const untypedResponses = new Set([
     'get /api/system/config',
 ])
+
+/** Properties the db-agent only started sending after the schema shipped, so older agents omit them. */
+setSerdeDefaultProperties({
+    SystemStatsMemory: ['available'],
+    SystemStatsDisk: ['available'],
+})
 
 const openapi: oas31.OpenAPIObject = JSON.parse(fs.readFileSync('../openapi.json', 'utf-8'))
 setSchemas(openapi.components?.schemas ?? {})

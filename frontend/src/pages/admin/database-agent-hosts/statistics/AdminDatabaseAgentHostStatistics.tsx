@@ -43,6 +43,7 @@ export default function AdminDatabaseAgentHostStatistics({
             }),
           memoryUsedByProcess: (size) =>
             t('pages.admin.databaseAgentHosts.tabs.statistics.page.label.usedByAgent', { size }),
+          available: (size) => t('pages.admin.databaseAgentHosts.tabs.statistics.page.label.available', { size }),
           networkIn: (in_) => t('pages.admin.databaseAgentHosts.tabs.statistics.page.label.networkIn', { in: in_ }),
           networkOut: (out) => t('pages.admin.databaseAgentHosts.tabs.statistics.page.label.networkOut', { out }),
         }}

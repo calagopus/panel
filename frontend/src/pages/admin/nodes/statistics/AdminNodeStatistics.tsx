@@ -35,6 +35,7 @@ export default function AdminNodeStatistics({ node }: { node: z.infer<typeof adm
           cpuThreads: (model, threads) =>
             t('pages.admin.nodes.tabs.statistics.page.label.cpuThreads', { model, threads: tItem('thread', threads) }),
           memoryUsedByProcess: (size) => t('pages.admin.nodes.tabs.statistics.page.label.usedByWings', { size }),
+          available: (size) => t('pages.admin.nodes.tabs.statistics.page.label.available', { size }),
           networkIn: (in_) => t('pages.admin.nodes.tabs.statistics.page.label.networkIn', { in: in_ }),
           networkOut: (out) => t('pages.admin.nodes.tabs.statistics.page.label.networkOut', { out }),
         }}

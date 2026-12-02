@@ -3,8 +3,15 @@ import fs from "fs"
 import { oas31 } from "openapi3-ts"
 import generateSchemaProperty, { convertType } from "@/generate-schema-property"
 
+let serdeDefaultProperties: Record<string, string[]> = {}
+
+export function setSerdeDefaultProperties(properties: Record<string, string[]>) {
+    serdeDefaultProperties = properties
+}
+
 export default function generateSchemaObject(output: fs.WriteStream, _spaces: number, parent: string | null, name: string, object: oas31.SchemaObject, inlined: boolean = false, options: { skip?: string[], serdeDefault?: string[], deriveDefault?: boolean } = {}) {
     const spaces = ' '.repeat(_spaces)
+    const serdeDefault = options.serdeDefault ?? serdeDefaultProperties[pascalCase(name)]
 
     if (object.enum) {
         output.write(`${spaces}#[derive(Debug, ToSchema, Deserialize, Serialize, Clone, Copy)]\n`)
@@ -44,7 +51,7 @@ export default function generateSchemaObject(output: fs.WriteStream, _spaces: nu
                 if (options.skip?.includes(propertyName)) continue
 
                 const p = parent?.startsWith(pascalCase(name)) ? parent?.replace(pascalCase(name), '') ?? '' : pascalCase(name)
-                generateSchemaProperty(output, _spaces + (parent ? 0 : 8), p, propertyName, property, options.serdeDefault?.includes(propertyName))
+                generateSchemaProperty(output, _spaces + (parent ? 0 : 8), p, propertyName, property, serdeDefault?.includes(propertyName))
             }
         }
 

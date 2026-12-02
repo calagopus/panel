@@ -3930,6 +3930,7 @@
                   "disk": "Speicher",
                   "cpuThreads": "{model} ({threads})",
                   "usedByWings": "{size} von Wings verwendet",
+                  "available": "{size} verfügbar",
                   "networkIn": "Eingehend: {in}",
                   "networkOut": "Ausgehend: {out}"
                 },
@@ -5559,6 +5560,7 @@
                   "cpuThreads": "{model} ({threads})",
                   "memory": "Arbeitsspeicher",
                   "usedByAgent": "{size} vom Agent verwendet",
+                  "available": "{size} verfügbar",
                   "disk": "Festplatte",
                   "networkIn": "Ein: {in}",
                   "networkOut": "Aus: {out}"

@@ -14,7 +14,7 @@ import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import { formatBytes, formatBytesRate, formatPercent, useStreamChart } from '@/lib/chart.ts';
 import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
-import { usagePercentColor } from '@/lib/format/usage.ts';
+import { usagePercent, usagePercentColor } from '@/lib/format/usage.ts';
 import { adminSystemStatisticsSchema } from '@/lib/schemas/admin/system.ts';
 import { useWebsocket } from '@/plugins/websocket/useWebsocket.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -37,6 +37,7 @@ export interface SystemStatisticsLabels {
   connectionLost: string;
   cpuThreads: (model: string, threads: number) => string;
   memoryUsedByProcess: (size: string) => string;
+  available: (size: string) => string;
   networkIn: (size: string) => string;
   networkOut: (size: string) => string;
 }
@@ -91,7 +92,11 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
   }
 
   const memoryPercent = (stats.memory.used / stats.memory.total) * 100;
-  const diskPercent = (stats.disk.used / stats.disk.total) * 100;
+  const diskPercent =
+    usagePercent(
+      stats.disk.used,
+      stats.disk.available !== undefined ? stats.disk.used + stats.disk.available : stats.disk.total,
+    ) ?? 0;
 
   return (
     <>
@@ -132,6 +137,11 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                   <Text size='xs' c='dimmed'>
                     {labels.memoryUsedByProcess(bytesToString(stats.memory.usedProcess))}
                   </Text>
+                  {stats.memory.available !== undefined && (
+                    <Text size='xs' c='dimmed'>
+                      {labels.available(bytesToString(stats.memory.available))}
+                    </Text>
+                  )}
                 </div>
               </div>
             </Card>
@@ -150,6 +160,11 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                   <Text fw={500}>
                     {bytesToString(stats.disk.used)} / {bytesToString(stats.disk.total)}
                   </Text>
+                  {stats.disk.available !== undefined && (
+                    <Text size='xs' c='dimmed'>
+                      {labels.available(bytesToString(stats.disk.available))}
+                    </Text>
+                  )}
                 </div>
               </div>
             </Card>

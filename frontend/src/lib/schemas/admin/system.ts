@@ -94,10 +94,12 @@ export const adminSystemStatisticsSchema = z.object({
   memory: z.object({
     used: z.number(),
     usedProcess: z.number(),
+    available: z.number().optional(),
     total: z.number(),
   }),
   disk: z.object({
     used: z.number(),
+    available: z.number().optional(),
     total: z.number(),
     read: z.number(),
     readingRate: z.number(),
