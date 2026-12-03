@@ -623,7 +623,7 @@
       "stat": {
         "cpuLoad": "CPU Használat",
         "memoryUsage": "Memróia Használat",
-        "memoryLoad": "Memróia Használat",
+        "memoryLoad": "Memóriahasználat",
         "diskUsage": "Tárhelyhasználat",
         "network": "Hálózat",
         "inbound": "Bejövő",
