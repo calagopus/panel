@@ -2,6 +2,7 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod _api_key_;
+mod current;
 mod identifier;
 
 mod get {
@@ -239,6 +240,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(get::route))
         .routes(routes!(post::route))
         .nest("/identifier", identifier::router(state))
+        .nest("/me", current::router(state))
         .nest("/{api_key}", _api_key_::router(state))
         .with_state(state.clone())
 }
