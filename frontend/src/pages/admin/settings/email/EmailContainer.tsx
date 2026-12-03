@@ -37,7 +37,12 @@ type EmailValues = z.infer<typeof adminSettingsEmailUpdateSchema>;
 export default function EmailContainer() {
   const { t, tReact } = useTranslations();
   const mailMode = useAdminStore((state) => state.mailMode);
-  const mailInUse = useAdminStore((state) => state.app.emailTwoFactorEnabled || state.app.emailVerificationRequired);
+  const mailInUse = useAdminStore(
+    (state) =>
+      state.app.emailTwoFactorEnabled ||
+      state.app.emailVerificationRequired ||
+      state.app.emailVerificationRequiredForCredentials,
+  );
 
   const [testModalOpen, setTestModalOpen] = useState(false);
 

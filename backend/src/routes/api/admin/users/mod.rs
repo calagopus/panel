@@ -105,6 +105,12 @@ mod post {
     ) -> ApiResponseResult {
         permissions.has_admin_permission("users.create")?;
 
+        if shared::utils::is_internal_email(&data.email) {
+            return ApiResponse::error("email must not be a reserved email address")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
         if !permissions.is_unrestricted_admin() {
             if data.admin {
                 return ApiResponse::error("you cannot grant admin status")

@@ -85,8 +85,8 @@ mod post {
         }
 
         let user = match User::by_email(&state.database, &data.email).await? {
-            Some(user) => user,
-            None => return ApiResponse::new_serialized(Response {}).ok(),
+            Some(user) if !shared::utils::is_internal_email(&user.email) => user,
+            _ => return ApiResponse::new_serialized(Response {}).ok(),
         };
 
         tokio::spawn(async move {

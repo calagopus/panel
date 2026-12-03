@@ -91,7 +91,10 @@ export default function ApplicationContainer() {
   };
   const twoFactorLockout = !hasAvailableTwoFactorMethod(form.values.twoFactorAcceptedMethods, twoFactorAvailability);
   const emailNeedsMail =
-    mailMode.type === 'none' && (form.values.emailTwoFactorEnabled || form.values.emailVerificationRequired);
+    mailMode.type === 'none' &&
+    (form.values.emailTwoFactorEnabled ||
+      form.values.emailVerificationRequired ||
+      form.values.emailVerificationRequiredForCredentials);
 
   const fields = useApplicationFormFields({
     languages,

@@ -14,6 +14,7 @@ mod post {
         prelude::SqlxErrorExt,
         response::{ApiResponse, ApiResponseResult},
     };
+    use tower_cookies::Cookies;
     use utoipa::ToSchema;
 
     #[derive(ToSchema, Validate, Deserialize)]
@@ -32,12 +33,14 @@ mod post {
     #[utoipa::path(post, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = BAD_REQUEST, body = ApiError),
+        (status = UNAUTHORIZED, body = ApiError),
         (status = CONFLICT, body = ApiError),
     ), request_body = inline(Payload))]
     pub async fn route(
         state: GetState,
         ip: shared::GetIp,
         headers: HeaderMap,
+        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         if let Err(errors) = shared::utils::validate_data(&data) {
@@ -60,15 +63,40 @@ mod post {
             )
             .await?;
 
-        let verification =
-            match UserEmailVerification::delete_by_token(&state.database, &data.token).await? {
-                Some(verification) => verification,
-                None => {
-                    return ApiResponse::error("invalid or expired token")
-                        .with_status(StatusCode::BAD_REQUEST)
-                        .ok();
-                }
-            };
+        // the link only verifies for the account it was sent from, otherwise anyone who
+        // registers with someone else's address gets it verified by that person clicking it
+        let session_cookie = state
+            .settings
+            .get_as(|s| s.app.session_cookie.clone())
+            .await?;
+        let user = match cookies.get(&session_cookie) {
+            Some(session_id) if session_id.value().len() == 81 => {
+                User::by_session_cached(&state.database, session_id.value())
+                    .await?
+                    .map(|(user, _)| user)
+            }
+            _ => None,
+        };
+        let Some(user) = user else {
+            return ApiResponse::error("you must be logged in to verify your email")
+                .with_status(StatusCode::UNAUTHORIZED)
+                .ok();
+        };
+
+        let verification = match UserEmailVerification::delete_by_user_uuid_token(
+            &state.database,
+            user.uuid,
+            &data.token,
+        )
+        .await?
+        {
+            Some(verification) => verification,
+            None => {
+                return ApiResponse::error("invalid or expired token")
+                    .with_status(StatusCode::BAD_REQUEST)
+                    .ok();
+            }
+        };
 
         match sqlx::query!(
             "UPDATE users

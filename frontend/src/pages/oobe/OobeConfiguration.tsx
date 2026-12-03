@@ -102,6 +102,7 @@ export default function OobeConfiguration({ onNext }: OobeComponentProps) {
       emailTwoFactorEnabled: false,
       twoFactorAcceptedMethods: ['totp', 'security_key'],
       emailVerificationRequired: false,
+      emailVerificationRequiredForCredentials: false,
       sessionCookie: 'calagopus_session',
       sessionDurationSeconds: 7 * 24 * 3600,
       telemetryEnabled: true,

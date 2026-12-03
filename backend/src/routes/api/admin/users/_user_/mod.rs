@@ -226,6 +226,16 @@ mod patch {
         permissions.has_admin_permission("users.update")?;
         permissions.can_modify_user(&user)?;
 
+        if data
+            .email
+            .as_ref()
+            .is_some_and(|email| *email != user.email && shared::utils::is_internal_email(email))
+        {
+            return ApiResponse::error("email must not be a reserved email address")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
         if !permissions.is_unrestricted_admin() {
             if data.admin.is_some_and(|admin| admin != user.admin) {
                 return ApiResponse::error("you cannot change admin status")

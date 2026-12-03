@@ -140,6 +140,7 @@ mod post {
                     "enabled": oauth_provider.enabled,
                     "login_viewable": oauth_provider.login_viewable,
                     "login_only": oauth_provider.login_only,
+                    "registration_require_verified_email": oauth_provider.registration_require_verified_email,
                     "login_bypass_two_factor": oauth_provider.login_bypass_two_factor,
                     "link_viewable": oauth_provider.link_viewable,
                     "api_linkable": oauth_provider.api_linkable,
@@ -157,6 +158,7 @@ mod post {
 
                     "identifier_path": oauth_provider.identifier_path,
                     "email_path": oauth_provider.email_path,
+                    "email_verified_path": oauth_provider.email_verified_path,
                     "username_path": oauth_provider.username_path,
                     "name_first_path": oauth_provider.name_first_path,
                     "name_last_path": oauth_provider.name_last_path,

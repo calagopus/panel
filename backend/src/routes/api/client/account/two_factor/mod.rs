@@ -124,6 +124,12 @@ mod post {
         permissions.has_user_permission("account.two-factor")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         if user.totp_enabled {
             return ApiResponse::error("two-factor authentication is already enabled")
                 .with_status(StatusCode::CONFLICT)

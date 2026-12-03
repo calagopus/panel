@@ -214,8 +214,9 @@ impl UserEmailVerification {
             .await
     }
 
-    pub async fn delete_by_token(
+    pub async fn delete_by_user_uuid_token(
         database: &crate::database::Database,
+        user_uuid: uuid::Uuid,
         token: &str,
     ) -> Result<Option<Self>, crate::database::DatabaseError> {
         let Some(token_start) = token.get(0..16) else {
@@ -226,7 +227,8 @@ impl UserEmailVerification {
             r#"
             WITH user_email_verifications AS (
                 DELETE FROM user_email_verifications
-                WHERE user_email_verifications.token_start = $1
+                WHERE user_email_verifications.user_uuid = $4
+                AND user_email_verifications.token_start = $1
                 AND user_email_verifications.created > NOW() - make_interval(hours => $3)
                 AND user_email_verifications.token = crypt($2, user_email_verifications.token)
                 RETURNING *
@@ -240,6 +242,7 @@ impl UserEmailVerification {
         .bind(token_start)
         .bind(token)
         .bind(TOKEN_VALIDITY_HOURS)
+        .bind(user_uuid)
         .fetch_optional(database.write())
         .await?;
 

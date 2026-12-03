@@ -99,7 +99,7 @@ mod post {
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
-        #[garde(email)]
+        #[garde(email, custom(shared::utils::validate_not_internal_email))]
         #[schema(format = "email")]
         email: compact_str::CompactString,
         #[garde(custom(shared::permissions::validate_server_permissions))]

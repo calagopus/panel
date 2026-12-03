@@ -1651,6 +1651,8 @@
             "oauthFailed": "Die Anmeldung über den Anbieter ist fehlgeschlagen ({code}). Bitte versuche es erneut.",
             "accountPasswordLoginDisabled": "Die Passwort-Anmeldung ist für diesen Account deaktiviert, melde dich stattdessen mit einem Sicherheitsschlüssel oder einer der folgenden Optionen an.",
             "securityKeyRequired": "Dieser Account erfordert eine Zwei-Faktor-Authentifizierung, melde dich stattdessen mit einem Sicherheitsschlüssel an.",
+            "emailNotVerified": "Deine E-Mail-Adresse ist bei diesem Anbieter nicht bestätigt. Bestätige sie dort zuerst und versuche es dann erneut.",
+            "emailReserved": "Der Anbieter hat eine reservierte E-Mail-Adresse geliefert, die nicht für einen Account verwendet werden kann.",
             "passwordLoginDisabled": "Die Anmeldung mit Passwort ist in diesem Panel deaktiviert, nutze stattdessen eine der Optionen unten."
           },
           "passkey": {
@@ -1762,7 +1764,8 @@
         "verifyEmail": {
           "title": "E-Mail bestätigen",
           "success": "Deine E-Mail-Adresse **{email}** wurde bestätigt.",
-          "failed": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordere einen neuen an und versuche es erneut."
+          "failed": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordere einen neuen an und versuche es erneut.",
+          "loginRequired": "Melde dich bei dem Account an, für den dieser Link gesendet wurde, und öffne den Link danach erneut."
         },
         "resetPassword": {
           "title": "Passwort zurücksetzen",
@@ -1900,6 +1903,7 @@
             "verifyEmail": {
               "title": "E-Mail-Bestätigung erforderlich",
               "description": "Bitte bestätige **{email}**, um das Panel weiter zu nutzen. Der Bestätigungslink liegt in deinem Postfach.",
+              "descriptionCredentials": "Bitte bestätige **{email}**, bevor du Sicherheitsschlüssel, API-Schlüssel, SSH-Schlüssel, Zwei-Faktor oder verknüpfte Accounts hinzufügst. Der Bestätigungslink liegt in deinem Postfach.",
               "sent": "Bestätigungs-E-Mail an {email} gesendet.",
               "button": {
                 "resend": "Bestätigungs-E-Mail erneut senden"
@@ -2830,6 +2834,8 @@
                   "emailVerificationRequired": "E-Mail-Bestätigung erforderlich",
                   "emailVerificationRequiredDescription": "Neue Benutzer müssen ihre E-Mail-Adresse bestätigen, bevor sie das Panel nutzen können. Erfordert einen konfigurierten Mail-Transport.",
                   "emailTwoFactorEnabledNoMail": "Es ist kein Mail-Transport konfiguriert, daher können keine Anmeldecodes gesendet werden. Konfiguriere zuerst einen im Tab E-Mail.",
+                  "emailVerificationRequiredForCredentials": "Bestätigte E-Mail für Zugangsdaten erfordern",
+                  "emailVerificationRequiredForCredentialsDescription": "Nutzer müssen ihre E-Mail-Adresse bestätigen, bevor sie Sicherheitsschlüssel, API-Schlüssel, SSH-Schlüssel, Zwei-Faktor oder verknüpfte Accounts hinzufügen, und E-Mail-Änderungen müssen immer bestätigt werden. Gilt auch, solange E-Mail-Bestätigung erforderlich ist. Erfordert einen konfigurierten Mail-Transport.",
                   "emailVerificationRequiredNoMail": "Es ist kein Mail-Transport konfiguriert, daher können keine Bestätigungs-E-Mails gesendet werden. Konfiguriere zuerst einen im Tab E-Mail.",
                   "emailRequiresMail": "Dies benötigt einen Mail-Transport, deaktiviere es oder konfiguriere einen im Tab E-Mail.",
                   "registrationEnabledNoPasswordLogin": "Die lokale Registrierung verwendet Passwörter und funktioniert daher nicht, solange die Passwort-Anmeldung deaktiviert ist.",
@@ -5723,6 +5729,8 @@
                   "identifierPathDescription": "Der Pfad, mit dem die eindeutige Benutzerkennung aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
                   "emailPath": "E-Mail-Pfad",
                   "emailPathDescription": "Der Pfad, mit dem die E-Mail aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
+                  "emailVerifiedPath": "Pfad für E-Mail-Bestätigung",
+                  "emailVerifiedPathDescription": "Der Pfad zum Claim, mit dem der Anbieter bestätigt, dass die E-Mail verifiziert ist (https://serdejsonpath.live). Neue Accounts mit Claim true starten mit bestätigter E-Mail. Andernfalls erhält der Account eine Platzhalter-E-Mail und der Nutzer bestätigt die angegebene Adresse nach der Anmeldung per E-Mail. Leer lassen, wenn der Anbieter keinen solchen Claim liefert.",
                   "usernamePath": "Benutzername-Pfad",
                   "usernamePathDescription": "Der Pfad, mit dem der Benutzername aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
                   "nameFirstPath": "Vorname-Pfad",
@@ -5735,6 +5743,8 @@
                   "avatarOverwrite": "Vorhandene Avatare überschreiben",
                   "avatarOverwriteDescription": "Importiert den Avatar bei jedem Login neu und ersetzt dabei einen vom Benutzer selbst gesetzten. Ist dies aus, wird der Avatar nur für Benutzer importiert, die keinen haben.",
                   "loginOnly": "Nur Login erlauben",
+                  "registrationRequireVerifiedEmail": "Bestätigte E-Mail für Registrierung erfordern",
+                  "registrationRequireVerifiedEmailDescription": "Legt keine neuen Accounts an, solange der Claim aus dem Pfad für E-Mail-Bestätigung nicht true ist. Ohne Pfad für E-Mail-Bestätigung ohne Wirkung.",
                   "loginBypassTwoFactor": "2FA beim Login umgehen",
                   "loginBypassTwoFactorDescription": "Erlaubt Benutzern, die sich mit diesem Anbieter anmelden, ihre Panel-2FA zu umgehen.",
                   "linkViewable": "Verknüpfung für Benutzer sichtbar",

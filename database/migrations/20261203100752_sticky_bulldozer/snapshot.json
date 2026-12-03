@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "bc81c8fe-6c4e-4094-967b-855b07e41327",
+  "prevIds": [
+    "80219ac4-c2bb-404e-9886-d33d503dfa4a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "email_verified_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.email_verified_path",
+        "n|col|public.oauth_providers.email_verified_path",
+        "e|col|public.oauth_providers.email_verified_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "registration_require_verified_email"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.registration_require_verified_email",
+        "n|col|public.oauth_providers.registration_require_verified_email",
+        "e|col|public.oauth_providers.registration_require_verified_email"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "email_verified_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "registration_require_verified_email",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

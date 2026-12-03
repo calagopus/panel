@@ -128,6 +128,12 @@ mod post {
         permissions.has_user_permission("ssh-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         let ssh_keys_lock = state
             .cache
             .lock(

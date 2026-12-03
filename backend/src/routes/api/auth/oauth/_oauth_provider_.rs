@@ -27,6 +27,7 @@ use shared::{
         oauth_provider::{OAuthProvider, OAuthProviderInfo},
         user::User,
         user_activity::UserActivity,
+        user_email_verification::UserEmailVerification,
         user_oauth_link::UserOAuthLink,
         user_session::UserSession,
     },
@@ -245,6 +246,12 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                 .ok();
                         }
                     };
+
+                if !user.can_add_credentials(&*state.settings.get().await?) {
+                    return ApiResponse::error("a verified email is required to add credentials")
+                        .with_status(StatusCode::CONFLICT)
+                        .ok();
+                }
 
                 session
                     .update_last_used(
@@ -483,12 +490,42 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                 .ok();
                         }
 
+                        let email_verified = oauth_provider.extract_email_verified(&info.info)?;
+                        if email_verified == Some(false) && oauth_provider.registration_require_verified_email {
+                            return ApiResponse::new(Body::empty())
+                                .with_header("Location", format!("{app_url}/auth/login?error=email_not_verified"))
+                                .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .ok();
+                        }
+
                         let username = oauth_provider.extract_username(&info.info)?;
-                        let email: compact_str::CompactString = oauth_provider.extract_email(&info.info)?.into();
+                        let claimed_email: compact_str::CompactString = oauth_provider.extract_email(&info.info)?.into();
                         let name_first: Option<compact_str::CompactString> = oauth_provider.extract_name_first(&info.info)?.map(Into::into);
                         let name_last: Option<compact_str::CompactString> = oauth_provider.extract_name_last(&info.info)?.map(Into::into);
                         let language = settings.app.language.clone();
                         drop(settings);
+
+                        if oauth_provider.email_path.is_some() && shared::utils::is_internal_email(&claimed_email) {
+                            return ApiResponse::new(Body::empty())
+                                .with_header("Location", format!("{app_url}/auth/login?error=email_reserved"))
+                                .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .ok();
+                        }
+
+                        let pending_email = (email_verified == Some(false)).then(|| claimed_email.clone());
+                        if let Some(pending_email) = &pending_email
+                            && User::by_email(&state.database, pending_email).await?.is_some()
+                        {
+                            return ApiResponse::new(Body::empty())
+                                .with_header("Location", format!("{app_url}/auth/login?error=user_already_exists"))
+                                .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .ok();
+                        }
+                        let email: compact_str::CompactString = if pending_email.is_some() {
+                            shared::utils::generate_internal_email().into()
+                        } else {
+                            claimed_email
+                        };
 
                         let mut attempt_username = compact_str::CompactString::from(username.as_str());
                         let mut attempts = 0;
@@ -504,7 +541,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                 admin: false,
                                 frozen: false,
                                 suspended: false,
-                                verify_email: false,
+                                verify_email: email_verified == Some(true),
                                 send_email: false,
                                 language: language.clone(),
                             };
@@ -537,6 +574,35 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         match shared::models::user_oauth_link::UserOAuthLink::create(&state, options).await {
                             Ok(_) => {},
                             Err(err) => return ApiResponse::from(err).ok(),
+                        }
+
+                        if let Some(pending_email) = pending_email {
+                            match UserEmailVerification::create(&state.database, user.uuid, &pending_email).await {
+                                Ok(token) => {
+                                    if let Err(err) = UserEmailVerification::send(
+                                        &state,
+                                        request_host.as_deref(),
+                                        &user,
+                                        &pending_email,
+                                        &token,
+                                    )
+                                    .await
+                                    {
+                                        tracing::error!(
+                                            user = %user.uuid,
+                                            "failed to send email verification: {:#?}",
+                                            err
+                                        );
+                                    }
+                                }
+                                Err(err) => {
+                                    tracing::error!(
+                                        user = %user.uuid,
+                                        "failed to create email verification: {:#?}",
+                                        err
+                                    );
+                                }
+                            }
                         }
 
                         apply_oauth_provider_mappings(&state, &oauth_provider, user.uuid, &token, &info).await;

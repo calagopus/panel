@@ -109,6 +109,12 @@ export default function Login() {
         case 'security_key_required':
           setError(t('pages.auth.login.error.securityKeyRequired', {}));
           break;
+        case 'email_not_verified':
+          setError(t('pages.auth.login.error.emailNotVerified', {}));
+          break;
+        case 'email_reserved':
+          setError(t('pages.auth.login.error.emailReserved', {}));
+          break;
         default:
           setError(t('pages.auth.login.error.oauthFailed', { code: error }));
           break;

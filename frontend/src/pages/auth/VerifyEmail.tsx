@@ -37,13 +37,15 @@ export default function VerifyEmail() {
       return;
     }
 
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
     verifyEmail(token)
       .then((response) => {
         setEmail(response.email);
-
-        if (user && user.uuid === response.userUuid) {
-          setUser({ ...user, email: response.email, emailVerified: true });
-        }
+        setUser({ ...user, email: response.email, emailVerified: true });
       })
       .catch((msg) => setError(httpErrorToHuman(msg)))
       .finally(() => setLoading(false));
@@ -76,21 +78,28 @@ export default function VerifyEmail() {
               <Center>
                 <Spinner />
               </Center>
+            ) : !user ? (
+              <>
+                <Text c='dimmed'>{t('pages.auth.verifyEmail.loginRequired', {})}</Text>
+                <Button onClick={() => navigate('/auth/login')} size='md' fullWidth>
+                  {t('pages.auth.button.login', {})}
+                </Button>
+              </>
             ) : error ? (
               <>
                 <Text c='dimmed'>{t('pages.auth.verifyEmail.failed', {})}</Text>
-                {user && !user.emailVerified && (
+                {!user.emailVerified && (
                   <Button onClick={doResendVerification} loading={resending} size='md' fullWidth>
                     {t('pages.account.account.alert.verifyEmail.button.resend', {})}
                   </Button>
                 )}
                 <Button
-                  variant={user && !user.emailVerified ? 'light' : undefined}
-                  onClick={() => navigate(user ? '/account' : '/auth/login')}
+                  variant={!user.emailVerified ? 'light' : undefined}
+                  onClick={() => navigate('/account')}
                   size='md'
                   fullWidth
                 >
-                  {user ? t('common.button.continue', {}) : t('pages.auth.button.login', {})}
+                  {t('common.button.continue', {})}
                 </Button>
               </>
             ) : (
@@ -101,8 +110,8 @@ export default function VerifyEmail() {
                 <Text c='dimmed' className='text-center'>
                   {t('pages.auth.verifyEmail.success', { email }).md()}
                 </Text>
-                <Button onClick={() => navigate(user ? '/' : '/auth/login')} size='md' fullWidth>
-                  {user ? t('common.button.continue', {}) : t('pages.auth.button.login', {})}
+                <Button onClick={() => navigate('/')} size='md' fullWidth>
+                  {t('common.button.continue', {})}
                 </Button>
               </>
             )}

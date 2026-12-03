@@ -41,6 +41,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     emailTwoFactorEnabled: false,
     twoFactorAcceptedMethods: ['totp', 'security_key'],
     emailVerificationRequired: false,
+    emailVerificationRequiredForCredentials: false,
     sessionCookie: '',
     sessionDurationSeconds: 3600,
     telemetryEnabled: true,

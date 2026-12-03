@@ -49,6 +49,7 @@ pub struct AppSettingsApp {
     pub two_factor_accepted_methods: Vec<TwoFactorMethod>,
 
     pub email_verification_required: bool,
+    pub email_verification_required_for_credentials: bool,
 
     pub session_cookie: compact_str::CompactString,
     pub session_duration_seconds: u64,
@@ -146,6 +147,11 @@ impl SettingsSerializeExt for AppSettingsApp {
                 "email_verification_required",
                 self.email_verification_required.to_compact_string(),
             )
+            .write_raw_setting(
+                "email_verification_required_for_credentials",
+                self.email_verification_required_for_credentials
+                    .to_compact_string(),
+            )
             .write_raw_setting("session_cookie", &*self.session_cookie)
             .write_raw_setting(
                 "session_duration_seconds",
@@ -182,6 +188,7 @@ impl AppSettingsApp {
             email_two_factor_enabled: false,
             two_factor_accepted_methods: TwoFactorMethod::DEFAULT_ACCEPTED.to_vec(),
             email_verification_required: false,
+            email_verification_required_for_credentials: false,
             session_cookie: "calagopus_session".into(),
             session_duration_seconds: 7 * 24 * 3600,
             telemetry_enabled: true,
@@ -243,6 +250,10 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
                 .take_raw_setting("email_verification_required")
                 .map(|s| s == "true")
                 .unwrap_or(false),
+            email_verification_required_for_credentials: deserializer
+                .take_raw_setting("email_verification_required_for_credentials")
+                .map(|s| s == "true")
+                .unwrap_or(false),
             session_cookie: deserializer
                 .take_raw_setting("session_cookie")
                 .unwrap_or_else(|| "calagopus_session".into()),
@@ -284,6 +295,7 @@ mod tests {
             email_two_factor_enabled: false,
             two_factor_accepted_methods: Vec::new(),
             email_verification_required: false,
+            email_verification_required_for_credentials: false,
             session_cookie: "session".into(),
             session_duration_seconds: 3600,
             telemetry_enabled: false,

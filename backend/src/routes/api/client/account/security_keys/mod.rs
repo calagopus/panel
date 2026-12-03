@@ -132,6 +132,12 @@ mod post {
         permissions.has_user_permission("security-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         let settings = state.settings.get().await?;
         if !settings.webauthn.enabled {
             return ApiResponse::error("security keys are disabled")

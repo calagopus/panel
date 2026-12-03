@@ -55,6 +55,12 @@ mod post {
         permissions.has_user_permission("api-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         let api_key =
             match UserApiKey::by_user_uuid_uuid(&state.database, user.uuid, api_key).await? {
                 Some(api_key) => api_key,

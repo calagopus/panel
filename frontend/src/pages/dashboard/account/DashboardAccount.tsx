@@ -30,6 +30,9 @@ export default function DashboardAccount() {
 
   const requireTwoFactorActivation = Boolean(user?.requireTwoFactor && !user?.twoFactorSatisfied);
   const requireEmailVerification = Boolean(user?.requireEmailVerification && !user?.emailVerified);
+  const requireCredentialVerification = Boolean(
+    user?.requireEmailVerificationForCredentials && !user?.emailVerified && !requireEmailVerification,
+  );
   const frozen = Boolean(user?.frozen);
 
   const doResendVerification = async () => {
@@ -51,7 +54,7 @@ export default function DashboardAccount() {
         </Alert>
       )}
 
-      {requireEmailVerification && !frozen && (
+      {(requireEmailVerification || requireCredentialVerification) && !frozen && (
         <Alert
           icon={faEnvelopeCircleCheck}
           title={t('pages.account.account.alert.verifyEmail.title', {})}
@@ -59,7 +62,9 @@ export default function DashboardAccount() {
           mb='md'
         >
           <Stack align='flex-start'>
-            {t('pages.account.account.alert.verifyEmail.description', { email: user?.email ?? '' }).md()}
+            {requireEmailVerification
+              ? t('pages.account.account.alert.verifyEmail.description', { email: user?.email ?? '' }).md()
+              : t('pages.account.account.alert.verifyEmail.descriptionCredentials', { email: user?.email ?? '' }).md()}
             <Button size='xs' loading={resending} onClick={doResendVerification}>
               {t('pages.account.account.alert.verifyEmail.button.resend', {})}
             </Button>
@@ -96,7 +101,11 @@ export default function DashboardAccount() {
         />
 
         <PasswordContainer requireTwoFactorActivation={requireTwoFactorActivation} />
-        <EmailContainer requireTwoFactorActivation={requireTwoFactorActivation && !requireEmailVerification} />
+        <EmailContainer
+          requireTwoFactorActivation={
+            requireTwoFactorActivation && !requireEmailVerification && !requireCredentialVerification
+          }
+        />
         <TwoFactorContainer />
         <PasswordLoginContainer requireTwoFactorActivation={requireTwoFactorActivation} />
         <AccountContainer requireTwoFactorActivation={requireTwoFactorActivation} />

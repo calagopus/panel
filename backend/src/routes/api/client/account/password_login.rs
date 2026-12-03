@@ -58,6 +58,14 @@ mod put {
         }
 
         if data.disabled {
+            if !user.can_add_credentials(&*state.settings.get().await?) {
+                return ApiResponse::error(
+                    "a verified email is required to disable password login",
+                )
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+            }
+
             let webauthn_enabled = state.settings.get_as(|s| s.webauthn.enabled).await?;
 
             if !(user.has_security_key && webauthn_enabled) {

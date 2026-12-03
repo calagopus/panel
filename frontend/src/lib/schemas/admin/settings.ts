@@ -34,6 +34,7 @@ export const adminSettingsApplicationSchema = z.object({
   emailTwoFactorEnabled: z.boolean(),
   twoFactorAcceptedMethods: z.array(twoFactorMethod),
   emailVerificationRequired: z.boolean(),
+  emailVerificationRequiredForCredentials: z.boolean().default(false),
   sessionCookie: z.string().min(1).max(255),
   sessionDurationSeconds: z.number().min(60).max(31536000),
   telemetryEnabled: z.boolean(),

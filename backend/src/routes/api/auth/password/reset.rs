@@ -9,7 +9,8 @@ mod post {
         ApiError, GetState,
         models::{
             ByUuid, CreatableModel, user::User, user_activity::UserActivity,
-            user_password_reset::UserPasswordReset, user_session::UserSession,
+            user_email_verification::UserEmailVerification, user_password_reset::UserPasswordReset,
+            user_session::UserSession,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -100,6 +101,7 @@ mod post {
             .await?;
 
         UserSession::delete_by_user_uuid_except(&state.database, token.user.uuid, None).await?;
+        UserEmailVerification::delete_by_user_uuid(&state.database, token.user.uuid).await?;
 
         sqlx::query!(
             "UPDATE users

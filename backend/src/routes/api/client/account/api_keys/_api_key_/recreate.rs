@@ -42,6 +42,12 @@ mod post {
         permissions.has_user_permission("api-keys.recreate")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         if auth.api_key_uuid() == Some(api_key) {
             return ApiResponse::error("unable to recreate the api key currently in use")
                 .with_status(StatusCode::BAD_REQUEST)

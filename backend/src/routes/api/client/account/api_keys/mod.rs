@@ -145,6 +145,12 @@ mod post {
         permissions.has_user_permission("api-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         if !permissions.scope().covers(
             &data.user_permissions,
             &data.admin_permissions,

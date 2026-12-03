@@ -469,7 +469,27 @@ impl User {
     ) -> Result<(Self, bool), crate::database::DatabaseError> {
         let mut user_created = false;
         let user = match Self::by_email(&state.database, email).await? {
-            Some(user) => user,
+            Some(user) => {
+                if !user.can_add_credentials(&*state.settings.get().await?)
+                    && (user.has_password
+                        || user.has_security_key
+                        || super::user_oauth_link::UserOAuthLink::exists_usable_by_user_uuid(
+                            &state.database,
+                            user.uuid,
+                        )
+                        .await?)
+                {
+                    return Err(anyhow::Error::new(
+                        crate::response::DisplayError::new(
+                            "user has not verified their email yet, ask them to verify it first",
+                        )
+                        .with_status(StatusCode::CONFLICT),
+                    )
+                    .into());
+                }
+
+                user
+            }
             None => {
                 if !state
                     .settings
@@ -1065,6 +1085,22 @@ impl User {
             && !matches!(settings.mail_mode, crate::settings::MailMode::None)
     }
 
+    pub fn require_email_verification_for_credentials(
+        &self,
+        settings: &crate::settings::AppSettings,
+    ) -> bool {
+        (settings.app.email_verification_required
+            || settings.app.email_verification_required_for_credentials)
+            && !matches!(settings.mail_mode, crate::settings::MailMode::None)
+            && !crate::utils::is_internal_email(&self.email)
+    }
+
+    /// Whether the user may add anything that signs in or acts as them. Until the email is
+    /// verified the account may belong to someone who registered with another person's address.
+    pub fn can_add_credentials(&self, settings: &crate::settings::AppSettings) -> bool {
+        self.email_verified || !self.require_email_verification_for_credentials(settings)
+    }
+
     pub async fn into_api_full_object(
         self,
         state: &crate::State,
@@ -1077,6 +1113,8 @@ impl User {
         let two_factor_satisfied = self.satisfies_two_factor(settings);
         let two_factor_methods = self.two_factor_methods(settings);
         let require_email_verification = self.require_email_verification(settings);
+        let require_email_verification_for_credentials =
+            self.require_email_verification_for_credentials(settings);
 
         let role = if let Some(r) = self.role {
             Some(r.into_admin_api_object(state, ()).await?)
@@ -1107,6 +1145,7 @@ impl User {
                 two_factor_satisfied,
                 email_verified: self.email_verified,
                 require_email_verification,
+                require_email_verification_for_credentials,
                 password_login_disabled: self.password_login_disabled,
                 language: self.language,
                 has_password: self.has_password,
@@ -1168,6 +1207,8 @@ impl IntoAdminApiObject for User {
         let two_factor_satisfied = self.satisfies_two_factor(settings);
         let two_factor_methods = self.two_factor_methods(settings);
         let require_email_verification = self.require_email_verification(settings);
+        let require_email_verification_for_credentials =
+            self.require_email_verification_for_credentials(settings);
 
         let role = if let Some(r) = self.role {
             Some(r.into_admin_api_object(state, ()).await?)
@@ -1199,6 +1240,7 @@ impl IntoAdminApiObject for User {
                 two_factor_satisfied,
                 email_verified: self.email_verified,
                 require_email_verification,
+                require_email_verification_for_credentials,
                 password_login_disabled: self.password_login_disabled,
                 language: self.language,
                 has_password: self.has_password,
@@ -1704,6 +1746,7 @@ pub struct ApiFullUser {
 
     pub email_verified: bool,
     pub require_email_verification: bool,
+    pub require_email_verification_for_credentials: bool,
     pub password_login_disabled: bool,
 
     pub language: compact_str::CompactString,
@@ -1743,6 +1786,7 @@ pub struct AdminApiUser {
 
     pub email_verified: bool,
     pub require_email_verification: bool,
+    pub require_email_verification_for_credentials: bool,
     pub password_login_disabled: bool,
 
     pub language: compact_str::CompactString,

@@ -135,6 +135,36 @@ pub fn validate_host(host: &compact_str::CompactString, _context: &()) -> Result
     Ok(())
 }
 
+pub const INTERNAL_EMAIL_DOMAIN: &str = "oauth.c7s.rs";
+
+/// Placeholder address for accounts without a usable email, nobody receives mail for it.
+pub fn generate_internal_email() -> String {
+    use rand::distr::SampleString;
+
+    format!(
+        "{}@{INTERNAL_EMAIL_DOMAIN}",
+        rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 10)
+    )
+}
+
+/// Whether the address is on `c7s.rs` or any subdomain of it, which is reserved for placeholders.
+pub fn is_internal_email(email: &str) -> bool {
+    let Some((_, domain)) = email.rsplit_once('@') else {
+        return false;
+    };
+    let domain = domain.trim().trim_end_matches('.').to_ascii_lowercase();
+
+    domain == "c7s.rs" || domain.ends_with(".c7s.rs")
+}
+
+pub fn validate_not_internal_email(email: &str, _context: &()) -> Result<(), garde::Error> {
+    if is_internal_email(email) {
+        return Err(garde::Error::new("must not be a reserved email address"));
+    }
+
+    Ok(())
+}
+
 pub fn validate_http_url(url: &reqwest::Url, _context: &()) -> Result<(), garde::Error> {
     if !matches!(url.scheme(), "http" | "https") {
         return Err(garde::Error::new("must be a http or https url"));

@@ -32,6 +32,7 @@ export const adminFullUserSchema = z.lazy(() =>
     twoFactorSatisfied: z.boolean(),
     emailVerified: z.boolean(),
     requireEmailVerification: z.boolean(),
+    requireEmailVerificationForCredentials: z.boolean().default(false),
     passwordLoginDisabled: z.boolean(),
     hasPassword: z.boolean(),
   }),

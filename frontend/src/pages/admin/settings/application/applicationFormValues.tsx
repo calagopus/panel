@@ -19,6 +19,7 @@ export const applicationEmptyFormValues: ApplicationFormValues = {
   emailTwoFactorEnabled: false,
   twoFactorAcceptedMethods: ['totp', 'security_key'],
   emailVerificationRequired: false,
+  emailVerificationRequiredForCredentials: false,
   sessionCookie: '',
   sessionDurationSeconds: 3600,
   telemetryEnabled: true,
@@ -36,7 +37,13 @@ interface ApplicationFormFieldsOptions {
   onPasswordLoginToggle: (checked: boolean) => void;
   twoFactorAvailability: TwoFactorAvailability;
   selectedTwoFactorMethods: ApplicationFormValues['twoFactorAcceptedMethods'];
-  values: Pick<ApplicationFormValues, 'emailTwoFactorEnabled' | 'emailVerificationRequired' | 'passwordLoginEnabled'>;
+  values: Pick<
+    ApplicationFormValues,
+    | 'emailTwoFactorEnabled'
+    | 'emailVerificationRequired'
+    | 'emailVerificationRequiredForCredentials'
+    | 'passwordLoginEnabled'
+  >;
   twoFactorAcceptedMethodsError?: string;
 }
 
@@ -190,6 +197,15 @@ export function useApplicationFormFields({
         ? t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredNoMail', {})
         : t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredDescription', {}),
       props: mailSwitchProps(values.emailVerificationRequired),
+    },
+    {
+      type: 'switch',
+      name: 'emailVerificationRequiredForCredentials',
+      label: t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredForCredentials', {}),
+      description: noMail
+        ? t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredNoMail', {})
+        : t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredForCredentialsDescription', {}),
+      props: mailSwitchProps(values.emailVerificationRequiredForCredentials),
     },
     {
       type: 'switch',

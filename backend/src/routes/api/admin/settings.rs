@@ -98,6 +98,8 @@ mod put {
         two_factor_accepted_methods: Option<Vec<shared::settings::app::TwoFactorMethod>>,
         #[garde(skip)]
         email_verification_required: Option<bool>,
+        #[garde(skip)]
+        email_verification_required_for_credentials: Option<bool>,
         #[garde(length(chars, min = 1, max = 255))]
         session_cookie: Option<compact_str::CompactString>,
         #[garde(range(min = 60, max = 31536000))]
@@ -474,6 +476,12 @@ mod put {
             if let Some(email_verification_required) = app.email_verification_required {
                 settings.app.email_verification_required = email_verification_required;
             }
+            if let Some(email_verification_required_for_credentials) =
+                app.email_verification_required_for_credentials
+            {
+                settings.app.email_verification_required_for_credentials =
+                    email_verification_required_for_credentials;
+            }
             if let Some(session_cookie) = app.session_cookie {
                 settings.app.session_cookie = session_cookie;
             }
@@ -828,7 +836,9 @@ mod put {
             .ok();
         }
         if matches!(settings.mail_mode, shared::settings::MailMode::None)
-            && (settings.app.email_two_factor_enabled || settings.app.email_verification_required)
+            && (settings.app.email_two_factor_enabled
+                || settings.app.email_verification_required
+                || settings.app.email_verification_required_for_credentials)
         {
             return ApiResponse::error(
                 "email two-factor and email verification require a mail transport to be configured",

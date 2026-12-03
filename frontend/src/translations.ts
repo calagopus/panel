@@ -1417,6 +1417,9 @@ const baseTranslations = defineTranslations({
               'Password sign-in is turned off for this account, sign in with a security key or one of the options below instead.',
             securityKeyRequired:
               'This account requires two-factor authentication, sign in with a security key instead.',
+            emailNotVerified:
+              'Your email address is not verified with this provider. Verify it there first, then try again.',
+            emailReserved: 'The provider returned a reserved email address that cannot be used for an account.',
             passwordLoginDisabled:
               'Password sign-in is turned off on this panel, use one of the options below instead.',
           },
@@ -1550,6 +1553,7 @@ const baseTranslations = defineTranslations({
           title: 'Verify Email',
           success: 'Your email address **{email}** has been verified.',
           failed: 'This verification link is invalid or has expired. Request a new one and try again.',
+          loginRequired: 'Sign in to the account this link was sent for, then open the link again.',
         },
         resetPassword: {
           title: 'Reset Password',
@@ -1692,6 +1696,8 @@ const baseTranslations = defineTranslations({
               title: 'Email Verification Required',
               description:
                 'Please verify **{email}** to continue using the panel. Check your inbox for the verification link.',
+              descriptionCredentials:
+                'Please verify **{email}** before adding security keys, API keys, SSH keys, two-factor or linked accounts. Check your inbox for the verification link.',
               sent: 'Verification email sent to {email}.',
               button: {
                 resend: 'Resend Verification Email',
@@ -2691,6 +2697,9 @@ const baseTranslations = defineTranslations({
                     'New users must confirm their email address before they can use the panel. Requires a configured mail transport.',
                   emailTwoFactorEnabledNoMail:
                     'No mail transport is configured, so login codes cannot be sent. Configure one on the Mail tab first.',
+                  emailVerificationRequiredForCredentials: 'Require Verified Email for Credentials',
+                  emailVerificationRequiredForCredentialsDescription:
+                    'Users must confirm their email address before adding security keys, API keys, SSH keys, two-factor or linked accounts, and email changes always need confirmation. Also applies while Require Email Verification is on. Requires a configured mail transport.',
                   emailVerificationRequiredNoMail:
                     'No mail transport is configured, so verification emails cannot be sent. Configure one on the Mail tab first.',
                   emailRequiresMail: 'This needs a mail transport, turn it off or configure one on the Mail tab.',
@@ -5742,6 +5751,9 @@ const baseTranslations = defineTranslations({
                   emailPath: 'Email Path',
                   emailPathDescription:
                     'The path used to extract the email from the Info URL response (https://serdejsonpath.live).',
+                  emailVerifiedPath: 'Email Verified Path',
+                  emailVerifiedPathDescription:
+                    'The path to the claim confirming the provider verified the email (https://serdejsonpath.live). New accounts whose claim is true start out verified. Otherwise the account gets a placeholder email and the user confirms the provided address by email after signing in. Leave empty if the provider does not return such a claim.',
                   usernamePath: 'Username Path',
                   usernamePathDescription:
                     'The path used to extract the username from the Info URL response (https://serdejsonpath.live).',
@@ -5759,6 +5771,9 @@ const baseTranslations = defineTranslations({
                   avatarOverwriteDescription:
                     'Re-imports the avatar on every login, replacing one the user set themselves. Off, the avatar is only imported for users that do not have one.',
                   loginOnly: 'Only allow Login',
+                  registrationRequireVerifiedEmail: 'Require Verified Email for Registration',
+                  registrationRequireVerifiedEmailDescription:
+                    'Refuses to create new accounts unless the Email Verified Path claim is true. Has no effect without an Email Verified Path.',
                   loginBypassTwoFactor: 'Bypass 2FA on Login',
                   loginBypassTwoFactorDescription:
                     'Allows users logging in with this provider to bypass their panel 2FA.',
