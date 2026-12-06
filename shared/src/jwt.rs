@@ -60,8 +60,10 @@ pub struct Jwt {
 }
 
 impl Jwt {
-    pub fn new(env: &crate::env::Env) -> Result<Self, jsonwebtoken::errors::Error> {
-        let secret = env.app_encryption_key.as_bytes();
+    pub fn new(
+        encryption_key: &crate::crypt::EncryptionKey,
+    ) -> Result<Self, jsonwebtoken::errors::Error> {
+        let secret = encryption_key.jwt_key();
         Ok(Self {
             encoding_key: EncodingKey::from_secret(secret)?,
             decoding_key: DecodingKey::from_secret(secret)?,

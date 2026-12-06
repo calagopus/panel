@@ -3,6 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod post {
     use axum::http::StatusCode;
+    use axum_extra::extract::cookie::{Cookie, SameSite};
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
@@ -12,7 +13,6 @@ mod post {
         },
         response::{ApiResponse, ApiResponseResult},
     };
-    use tower_cookies::{Cookie, Cookies};
     use utoipa::ToSchema;
 
     #[derive(ToSchema, Serialize)]
@@ -26,7 +26,6 @@ mod post {
         state: GetState,
         request_host: shared::GetRequestHost,
         auth: GetAuthMethod,
-        cookies: Cookies,
     ) -> ApiResponseResult {
         let session = match &**auth {
             AuthMethod::Session(session) => session,
@@ -43,25 +42,22 @@ mod post {
 
         let settings = state.settings.get().await?;
 
-        cookies.add(
-            Cookie::build((settings.app.session_cookie.clone(), ""))
-                .http_only(true)
-                .same_site(tower_cookies::cookie::SameSite::Lax)
-                .secure(
-                    settings
-                        .app
-                        .url_for_host(request_host.as_deref())
-                        .starts_with("https://"),
-                )
-                .path("/")
-                .expires(
-                    tower_cookies::cookie::time::OffsetDateTime::now_utc()
-                        + tower_cookies::cookie::time::Duration::seconds(2),
-                )
-                .build(),
-        );
-
-        ApiResponse::new_serialized(Response {}).ok()
+        ApiResponse::new_serialized(Response {})
+            .with_cookie(
+                Cookie::build((settings.app.session_cookie.clone(), ""))
+                    .http_only(true)
+                    .same_site(SameSite::Lax)
+                    .secure(
+                        settings
+                            .app
+                            .url_for_host(request_host.as_deref())
+                            .starts_with("https://"),
+                    )
+                    .path("/")
+                    .expires(time::OffsetDateTime::now_utc() + time::Duration::seconds(2))
+                    .build(),
+            )
+            .ok()
     }
 }
 

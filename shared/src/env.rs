@@ -174,6 +174,12 @@ impl Env {
             std::process::exit(1);
         }
 
+        if app_encryption_key.len() < 32 {
+            println!(
+                "{}", "Your APP_ENCRYPTION_KEY is shorter than 32 characters. Short keys are easier to guess, consider a longer random key (changing it requires re-entering stored secrets).".red()
+            );
+        }
+
         let app_password_algorithm = match std::env::var("APP_PASSWORD_ALGORITHM")
             .unwrap_or("bcrypt".to_string())
             .trim_matches('"')

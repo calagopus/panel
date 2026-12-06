@@ -333,6 +333,157 @@ pub fn token_digest(token: &str) -> String {
     hex::encode(sha2::Sha256::digest(token.as_bytes()))
 }
 
+const CIPHERTEXT_HEADER: [u8; 4] = [b'c', b'7', b's', 0x81];
+const CIPHERTEXT_MIN_LEN: usize = CIPHERTEXT_HEADER.len() + aws_lc_rs::aead::NONCE_LEN + 16;
+const LEGACY_CIPHERTEXT_FIXED: usize = 8 + aws_lc_rs::aead::NONCE_LEN + 32;
+
+/// Keys derived once from `APP_ENCRYPTION_KEY`: an Argon2id root, then an HKDF subkey per purpose
+/// (secrets encrypted at rest, panel JWTs).
+///
+/// Ciphertext is `header || nonce || AES-256-GCM-SIV(data) || tag`, the header bound as AAD. Its last
+/// byte is >= 0x80 so it can never read as the length prefix of the legacy `simple_crypt` layout:
+/// bincode `{ data: Vec<u8>, nonce: [u8; 12], salt: [u8; 32] }`, an LE u64 length, the data, then 44
+/// fixed bytes, keyed by Argon2i(m=4 MiB, t=3) of the raw secret per value. Legacy values still
+/// decrypt, new values are always written in the current format.
+pub struct EncryptionKey {
+    key: aws_lc_rs::aead::RandomizedNonceKey,
+    jwt_key: [u8; 32],
+    secret: Box<[u8]>,
+}
+
+impl EncryptionKey {
+    pub fn new(secret: &str) -> Result<Self, anyhow::Error> {
+        let mut root = [0u8; 32];
+        argon2::Argon2::new(
+            argon2::Algorithm::Argon2id,
+            argon2::Version::V0x13,
+            argon2::Params::new(64 * 1024, 3, 1, Some(root.len()))?,
+        )
+        .hash_password_into(
+            secret.as_bytes(),
+            b"calagopus/encryption-root/v1",
+            &mut root,
+        )?;
+
+        let prk = aws_lc_rs::hkdf::Salt::new(aws_lc_rs::hkdf::HKDF_SHA256, &[]).extract(&root);
+
+        let mut key = [0u8; 32];
+        prk.expand(
+            &[b"calagopus/at-rest/v1"],
+            &aws_lc_rs::aead::AES_256_GCM_SIV,
+        )
+        .and_then(|okm| okm.fill(&mut key))
+        .map_err(|_| anyhow::anyhow!("failed to derive the encryption key"))?;
+
+        let mut jwt_key = [0u8; 32];
+        prk.expand(&[b"calagopus/jwt/v1"], aws_lc_rs::hkdf::HKDF_SHA256)
+            .and_then(|okm| okm.fill(&mut jwt_key))
+            .map_err(|_| anyhow::anyhow!("failed to derive the jwt key"))?;
+
+        Ok(Self {
+            key: aws_lc_rs::aead::RandomizedNonceKey::new(&aws_lc_rs::aead::AES_256_GCM_SIV, &key)
+                .map_err(|_| anyhow::anyhow!("failed to create the encryption key"))?,
+            jwt_key,
+            secret: secret.as_bytes().into(),
+        })
+    }
+
+    #[inline]
+    pub fn jwt_key(&self) -> &[u8] {
+        &self.jwt_key
+    }
+
+    pub fn is_ciphertext(data: &[u8]) -> bool {
+        (data.len() >= CIPHERTEXT_MIN_LEN && data.starts_with(&CIPHERTEXT_HEADER))
+            || Self::is_legacy_ciphertext(data)
+    }
+
+    /// Legacy values cost an Argon2i derivation each, so they belong on a blocking thread.
+    pub fn is_legacy_ciphertext(data: &[u8]) -> bool {
+        data.len() >= LEGACY_CIPHERTEXT_FIXED
+            && data[..8]
+                .try_into()
+                .map(u64::from_le_bytes)
+                .is_ok_and(|len| {
+                    len.checked_add(LEGACY_CIPHERTEXT_FIXED as u64) == Some(data.len() as u64)
+                })
+    }
+
+    pub fn encrypt(&self, data: &[u8]) -> Result<Vec<u8>, anyhow::Error> {
+        let mut sealed = data.to_vec();
+        let nonce = self
+            .key
+            .seal_in_place_append_tag(aws_lc_rs::aead::Aad::from(CIPHERTEXT_HEADER), &mut sealed)
+            .map_err(|_| anyhow::anyhow!("failed to encrypt data"))?;
+
+        let mut ciphertext =
+            Vec::with_capacity(CIPHERTEXT_HEADER.len() + aws_lc_rs::aead::NONCE_LEN + sealed.len());
+        ciphertext.extend_from_slice(&CIPHERTEXT_HEADER);
+        ciphertext.extend_from_slice(nonce.as_ref());
+        ciphertext.extend_from_slice(&sealed);
+
+        Ok(ciphertext)
+    }
+
+    pub fn decrypt(&self, data: &[u8]) -> Result<Vec<u8>, anyhow::Error> {
+        if data.len() >= CIPHERTEXT_MIN_LEN
+            && let Some(rest) = data.strip_prefix(&CIPHERTEXT_HEADER)
+        {
+            let (nonce, sealed) = rest.split_at(aws_lc_rs::aead::NONCE_LEN);
+
+            return Self::open(
+                &self.key,
+                nonce,
+                aws_lc_rs::aead::Aad::from(CIPHERTEXT_HEADER),
+                sealed,
+            );
+        }
+
+        if Self::is_legacy_ciphertext(data) {
+            return self.decrypt_legacy(data);
+        }
+
+        Err(anyhow::anyhow!("data is not a ciphertext"))
+    }
+
+    fn decrypt_legacy(&self, data: &[u8]) -> Result<Vec<u8>, anyhow::Error> {
+        let (sealed, fixed) = data[8..].split_at(data.len() - LEGACY_CIPHERTEXT_FIXED);
+        let (nonce, salt) = fixed.split_at(aws_lc_rs::aead::NONCE_LEN);
+
+        let mut key = [0u8; 32];
+        argon2::Argon2::new(
+            argon2::Algorithm::Argon2i,
+            argon2::Version::V0x13,
+            argon2::Params::new(4096, 3, 1, Some(key.len()))?,
+        )
+        .hash_password_into(&self.secret, salt, &mut key)?;
+
+        let key = aws_lc_rs::aead::RandomizedNonceKey::new(&aws_lc_rs::aead::AES_256_GCM_SIV, &key)
+            .map_err(|_| anyhow::anyhow!("failed to create the legacy encryption key"))?;
+
+        Self::open(&key, nonce, aws_lc_rs::aead::Aad::empty(), sealed)
+    }
+
+    fn open<A: AsRef<[u8]>>(
+        key: &aws_lc_rs::aead::RandomizedNonceKey,
+        nonce: &[u8],
+        aad: aws_lc_rs::aead::Aad<A>,
+        sealed: &[u8],
+    ) -> Result<Vec<u8>, anyhow::Error> {
+        let nonce = aws_lc_rs::aead::Nonce::try_assume_unique_for_key(nonce)
+            .map_err(|_| anyhow::anyhow!("invalid nonce"))?;
+
+        let mut buffer = sealed.to_vec();
+        let len = key
+            .open_in_place(nonce, aad, &mut buffer)
+            .map_err(|_| anyhow::anyhow!("failed to decrypt data -> invalid key"))?
+            .len();
+        buffer.truncate(len);
+
+        Ok(buffer)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -536,6 +687,111 @@ mod tests {
             serde_json::from_str::<EncryptedString>(&encoded).unwrap(),
             encrypted
         );
+    }
+
+    // EncryptionKey
+    static KEY: LazyLock<EncryptionKey> =
+        LazyLock::new(|| EncryptionKey::new("test-encryption-key").unwrap());
+
+    const LEGACY_VECTOR: &str = "HQAAAAAAAADcZae4Od2crQIeXUGUyZtQxGUL78uKZ8bE4JhUYHXxILDHZ95FhnY986OJd7jHhvNyntjMlndZA/FZeMfQNef8EDiXeBW2RU+4";
+
+    #[test]
+    fn encryption_key_decrypts_legacy_simple_crypt_values_only_with_the_same_secret() {
+        use base64::Engine;
+
+        let legacy = crate::database::BASE64_ENGINE
+            .decode(LEGACY_VECTOR)
+            .unwrap();
+
+        assert!(EncryptionKey::is_legacy_ciphertext(&legacy));
+        assert!(EncryptionKey::is_ciphertext(&legacy));
+        assert_eq!(KEY.decrypt(&legacy).unwrap(), b"legacy secret");
+
+        let other = EncryptionKey::new("other-encryption-key").unwrap();
+        assert!(other.decrypt(&legacy).is_err());
+    }
+
+    #[test]
+    fn encryption_key_round_trips_empty_short_and_multi_kilobyte_data() {
+        let large: Vec<u8> = (0..8192).map(|i| (i % 251) as u8).collect();
+
+        for data in [&b""[..], b"x", b"hunter2", &large] {
+            assert_eq!(KEY.decrypt(&KEY.encrypt(data).unwrap()).unwrap(), data);
+        }
+    }
+
+    #[test]
+    fn encryption_key_output_has_header_nonce_and_tag_and_a_fresh_nonce_each_time() {
+        let first = KEY.encrypt(b"hunter2").unwrap();
+        let second = KEY.encrypt(b"hunter2").unwrap();
+
+        assert_eq!(first.len(), 4 + 12 + 7 + 16);
+        assert_eq!(&first[..4], &[b'c', b'7', b's', 0x81]);
+        assert_ne!(first[4..16], second[4..16]);
+        assert_ne!(first, second);
+    }
+
+    #[test]
+    fn encryption_key_rejects_tampered_header_nonce_body_or_tag() {
+        let encrypted = KEY.encrypt(b"hunter2").unwrap();
+
+        for index in [0, 3, 4, 15, 16, encrypted.len() - 17, encrypted.len() - 1] {
+            let mut tampered = encrypted.clone();
+            tampered[index] ^= 0x01;
+
+            assert!(KEY.decrypt(&tampered).is_err(), "byte {index}");
+        }
+        assert!(KEY.decrypt(&encrypted[..encrypted.len() - 1]).is_err());
+    }
+
+    #[test]
+    fn encryption_key_rejects_values_encrypted_under_another_secret() {
+        let other = EncryptionKey::new("other-encryption-key").unwrap();
+
+        assert!(KEY.decrypt(&other.encrypt(b"hunter2").unwrap()).is_err());
+    }
+
+    #[test]
+    fn encryption_key_output_never_classifies_as_legacy() {
+        for len in (0..=64).chain([1024, 4096]) {
+            let encrypted = KEY.encrypt(&vec![0; len]).unwrap();
+
+            assert!(EncryptionKey::is_ciphertext(&encrypted), "len {len}");
+            assert!(
+                !EncryptionKey::is_legacy_ciphertext(&encrypted),
+                "len {len}"
+            );
+        }
+    }
+
+    #[test]
+    fn encryption_key_jwt_key_is_a_stable_32_byte_subkey_per_secret() {
+        let same = EncryptionKey::new("test-encryption-key").unwrap();
+        let other = EncryptionKey::new("other-encryption-key").unwrap();
+
+        assert_eq!(KEY.jwt_key().len(), 32);
+        assert_eq!(KEY.jwt_key(), same.jwt_key());
+        assert_ne!(KEY.jwt_key(), other.jwt_key());
+        assert_ne!(KEY.jwt_key(), b"test-encryption-key");
+    }
+
+    #[test]
+    fn encryption_key_rejects_non_ciphertext_without_panicking() {
+        let mut header_only_short = vec![b'c', b'7', b's', 0x81];
+        header_only_short.resize(31, 0);
+        let garbage: Vec<u8> = (0..100).map(|i| (i * 37 % 256) as u8).collect();
+
+        for data in [
+            &b""[..],
+            b"c7s",
+            &[b'c', b'7', b's', 0x81],
+            &header_only_short,
+            b"hunter2",
+            &garbage,
+        ] {
+            assert!(!EncryptionKey::is_ciphertext(data), "{data:?}");
+            assert!(KEY.decrypt(data).is_err(), "{data:?}");
+        }
     }
 
     #[test]

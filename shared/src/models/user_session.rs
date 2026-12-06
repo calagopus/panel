@@ -5,6 +5,7 @@ use crate::{
     },
     prelude::*,
 };
+use axum_extra::extract::cookie::{Cookie, SameSite};
 use compact_str::ToCompactString;
 use garde::Validate;
 use rand::{RngExt, distr::SampleString};
@@ -16,7 +17,6 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, LazyLock},
 };
-use tower_cookies::Cookie;
 use utoipa::ToSchema;
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -355,7 +355,7 @@ impl UserSession {
 
         Ok(Cookie::build((settings.app.session_cookie.clone(), key))
             .http_only(true)
-            .same_site(tower_cookies::cookie::SameSite::Lax)
+            .same_site(SameSite::Lax)
             .secure(
                 settings
                     .app
@@ -364,10 +364,8 @@ impl UserSession {
             )
             .path("/")
             .expires(
-                tower_cookies::cookie::time::OffsetDateTime::now_utc()
-                    + tower_cookies::cookie::time::Duration::seconds(
-                        settings.app.session_duration_seconds as i64,
-                    ),
+                time::OffsetDateTime::now_utc()
+                    + time::Duration::seconds(settings.app.session_duration_seconds as i64),
             )
             .build())
     }

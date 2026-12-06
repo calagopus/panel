@@ -22,7 +22,6 @@ mod post {
         response::{ApiResponse, ApiResponseResult},
         settings::app::TwoFactorMethod,
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
 
     #[derive(ToSchema, Validate, Deserialize)]
@@ -59,7 +58,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         if let Err(errors) = shared::utils::validate_data(&data) {
@@ -201,7 +199,7 @@ mod post {
             )
             .await?;
 
-            cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+            let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
             if let Err(err) = UserActivity::create(
                 &state,
@@ -237,6 +235,7 @@ mod post {
                         .await?,
                 ),
             })
+            .with_cookie(cookie)
             .ok()
         }
     }

@@ -27,7 +27,6 @@ use std::{
 };
 use tokio::sync::RwLock;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use tower_cookies::CookieManagerLayer;
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa_axum::router::OpenApiRouter;
 
@@ -599,10 +598,12 @@ pub async fn handle_startup() -> Result<
             }),
     ));
 
-    let jwt = Arc::new(shared::jwt::Jwt::new(&env).context("failed to initialize JWT")?);
     let ntp = shared::ntp::Ntp::new();
     let cache = shared::cache::Cache::new(&env).await;
     let database = Arc::new(shared::database::Database::new(&env, cache.clone()).await);
+    let jwt = Arc::new(
+        shared::jwt::Jwt::new(database.encryption_key()).context("failed to initialize JWT")?,
+    );
 
     extensions.set_disabled(shared::settings::fetch_disabled_extensions(&database).await);
 
@@ -1233,7 +1234,6 @@ pub async fn handle_startup() -> Result<
             state.clone(),
             handle_request,
         ))
-        .layer(CookieManagerLayer::new())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             handle_postprocessing,

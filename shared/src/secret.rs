@@ -160,17 +160,11 @@ impl Ciphertext {
         &self.0
     }
 
-    /// `simple_crypt` output is bincode `{ data: Vec<u8>, nonce: [u8; 12], salt: [u8; 32] }`: an LE
-    /// u64 length, the data, then 44 fixed bytes. Matching that shape picks the decoder, so a later
-    /// decrypt failure is a real error (wrong key, corruption) and not a guess.
+    /// Matching a ciphertext shape picks the decoder, so a later decrypt failure is a real error
+    /// (wrong key, corruption) and not a guess.
+    #[inline]
     fn is_layout(bytes: &[u8]) -> bool {
-        const FIXED: u64 = 8 + 12 + 32;
-
-        bytes.len() as u64 >= FIXED
-            && bytes[..8]
-                .try_into()
-                .map(u64::from_le_bytes)
-                .is_ok_and(|len| len.checked_add(FIXED) == Some(bytes.len() as u64))
+        crate::crypt::EncryptionKey::is_ciphertext(bytes)
     }
 
     fn decode(&self) -> Option<Vec<u8>> {
@@ -1195,6 +1189,14 @@ mod tests {
         assert!(!Ciphertext::is_layout(&ciphertext_layout(u64::MAX, 0)));
     }
 
+    #[test]
+    fn is_layout_accepts_current_format_ciphertext() {
+        let key = crate::crypt::EncryptionKey::new("test-encryption-key").unwrap();
+
+        assert!(Ciphertext::is_layout(&key.encrypt(b"").unwrap()));
+        assert!(Ciphertext::is_layout(&key.encrypt(b"hunter2").unwrap()));
+    }
+
     // Ciphertext::decode
     #[test]
     fn decode_accepts_base64_or_zbase32_layouts_only() {
@@ -1213,6 +1215,21 @@ mod tests {
         assert_eq!(
             Ciphertext::from_stored(BASE64_ENGINE.encode(ciphertext_layout(4, 5))).decode(),
             None
+        );
+    }
+
+    #[test]
+    fn decode_accepts_base64_or_zbase32_current_format_ciphertext() {
+        let key = crate::crypt::EncryptionKey::new("test-encryption-key").unwrap();
+        let bytes = key.encrypt(b"hunter2").unwrap();
+
+        assert_eq!(
+            Ciphertext::from_stored(BASE64_ENGINE.encode(&bytes)).decode(),
+            Some(bytes.clone())
+        );
+        assert_eq!(
+            Ciphertext::from_stored(base32::encode(base32::Alphabet::Z, &bytes)).decode(),
+            Some(bytes)
         );
     }
 

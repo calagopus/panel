@@ -3,6 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod post {
     use axum::http::{HeaderMap, StatusCode};
+    use axum_extra::extract::cookie::CookieJar;
     use garde::Validate;
     use serde::{Deserialize, Serialize};
     use shared::{
@@ -14,7 +15,6 @@ mod post {
         prelude::SqlxErrorExt,
         response::{ApiResponse, ApiResponseResult},
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
 
     #[derive(ToSchema, Validate, Deserialize)]
@@ -40,7 +40,7 @@ mod post {
         state: GetState,
         ip: shared::GetIp,
         headers: HeaderMap,
-        cookies: Cookies,
+        cookies: CookieJar,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         if let Err(errors) = shared::utils::validate_data(&data) {

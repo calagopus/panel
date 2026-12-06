@@ -3,6 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod get {
     use axum::{body::Body, extract::Path, http::StatusCode};
+    use axum_extra::extract::cookie::{Cookie, SameSite};
     use oauth2::{
         AuthUrl, ClientId, CsrfToken, PkceCodeChallenge, RedirectUrl, Scope, basic::BasicClient,
     };
@@ -11,7 +12,6 @@ mod get {
         models::{ByUuid, oauth_provider::OAuthProvider},
         response::{ApiResponse, ApiResponseResult},
     };
-    use tower_cookies::{Cookie, Cookies, cookie::SameSite};
 
     #[utoipa::path(get, path = "/", responses(
         (status = TEMPORARY_REDIRECT, body = String),
@@ -21,7 +21,6 @@ mod get {
         state: GetState,
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
-        cookies: Cookies,
         Path(oauth_provider): Path<uuid::Uuid>,
     ) -> ApiResponseResult {
         state
@@ -93,18 +92,17 @@ mod get {
             )
             .await?;
 
-        cookies.add(
-            Cookie::build(("oauth_state", csrf_state.secret().to_owned()))
-                .http_only(true)
-                .same_site(SameSite::Lax)
-                .secure(secure)
-                .path("/api/auth/oauth")
-                .max_age(tower_cookies::cookie::time::Duration::minutes(10))
-                .build(),
-        );
-
         ApiResponse::new(Body::empty())
             .with_header("Location", authorization_url.as_ref())
+            .with_cookie(
+                Cookie::build(("oauth_state", csrf_state.secret().to_owned()))
+                    .http_only(true)
+                    .same_site(SameSite::Lax)
+                    .secure(secure)
+                    .path("/api/auth/oauth")
+                    .max_age(time::Duration::minutes(10))
+                    .build(),
+            )
             .with_status(StatusCode::TEMPORARY_REDIRECT)
             .ok()
     }

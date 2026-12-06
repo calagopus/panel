@@ -5,6 +5,7 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use axum_extra::extract::cookie::{Cookie, CookieJar};
 use compact_str::ToCompactString;
 use shared::{
     models::{
@@ -17,7 +18,6 @@ use shared::{
     response::ApiResponse,
 };
 use std::sync::Arc;
-use tower_cookies::Cookies;
 use utoipa_axum::router::OpenApiRouter;
 
 mod account;
@@ -180,10 +180,31 @@ async fn finalize(
     None
 }
 
+fn with_session_refresh(mut response: Response, session_refresh: Cookie<'_>) -> Response {
+    let prefix = format!("{}=", session_refresh.name());
+
+    // the handler's own session cookie (e.g. logout) must win over the refresh
+    let handler_set_session = response
+        .headers()
+        .get_all(axum::http::header::SET_COOKIE)
+        .iter()
+        .any(|value| value.as_bytes().starts_with(prefix.as_bytes()));
+
+    if !handler_set_session
+        && let Ok(value) = axum::http::HeaderValue::from_str(&session_refresh.to_string())
+    {
+        response
+            .headers_mut()
+            .append(axum::http::header::SET_COOKIE, value);
+    }
+
+    response
+}
+
 pub async fn auth(
     state: GetState,
     ip: shared::GetIp,
-    cookies: Cookies,
+    cookies: CookieJar,
     matched_path: MatchedPath,
     mut req: Request,
     next: Next,
@@ -348,28 +369,28 @@ pub async fn auth(
         let gate = check_account_gates(&auth_user, None, &settings, matched_path.as_str());
         drop(settings);
 
-        cookies.add(
-            match UserSession::get_cookie(
-                &state,
-                req.extensions()
-                    .get::<shared::RequestHost>()
-                    .and_then(|host| host.as_deref()),
-                session_id.value().to_string(),
-            )
-            .await
-            {
-                Ok(cookie) => cookie,
-                Err(err) => return Ok(ApiResponse::from(err).into_response()),
-            },
-        );
+        let session_refresh = match UserSession::get_cookie(
+            &state,
+            req.extensions()
+                .get::<shared::RequestHost>()
+                .and_then(|host| host.as_deref()),
+            session_id.value().to_string(),
+        )
+        .await
+        {
+            Ok(cookie) => cookie,
+            Err(err) => return Ok(ApiResponse::from(err).into_response()),
+        };
 
         if let Some(response) = gate {
-            return Ok(response);
+            return Ok(with_session_refresh(response, session_refresh));
         }
 
         if let Some(response) = finalize(&state, ip, &mut req, auth_user, auth_method).await {
-            return Ok(response);
+            return Ok(with_session_refresh(response, session_refresh));
         }
+
+        return Ok(with_session_refresh(next.run(req).await, session_refresh));
     } else if req.headers().contains_key("Authorization") {
         drop(settings);
 
@@ -436,4 +457,76 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest("/permissions", permissions::router(state))
         .route_layer(axum::middleware::from_fn_with_state(state.clone(), auth))
         .with_state(state.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::SET_COOKIE;
+
+    fn response_with(set_cookies: &[&str]) -> Response {
+        let mut builder = Response::builder();
+        for set_cookie in set_cookies {
+            builder = builder.header(SET_COOKIE, *set_cookie);
+        }
+
+        builder.body(axum::body::Body::empty()).unwrap()
+    }
+
+    fn set_cookies(response: &Response) -> Vec<&str> {
+        response
+            .headers()
+            .get_all(SET_COOKIE)
+            .iter()
+            .map(|value| value.to_str().unwrap())
+            .collect()
+    }
+
+    // with_session_refresh
+    #[test]
+    fn with_session_refresh_appends_the_refresh_cookie_when_none_is_set() {
+        let response = with_session_refresh(
+            response_with(&[]),
+            Cookie::new("calagopus_session", "refreshed"),
+        );
+
+        assert_eq!(set_cookies(&response), ["calagopus_session=refreshed"]);
+    }
+
+    #[test]
+    fn with_session_refresh_keeps_a_session_cookie_the_handler_already_set() {
+        let logout = "calagopus_session=; Max-Age=0; Path=/";
+        let response = with_session_refresh(
+            response_with(&[logout]),
+            Cookie::new("calagopus_session", "refreshed"),
+        );
+
+        assert_eq!(set_cookies(&response), [logout]);
+    }
+
+    #[test]
+    fn with_session_refresh_appends_alongside_cookies_with_other_names() {
+        let response = with_session_refresh(
+            response_with(&["theme=dark"]),
+            Cookie::new("calagopus_session", "refreshed"),
+        );
+
+        let cookies = set_cookies(&response);
+        assert_eq!(cookies.len(), 2);
+        assert!(cookies.contains(&"theme=dark"));
+        assert!(cookies.contains(&"calagopus_session=refreshed"));
+    }
+
+    #[test]
+    fn with_session_refresh_does_not_treat_a_name_prefix_match_as_the_same_cookie() {
+        let response = with_session_refresh(
+            response_with(&["calagopus_session_old=x"]),
+            Cookie::new("calagopus_session", "refreshed"),
+        );
+
+        let cookies = set_cookies(&response);
+        assert_eq!(cookies.len(), 2);
+        assert!(cookies.contains(&"calagopus_session_old=x"));
+        assert!(cookies.contains(&"calagopus_session=refreshed"));
+    }
 }

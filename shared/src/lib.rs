@@ -217,10 +217,11 @@ impl AppState {
             }
         };
 
-        let jwt = Arc::new(jwt::Jwt::new(&env).context("failed to initialize JWT")?);
         let ntp = ntp::Ntp::new();
         let cache = cache::Cache::new(&env).await;
         let database = Arc::new(database::Database::new(&env, cache.clone()).await);
+        let jwt =
+            Arc::new(jwt::Jwt::new(database.encryption_key()).context("failed to initialize JWT")?);
 
         let background_tasks =
             Arc::new(extensions::background_tasks::BackgroundTaskManager::default());

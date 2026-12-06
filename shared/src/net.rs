@@ -59,27 +59,30 @@ impl Resolve for BlockedIpResolver {
 
         Box::pin(async move {
             let lookup = resolver.state.lookup_ip(name.as_str()).await?;
-            let addrs: Addrs = Box::new(SocketAddrs::new(
-                Arc::clone(&resolver.env),
-                resolver.context,
-                lookup,
-                |l| l.iter(),
-            ));
+            let addrs: Addrs = Box::new(SocketAddrs {
+                env: Arc::clone(&resolver.env),
+                context: resolver.context,
+                ips: LookupIps::new(lookup, |lookup| lookup.iter()),
+            });
 
             Ok(addrs)
         })
     }
 }
 
-#[ouroboros::self_referencing]
+self_cell::self_cell!(
+    struct LookupIps {
+        owner: LookupIp,
+
+        #[covariant]
+        dependent: LookupIpIter,
+    }
+);
+
 struct SocketAddrs {
     env: Arc<crate::env::Env>,
     context: &'static str,
-    lookup: LookupIp,
-
-    #[borrows(mut lookup)]
-    #[covariant]
-    iter: LookupIpIter<'this>,
+    ips: LookupIps,
 }
 
 impl Iterator for SocketAddrs {
@@ -87,13 +90,14 @@ impl Iterator for SocketAddrs {
 
     fn next(&mut self) -> Option<Self::Item> {
         let next = self
-            .with_iter_mut(|iter| iter.next())
+            .ips
+            .with_dependent_mut(|_, iter| iter.next())
             .map(|ip_addr| SocketAddr::new(ip_addr, 0))?;
 
-        if is_blocked_ip(&self.borrow_env().app_blocked_cidrs, &next.ip()) {
+        if is_blocked_ip(&self.env.app_blocked_cidrs, &next.ip()) {
             tracing::warn!(
                 "blocking internal IP address in {}: {}",
-                self.borrow_context(),
+                self.context,
                 next.ip()
             );
 

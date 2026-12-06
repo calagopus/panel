@@ -1,6 +1,7 @@
 use crate::{ApiError, database::DatabaseError};
-use accept_header::Accept;
 use axum::response::IntoResponse;
+use headers_accept::Accept;
+use mediatype::{MediaType, names};
 use std::{
     borrow::Cow,
     fmt::{Debug, Display},
@@ -70,24 +71,25 @@ impl ApiResponse {
     /// The same as [`ApiResponse::new_serialized`], preallocating `capacity` bytes for the
     /// serialized JSON body.
     pub fn new_serialized_with_capacity(body: impl serde::Serialize, capacity: usize) -> Self {
-        static AVAILABLE_SERIALIZERS: &[mime::Mime] = &[
-            mime::APPLICATION_JSON,
-            mime::APPLICATION_MSGPACK,
-            mime::TEXT_XML,
-        ];
+        const APPLICATION_JSON: MediaType = MediaType::new(names::APPLICATION, names::JSON);
+        const APPLICATION_MSGPACK: MediaType = MediaType::new(names::APPLICATION, names::MSGPACK);
+        const TEXT_XML: MediaType = MediaType::new(names::TEXT, names::XML);
+        const AVAILABLE_SERIALIZERS: &[MediaType] =
+            &[APPLICATION_JSON, APPLICATION_MSGPACK, TEXT_XML];
 
         let negotiated = ACCEPT_HEADER
             .try_with(|accept| {
                 accept
                     .as_ref()
-                    .and_then(|accept| accept.negotiate(AVAILABLE_SERIALIZERS).ok())
+                    .and_then(|accept| accept.negotiate(AVAILABLE_SERIALIZERS))
             })
             .ok()
             .flatten()
-            .unwrap_or(mime::APPLICATION_JSON);
+            .cloned()
+            .unwrap_or(APPLICATION_JSON);
 
         let (content_type, body) = match negotiated {
-            m if m.essence_str() == mime::APPLICATION_MSGPACK.essence_str() => {
+            m if m == APPLICATION_MSGPACK => {
                 let mut bytes = Vec::new();
                 let mut se = rmp_serde::Serializer::new(&mut bytes)
                     .with_struct_map()
@@ -109,7 +111,7 @@ impl ApiResponse {
                     )
                 }
             }
-            m if m.essence_str() == mime::TEXT_XML.essence_str() => {
+            m if m == TEXT_XML => {
                 let string = quick_xml::se::to_string(&body).unwrap_or_else(|err| {
                     tracing::error!("failed to serialize response body to XML: {:?}", err);
                     "<error>serialization failed</error>".to_string()
@@ -169,6 +171,16 @@ impl ApiResponse {
     pub fn with_header(mut self, key: &'static str, value: impl AsRef<str>) -> Self {
         if let Ok(header_value) = axum::http::HeaderValue::from_str(value.as_ref()) {
             self.headers.insert(key, header_value);
+        }
+
+        self
+    }
+
+    #[inline]
+    pub fn with_cookie(mut self, cookie: axum_extra::extract::cookie::Cookie<'_>) -> Self {
+        if let Ok(header_value) = axum::http::HeaderValue::from_str(&cookie.to_string()) {
+            self.headers
+                .append(axum::http::header::SET_COOKIE, header_value);
         }
 
         self
@@ -297,3 +309,107 @@ impl<'a> Display for DisplayError<'a> {
 }
 
 impl<'a> std::error::Error for DisplayError<'a> {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::{HeaderMap, HeaderValue, header};
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct Payload {
+        name: String,
+        count: u32,
+    }
+
+    fn payload() -> Payload {
+        Payload {
+            name: "node".to_string(),
+            count: 3,
+        }
+    }
+
+    fn negotiate(accept: Option<&'static str>) -> ApiResponse {
+        let mut headers = HeaderMap::new();
+        if let Some(accept) = accept {
+            headers.insert(header::ACCEPT, HeaderValue::from_static(accept));
+        }
+
+        ACCEPT_HEADER.sync_scope(accept_from_headers(&headers), || {
+            ApiResponse::new_serialized(payload())
+        })
+    }
+
+    fn content_type(response: &ApiResponse) -> &str {
+        response.headers[header::CONTENT_TYPE].to_str().unwrap()
+    }
+
+    // new_serialized
+    #[tokio::test]
+    async fn new_serialized_encodes_msgpack_when_the_client_accepts_msgpack() {
+        let response = negotiate(Some("application/msgpack"));
+
+        assert_eq!(content_type(&response), "application/msgpack");
+        let body = axum::body::to_bytes(response.body, usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(rmp_serde::from_slice::<Payload>(&body).unwrap(), payload());
+    }
+
+    #[test]
+    fn new_serialized_encodes_xml_when_the_client_accepts_text_xml() {
+        assert_eq!(content_type(&negotiate(Some("text/xml"))), "text/xml");
+    }
+
+    #[test]
+    fn new_serialized_falls_back_to_json_without_a_task_local_or_a_usable_accept() {
+        assert_eq!(
+            content_type(&ApiResponse::new_serialized(payload())),
+            "application/json"
+        );
+
+        for accept in [
+            None,
+            Some("*/*"),
+            Some("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
+            Some("application/json, text/plain, */*"),
+            Some("image/png"),
+        ] {
+            assert_eq!(
+                content_type(&negotiate(accept)),
+                "application/json",
+                "accept: {accept:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn new_serialized_picks_the_offered_type_with_the_highest_q_value() {
+        assert_eq!(
+            content_type(&negotiate(Some("text/xml;q=0.5, application/msgpack"))),
+            "application/msgpack"
+        );
+        assert_eq!(
+            content_type(&negotiate(Some(
+                "application/msgpack;q=0.1, text/xml;q=0.9"
+            ))),
+            "text/xml"
+        );
+    }
+
+    #[test]
+    fn new_serialized_always_sets_vary_accept() {
+        assert_eq!(
+            ApiResponse::new_serialized(payload()).headers[header::VARY],
+            "Accept"
+        );
+
+        for accept in [None, Some("application/msgpack"), Some("text/xml")] {
+            assert_eq!(
+                negotiate(accept).headers[header::VARY],
+                "Accept",
+                "accept: {accept:?}"
+            );
+        }
+    }
+}

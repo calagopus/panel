@@ -123,7 +123,6 @@ mod post {
         },
         response::{ApiResponse, ApiResponseResult},
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
     use webauthn_rs::prelude::PublicKeyCredential;
 
@@ -148,7 +147,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         let settings = state.settings.get().await?;
@@ -249,7 +247,7 @@ mod post {
         )
         .await?;
 
-        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
         if let Err(err) = UserActivity::create(
             &state,
@@ -285,6 +283,7 @@ mod post {
                 .into_api_full_object(&state, &state.storage.retrieve_urls().await?)
                 .await?,
         })
+        .with_cookie(cookie)
         .ok()
     }
 }

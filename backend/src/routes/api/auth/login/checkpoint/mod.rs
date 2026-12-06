@@ -56,7 +56,6 @@ mod post {
         response::{ApiResponse, ApiResponseResult},
         settings::app::TwoFactorMethod,
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
 
     use crate::routes::api::auth::login::checkpoint::{TwoFactorRequiredJwt, available_methods};
@@ -89,7 +88,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         let payload: TwoFactorRequiredJwt = match state.jwt.verify(&data.confirmation_token) {
@@ -270,13 +268,14 @@ mod post {
         )
         .await?;
 
-        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
         ApiResponse::new_serialized(Response {
             user: user
                 .into_api_full_object(&state, &state.storage.retrieve_urls().await?)
                 .await?,
         })
+        .with_cookie(cookie)
         .ok()
     }
 }

@@ -9,6 +9,7 @@ use axum::{
     http::StatusCode,
     routing::get,
 };
+use axum_extra::extract::cookie::{Cookie, CookieJar};
 use base64::Engine;
 use compact_str::ToCompactString;
 use oauth2::{
@@ -33,7 +34,6 @@ use shared::{
     },
     response::ApiResponse,
 };
-use tower_cookies::Cookies;
 use utoipa_axum::router::OpenApiRouter;
 
 #[derive(Deserialize)]
@@ -122,7 +122,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             ip: shared::GetIp,
             request_host: shared::GetRequestHost,
             headers: axum::http::HeaderMap,
-            cookies: Cookies,
+            cookies: CookieJar,
             params: Query<Params>,
             Path(oauth_provider): Path<uuid::Uuid>| async move {
             state
@@ -147,11 +147,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             }
 
             let state_cookie = cookies.get("oauth_state").map(|cookie| cookie.value().to_owned());
-            cookies.remove(
-                tower_cookies::Cookie::build("oauth_state")
-                    .path("/api/auth/oauth")
-                    .build(),
-            );
+            let state_removal = Cookie::build("oauth_state")
+                .path("/api/auth/oauth")
+                .removal()
+                .build();
 
             let cache_key = format!("oauth_flow::{}::{}", oauth_provider.uuid, params.state);
 
@@ -162,6 +161,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 _ => {
                     return ApiResponse::error("oauth csrf state not found, please try again")
                         .with_status(StatusCode::NOT_FOUND)
+                        .with_cookie(state_removal.clone())
                         .ok();
                 }
             };
@@ -228,12 +228,14 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 if !oauth_provider.user_manageable {
                     return ApiResponse::error("you cannot link with this oauth provider")
                         .with_status(StatusCode::CONFLICT)
+                        .with_cookie(state_removal.clone())
                         .ok();
                 }
 
                 if session_id.value().len() != 81 {
                     return ApiResponse::error("invalid authorization cookie")
                         .with_status(StatusCode::UNAUTHORIZED)
+                        .with_cookie(state_removal.clone())
                         .ok();
                 }
 
@@ -243,6 +245,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         None => {
                             return ApiResponse::error("invalid session")
                                 .with_status(StatusCode::UNAUTHORIZED)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
                     };
@@ -250,6 +253,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 if !user.can_add_credentials(&*state.settings.get().await?) {
                     return ApiResponse::error("a verified email is required to add credentials")
                         .with_status(StatusCode::CONFLICT)
+                        .with_cookie(state_removal.clone())
                         .ok();
                 }
 
@@ -264,7 +268,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                     )
                     .await;
 
-                cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), session_id.value().to_owned()).await?);
+                let cookie = UserSession::get_cookie(&state, request_host.as_deref(), session_id.value().to_owned()).await?;
 
                 let mut token_request = client.exchange_code(AuthorizationCode::new(params.0.code));
                 if let Some(pkce_verifier) = pkce_verifier {
@@ -289,9 +293,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                     Err(err) if err.is_unique_violation() => {
                         return ApiResponse::error("you have already connected with this oauth provider")
                             .with_status(StatusCode::CONFLICT)
+                            .with_cookie(state_removal.clone())
                             .ok();
                     }
-                    Err(err) => return ApiResponse::from(err).ok(),
+                    Err(err) => return ApiResponse::from(err).with_cookie(state_removal.clone()).ok(),
                 }
 
                 apply_oauth_provider_mappings(&state, &oauth_provider, user.uuid, &token, &info).await;
@@ -328,6 +333,8 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 ApiResponse::new(Body::empty())
                     .with_header("Location", format!("{app_url}/account/oauth-links"))
                     .with_status(StatusCode::TEMPORARY_REDIRECT)
+                    .with_cookie(state_removal.clone())
+                    .with_cookie(cookie)
                     .ok()
             } else {
                 let mut token_request = client.exchange_code(AuthorizationCode::new(params.0.code));
@@ -359,6 +366,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login?error=security_key_required"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
 
@@ -419,6 +427,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login/checkpoint?data={auth_info}"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
 
@@ -436,7 +445,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         )
                         .await?;
 
-                        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+                        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
                         if let Err(err) = UserActivity::create(
                             &state,
@@ -479,6 +488,8 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         ApiResponse::new(Body::empty())
                             .with_header("Location", &*app_url)
                             .with_status(StatusCode::TEMPORARY_REDIRECT)
+                            .with_cookie(state_removal.clone())
+                            .with_cookie(cookie)
                             .ok()
                     }
                     None => {
@@ -487,6 +498,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login?error=registration_disabled"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
 
@@ -495,6 +507,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login?error=email_not_verified"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
 
@@ -509,6 +522,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login?error=email_reserved"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
 
@@ -519,6 +533,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             return ApiResponse::new(Body::empty())
                                 .with_header("Location", format!("{app_url}/auth/login?error=user_already_exists"))
                                 .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                .with_cookie(state_removal.clone())
                                 .ok();
                         }
                         let email: compact_str::CompactString = if pending_email.is_some() {
@@ -560,9 +575,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                     return ApiResponse::new(Body::empty())
                                         .with_header("Location", format!("{app_url}/auth/login?error=user_already_exists"))
                                         .with_status(StatusCode::TEMPORARY_REDIRECT)
+                                        .with_cookie(state_removal.clone())
                                         .ok();
                                 }
-                                Err(err) => return ApiResponse::from(err).ok(),
+                                Err(err) => return ApiResponse::from(err).with_cookie(state_removal.clone()).ok(),
                             }
                         };
 
@@ -573,7 +589,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         };
                         match shared::models::user_oauth_link::UserOAuthLink::create(&state, options).await {
                             Ok(_) => {},
-                            Err(err) => return ApiResponse::from(err).ok(),
+                            Err(err) => return ApiResponse::from(err).with_cookie(state_removal.clone()).ok(),
                         }
 
                         if let Some(pending_email) = pending_email {
@@ -622,11 +638,13 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         )
                         .await?;
 
-                        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+                        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
                         ApiResponse::new(Body::empty())
                             .with_header("Location", &*app_url)
                             .with_status(StatusCode::TEMPORARY_REDIRECT)
+                            .with_cookie(state_removal.clone())
+                            .with_cookie(cookie)
                             .ok()
                     }
                 }
