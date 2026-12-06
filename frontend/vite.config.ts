@@ -19,8 +19,6 @@ import { precompressAssets } from './vite-plugins/precompress.ts';
 import { themeBoot } from './vite-plugins/theme-boot.ts';
 import { translationsPlugin } from './vite-plugins/translations.ts';
 
-const usePrecompress = process.env.PRECOMPRESS === 'true';
-
 const pakoInflateUmd = normalizePath(
   path.join(
     path.dirname(fileURLToPath(import.meta.resolve('pako/package.json'))),
@@ -32,7 +30,7 @@ const svgCountryFlagsDir = normalizePath(
 );
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     deprecatedPaths(),
     extensionOverrides(),
@@ -76,7 +74,7 @@ export default defineConfig({
       ignoreModules: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?monaco-editor\//,
       ignoreAssets: /^assets\/(editor|css|html|json|ts)\.worker-/,
     }),
-    usePrecompress && precompressAssets(),
+    mode === 'ci' && precompressAssets(),
   ],
   optimizeDeps: {
     include: [
@@ -96,7 +94,7 @@ export default defineConfig({
     chunkSizeWarningLimit: Infinity,
     target: 'es2022',
     cssCodeSplit: true,
-    reportCompressedSize: usePrecompress,
+    reportCompressedSize: mode === 'ci',
     rolldownOptions: {
       experimental: {
         lazyBarrel: true,
@@ -235,4 +233,4 @@ export default defineConfig({
     ],
   },
   publicDir: false,
-});
+}));

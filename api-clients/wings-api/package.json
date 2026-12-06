@@ -2,8 +2,8 @@
   "name": "wings-api",
   "version": "1.0.0",
   "scripts": {
-    "build": "rm -rf lib && esbuild `find generator-src \\( -name '*.ts' -o -name '*.tsx' \\)` --platform='node' --sourcemap --ignore-annotations --format='cjs' --target='es2022' --outdir='lib' && esbuild generator-src/index.ts --platform='node' --sourcemap --ignore-annotations --format='cjs' --target='es2022' --outdir='lib' --banner:js='require(\"module-alias\").addAlias(\"@\", __dirname);'",
-    "generate": "pnpm build && cd lib && NODE_ENV=development node --enable-source-maps index && cd .."
+    "build": "node build.mjs",
+    "generate": "pnpm build && cd lib && node --enable-source-maps index"
   },
   "keywords": [],
   "author": "Calagopus",

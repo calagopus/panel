@@ -18,7 +18,7 @@ async function sourceHash(): Promise<string> {
 
   const hash = createHash('sha256');
   for (const path of paths) {
-    hash.update(path);
+    hash.update(path.replaceAll('\\', '/'));
     hash.update('\0');
     hash.update(await fs.readFile(path));
     hash.update('\0');

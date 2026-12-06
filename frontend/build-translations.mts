@@ -1,12 +1,13 @@
 import fs from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { DefinedTranslations } from 'shared';
 
 const { default: baseTranslations } = await import('./src/translations.ts');
 const translationFiles = fs.glob('extensions/*/src/translations.ts');
 
 for await (const path of translationFiles) {
-  const identifier = path.split('/')[1];
-  const translations = await import(`./${path}`);
+  const identifier = path.split(/[\\/]/)[1];
+  const translations = await import(pathToFileURL(path).href);
 
   if (
     typeof translations === 'object' &&

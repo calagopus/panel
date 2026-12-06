@@ -2,7 +2,7 @@ use aes::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
 use anyhow::Context;
 use base64::Engine;
 use colored::Colorize;
-use rsa::{pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts};
+use rsa::pkcs1::DecodeRsaPublicKey;
 use serde::Deserialize;
 use shared::{extensions::commands::CliCommandGroupBuilder, secret::OptionalSecret};
 use spki::der::Decode;
@@ -268,13 +268,8 @@ fn convert_der_public_key(
         .ok_or_else(|| anyhow::anyhow!("SPKI bit string not byte-aligned"))?;
 
     if spki.algorithm.oid == OID_RSA {
-        let rsa_pk = rsa::RsaPublicKey::from_pkcs1_der(inner)?;
-
         Ok(russh::keys::ssh_key::public::KeyData::Rsa(
-            russh::keys::ssh_key::public::RsaPublicKey::new(
-                rsa_pk.e().to_bytes_be().as_slice().try_into()?,
-                rsa_pk.n().to_bytes_be().as_slice().try_into()?,
-            )?,
+            (&rsa::PublicKey::from_pkcs1_der(inner)?).try_into()?,
         )
         .into())
     } else if spki.algorithm.oid == OID_ED25519 {
