@@ -962,7 +962,19 @@ pub async fn handle_startup() -> Result<
                             shared::utils::redact_url(request.url().as_str())
                         );
 
-                        let mut response = match state.client.execute(request).await {
+                        static PROXY_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+                            reqwest::ClientBuilder::new()
+                                .user_agent(format!(
+                                    "github.com/calagopus/panel {}",
+                                    shared::VERSION
+                                ))
+                                .connect_timeout(std::time::Duration::from_secs(10))
+                                .redirect(reqwest::redirect::Policy::none())
+                                .build()
+                                .expect("failed to build wings-proxy http client")
+                        });
+
+                        let mut response = match PROXY_CLIENT.execute(request).await {
                             Ok(response) => response,
                             Err(err) => {
                                 let status = if err.is_connect() || err.is_timeout() {

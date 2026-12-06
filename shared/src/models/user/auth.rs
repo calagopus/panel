@@ -283,7 +283,7 @@ impl PermissionManager {
         }
 
         if self.scope.is_session() {
-            return self.user_uuid == user.uuid;
+            return !self.impersonated && self.user_uuid == user.uuid;
         }
 
         api_linkable

@@ -75,7 +75,7 @@ webauthn-rs-proto = "=0.6.2"
 sha2 = "0.11.0"
 hmac = "0.13.0"
 colored = "3.0.0"
-russh = "0.65.0"
+russh = "0.66.0"
 futures-util = "0.3.31"
 clap = { version = "4.5.37", features = ["derive", "string"] }
 aws-sdk-s3 = { version = "1.132.0", default-features = false, features = ["sigv4a", "http-1x", "default-https-client", "rt-tokio"] }

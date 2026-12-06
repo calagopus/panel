@@ -1,6 +1,9 @@
 use super::State;
 use axum::{
-    extract::ws::{Message, WebSocket, WebSocketUpgrade},
+    extract::{
+        MatchedPath,
+        ws::{Message, WebSocket, WebSocketUpgrade},
+    },
     http::{HeaderMap, StatusCode},
     routing::any,
 };
@@ -9,13 +12,23 @@ use futures_util::{SinkExt, StreamExt, stream::SplitSink};
 use shared::{
     GetIp, GetState,
     models::{
-        server::{GetServerActivityLogger, ServerActivityLogger},
+        ByUuid,
+        server::{GetServerActivityLogger, Server, ServerActivityLogger},
         server_database_instance::{ServerDatabaseInstance, ServerDatabaseInstanceStatus},
-        user::{GetPermissionManager, PermissionManager},
+        user::{
+            AuthMethod, CredentialScope, GetAuthMethod, GetPermissionManager, GetUser,
+            GetUserImpersonator, PermissionManager, User,
+        },
+        user_api_key::UserApiKey,
+        user_session::UserSession,
     },
     response::ApiResponse,
 };
-use std::sync::Arc;
+use std::{
+    net::IpAddr,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tokio::sync::Mutex;
 use utoipa_axum::router::OpenApiRouter;
 
@@ -26,19 +39,161 @@ type Upstream = SplitSink<
     tokio_tungstenite::tungstenite::Message,
 >;
 
+const ACCESS_TTL: Duration = Duration::from_secs(30);
+
+struct Access {
+    permissions: PermissionManager,
+    database_instance: ServerDatabaseInstance,
+    checked: Instant,
+}
+
 struct InstanceWebsocketHandler {
     state: State,
     sender: Mutex<SplitSink<WebSocket, Message>>,
     upstream: Mutex<Upstream>,
-    permissions: PermissionManager,
+    auth: Arc<AuthMethod>,
+    user_uuid: uuid::Uuid,
+    impersonated: bool,
+    ip: IpAddr,
+    matched_path: String,
+    access: Mutex<Arc<Access>>,
     activity_logger: ServerActivityLogger,
-    database_instance: ServerDatabaseInstance,
 }
 
 impl InstanceWebsocketHandler {
-    #[inline]
-    fn has_permission(&self, permission: &str) -> bool {
-        self.permissions.has_server_permission(permission).is_ok()
+    async fn resolve_access(
+        &self,
+        database_instance: &ServerDatabaseInstance,
+    ) -> Result<Option<(PermissionManager, ServerDatabaseInstance)>, anyhow::Error> {
+        let database = &self.state.database;
+
+        let auth = match &*self.auth {
+            AuthMethod::Session(session) => {
+                match UserSession::by_uuid_optional(database, session.uuid).await? {
+                    Some(session) => AuthMethod::Session(session),
+                    None => return Ok(None),
+                }
+            }
+            AuthMethod::ApiKey(api_key) => {
+                match UserApiKey::by_uuid_optional(database, api_key.uuid).await? {
+                    Some(api_key)
+                        if api_key
+                            .expires
+                            .is_none_or(|expires| expires > chrono::Utc::now().naive_utc())
+                            && crate::routes::api::client::api_key_allows_ip(&api_key, self.ip) =>
+                    {
+                        AuthMethod::ApiKey(api_key)
+                    }
+                    _ => return Ok(None),
+                }
+            }
+        };
+
+        let auth_user_uuid = match &auth {
+            AuthMethod::Session(session) => session.user_uuid,
+            AuthMethod::ApiKey(api_key) => api_key.user_uuid,
+        };
+        let Some(auth_user) = User::by_uuid_optional_cached(database, auth_user_uuid).await? else {
+            return Ok(None);
+        };
+
+        let settings = self.state.settings.get().await?;
+        let gate = crate::routes::api::client::check_account_gates(
+            &auth_user,
+            match &auth {
+                AuthMethod::ApiKey(api_key) => Some(api_key),
+                AuthMethod::Session(_) => None,
+            },
+            &settings,
+            &self.matched_path,
+        );
+        drop(settings);
+
+        if gate.is_some() {
+            return Ok(None);
+        }
+
+        let scope = CredentialScope::from(&auth);
+        let permissions = if self.impersonated {
+            let auth_permissions = PermissionManager::new(&auth_user, scope.clone());
+            let Some(user) = User::by_uuid_optional_cached(database, self.user_uuid).await? else {
+                return Ok(None);
+            };
+
+            if auth_permissions
+                .has_admin_permission("users.impersonate")
+                .is_err()
+                || !auth_permissions.can_impersonate(&user)
+            {
+                return Ok(None);
+            }
+
+            PermissionManager::new(&user, scope).for_impersonation()
+        } else if auth_user.uuid == self.user_uuid {
+            PermissionManager::new(&auth_user, scope)
+        } else {
+            return Ok(None);
+        };
+
+        let Some(server) = Server::by_user_identifier(
+            database,
+            &permissions,
+            &database_instance.server.uuid.to_string(),
+        )
+        .await?
+        else {
+            return Ok(None);
+        };
+
+        if server.unavailable_reason().is_some()
+            && !(server.suspended && permissions.has_admin_permission("servers.update").is_ok())
+        {
+            return Ok(None);
+        }
+
+        let permissions = permissions.for_server(&server);
+        if permissions
+            .has_server_permission("database-instances.read")
+            .is_err()
+        {
+            return Ok(None);
+        }
+
+        Ok(ServerDatabaseInstance::by_server_uuid_uuid(
+            database,
+            server.uuid,
+            database_instance.uuid,
+        )
+        .await?
+        .map(|database_instance| (permissions, database_instance)))
+    }
+
+    async fn access(&self) -> Option<Arc<Access>> {
+        let mut access = self.access.lock().await;
+        if access.checked.elapsed() < ACCESS_TTL {
+            return Some(Arc::clone(&access));
+        }
+
+        match self.resolve_access(&access.database_instance).await {
+            Ok(Some((permissions, database_instance))) => {
+                *access = Arc::new(Access {
+                    permissions,
+                    database_instance,
+                    checked: Instant::now(),
+                });
+
+                Some(Arc::clone(&access))
+            }
+            Ok(None) => None,
+            Err(err) => {
+                tracing::error!(
+                    "failed to revalidate database instance websocket access: {:?}",
+                    err
+                );
+
+                None
+            }
+        }
     }
 
     async fn send_message(&self, message: WebsocketMessage) {
@@ -71,6 +226,10 @@ impl InstanceWebsocketHandler {
     }
 
     async fn handle_client_message(&self, message: Message) -> bool {
+        let Some(access) = self.access().await else {
+            return false;
+        };
+
         let message = if let Message::Text(text) = &message {
             let Ok(parsed) = serde_json::from_str::<WebsocketMessage>(text.as_str()) else {
                 return true;
@@ -79,7 +238,11 @@ impl InstanceWebsocketHandler {
             match parsed.event {
                 WebsocketEvent::SendStats | WebsocketEvent::SendStatus => {}
                 WebsocketEvent::SendLogs => {
-                    if !self.has_permission("database-instances.logs") {
+                    if access
+                        .permissions
+                        .has_server_permission("database-instances.logs")
+                        .is_err()
+                    {
                         self.send_error("you do not have permission to view logs")
                             .await;
 
@@ -87,14 +250,18 @@ impl InstanceWebsocketHandler {
                     }
                 }
                 WebsocketEvent::SetState => {
-                    if !self.has_permission("database-instances.power") {
+                    if access
+                        .permissions
+                        .has_server_permission("database-instances.power")
+                        .is_err()
+                    {
                         self.send_error("you do not have permission to send power actions")
                             .await;
 
                         return true;
                     }
 
-                    if self
+                    if access
                         .database_instance
                         .database_agent_host
                         .maintenance_enabled
@@ -110,7 +277,7 @@ impl InstanceWebsocketHandler {
                     if matches!(
                         ServerDatabaseInstance::status_by_uuid(
                             &self.state.database,
-                            self.database_instance.uuid,
+                            access.database_instance.uuid,
                         )
                         .await,
                         Ok(Some(ServerDatabaseInstanceStatus::RestoringBackup))
@@ -135,8 +302,8 @@ impl InstanceWebsocketHandler {
                         .log(
                             "server:database-instance.power",
                             serde_json::json!({
-                                "uuid": self.database_instance.uuid,
-                                "name": self.database_instance.name,
+                                "uuid": access.database_instance.uuid,
+                                "name": access.database_instance.name,
                                 "action": action,
                             }),
                         )
@@ -173,8 +340,15 @@ impl InstanceWebsocketHandler {
             return true;
         };
 
+        let Some(access) = self.access().await else {
+            return false;
+        };
+
         if let Message::Text(text) = &message
-            && !self.has_permission("database-instances.logs")
+            && access
+                .permissions
+                .has_server_permission("database-instances.logs")
+                .is_err()
             && let Ok(parsed) = serde_json::from_str::<WebsocketMessage>(text.as_str())
             && matches!(parsed.event, WebsocketEvent::InstanceConsoleOutput)
         {
@@ -192,9 +366,13 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             any(
                 |state: GetState,
                  permissions: GetPermissionManager,
+                 auth: GetAuthMethod,
+                 user: GetUser,
+                 user_impersonator: GetUserImpersonator,
                  database_instance: GetServerDatabaseInstance,
                  activity_logger: GetServerActivityLogger,
                  ip: GetIp,
+                 matched_path: MatchedPath,
                  ws: WebSocketUpgrade| async move {
                     permissions.has_server_permission("database-instances.read")?;
 
@@ -229,9 +407,17 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                             state: Arc::clone(&state.0),
                             sender: Mutex::new(client_tx),
                             upstream: Mutex::new(upstream_tx),
-                            permissions: permissions.0,
+                            auth: auth.0,
+                            user_uuid: user.uuid,
+                            impersonated: user_impersonator.is_some(),
+                            ip: ip.0,
+                            matched_path: matched_path.as_str().to_string(),
+                            access: Mutex::new(Arc::new(Access {
+                                permissions: permissions.0,
+                                database_instance: database_instance.0,
+                                checked: Instant::now(),
+                            })),
                             activity_logger: activity_logger.0,
-                            database_instance: database_instance.0,
                         });
 
                         let reader = {
