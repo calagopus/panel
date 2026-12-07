@@ -231,6 +231,22 @@ mod patch {
         permissions.has_admin_permission("servers.update")?;
         permissions.can_modify_user(&server.owner)?;
 
+        if let Some(owner_uuid) = data.owner_uuid {
+            let Some(new_owner) =
+                <shared::models::user::User as shared::models::ByUuid>::by_uuid_optional(
+                    &state.database,
+                    owner_uuid,
+                )
+                .await?
+            else {
+                return ApiResponse::error("user not found")
+                    .with_status(StatusCode::NOT_FOUND)
+                    .ok();
+            };
+
+            permissions.can_modify_user(&new_owner)?;
+        }
+
         let limits = data.limits;
         let feature_limits = data.feature_limits.clone();
         let egg_changed = data

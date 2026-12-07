@@ -293,7 +293,7 @@ pub(crate) static BASE_ADMIN_PERMISSIONS: LazyLock<IndexMap<&'static str, Permis
                         ("read", "Allows viewing panel extensions."),
                         (
                             "manage",
-                            "Allows installing, updating, and removing panel extensions, usually also used to manage extension settings.",
+                            "Allows managing extension settings. Installing, updating, rebuilding, and removing panel extensions additionally requires an unrestricted administrator.",
                         ),
                     ]),
                 },

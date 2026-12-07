@@ -45,6 +45,7 @@ mod post {
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("nodes.backups")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let scope = if data.partially_detached {
             FailedServerBackupScope::PartiallyDetachedServer {

@@ -34,6 +34,7 @@ mod post {
         activity_logger: GetAdminActivityLogger,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.update")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let mut transaction = state.database.write().begin().await?;
 

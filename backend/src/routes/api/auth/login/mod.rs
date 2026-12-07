@@ -69,12 +69,7 @@ mod post {
         let ratelimit = state.settings.get_as(|s| s.ratelimits.auth_login).await?;
         state
             .cache
-            .ratelimit(
-                "auth/login",
-                ratelimit.hits,
-                ratelimit.window_seconds,
-                *ip,
-            )
+            .ratelimit("auth/login", ratelimit.hits, ratelimit.window_seconds, *ip)
             .await?;
 
         if !state

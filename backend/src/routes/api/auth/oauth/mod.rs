@@ -27,10 +27,7 @@ mod get {
         (status = NOT_FOUND, body = ApiError),
     ))]
     pub async fn route(state: GetState, ip: shared::GetIp) -> ApiResponseResult {
-        state
-            .cache
-            .ratelimit("auth/oauth", 12, 60, *ip)
-            .await?;
+        state.cache.ratelimit("auth/oauth", 12, 60, *ip).await?;
 
         let oauth_providers = state
             .cache

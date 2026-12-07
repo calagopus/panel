@@ -399,7 +399,7 @@ impl Cache {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            Into::<RatelimitClient<'_>>::into(client).key(self.ratelimit_ipv6_prefix)
+            Into::<RatelimitClient<'_>>::into(client).display(self.ratelimit_ipv6_prefix)
         );
 
         let now = chrono::Utc::now().timestamp() as u64;
@@ -523,7 +523,7 @@ impl Cache {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            Into::<RatelimitClient<'_>>::into(client).key(self.ratelimit_ipv6_prefix)
+            Into::<RatelimitClient<'_>>::into(client).display(self.ratelimit_ipv6_prefix)
         );
 
         let remote = match &self.client {
@@ -1108,6 +1108,67 @@ impl CacheLock {
     }
 }
 
+pub enum RatelimitClient<'a> {
+    Identifier(Cow<'a, str>),
+    Ip(std::net::IpAddr),
+}
+
+impl<'a> From<&'a str> for RatelimitClient<'a> {
+    fn from(value: &'a str) -> Self {
+        Self::Identifier(Cow::Borrowed(value))
+    }
+}
+
+impl<'a> From<&'a String> for RatelimitClient<'a> {
+    fn from(value: &'a String) -> Self {
+        Self::Identifier(Cow::Borrowed(value))
+    }
+}
+
+impl From<String> for RatelimitClient<'_> {
+    fn from(value: String) -> Self {
+        Self::Identifier(Cow::Owned(value))
+    }
+}
+
+impl From<std::net::IpAddr> for RatelimitClient<'_> {
+    fn from(value: std::net::IpAddr) -> Self {
+        Self::Ip(value)
+    }
+}
+
+impl RatelimitClient<'_> {
+    pub fn display(&self, ipv6_prefix: u8) -> RatelimitClientDisplay<'_> {
+        RatelimitClientDisplay {
+            client: self,
+            ipv6_prefix: ipv6_prefix.min(128),
+        }
+    }
+}
+
+pub struct RatelimitClientDisplay<'a> {
+    client: &'a RatelimitClient<'a>,
+    ipv6_prefix: u8,
+}
+
+impl std::fmt::Display for RatelimitClientDisplay<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.client {
+            RatelimitClient::Identifier(identifier) => f.write_str(identifier),
+            RatelimitClient::Ip(ip) => match ip.to_canonical() {
+                std::net::IpAddr::V4(ip) => write!(f, "{ip}"),
+                std::net::IpAddr::V6(ip) => {
+                    let mask = u128::MAX
+                        .checked_shl(128 - u32::from(self.ipv6_prefix))
+                        .unwrap_or(0);
+                    let network = std::net::Ipv6Addr::from(u128::from(ip) & mask);
+                    write!(f, "{network}/{}", self.ipv6_prefix)
+                }
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1452,81 +1513,38 @@ mod tests {
         client.del(key.as_str()).await.unwrap();
         assert_eq!(value.as_deref(), Some("foreign"));
     }
-}
 
-pub enum RatelimitClient<'a> {
-    Identifier(Cow<'a, str>),
-    Ip(std::net::IpAddr),
-}
-
-impl<'a> From<&'a str> for RatelimitClient<'a> {
-    fn from(value: &'a str) -> Self {
-        Self::Identifier(Cow::Borrowed(value))
-    }
-}
-
-impl<'a> From<&'a String> for RatelimitClient<'a> {
-    fn from(value: &'a String) -> Self {
-        Self::Identifier(Cow::Borrowed(value))
-    }
-}
-
-impl From<String> for RatelimitClient<'_> {
-    fn from(value: String) -> Self {
-        Self::Identifier(Cow::Owned(value))
-    }
-}
-
-impl From<compact_str::CompactString> for RatelimitClient<'_> {
-    fn from(value: compact_str::CompactString) -> Self {
-        Self::Identifier(Cow::Owned(value.into_string()))
-    }
-}
-
-impl From<std::net::IpAddr> for RatelimitClient<'_> {
-    fn from(value: std::net::IpAddr) -> Self {
-        Self::Ip(value)
-    }
-}
-
-impl RatelimitClient<'_> {
-    fn key(&self, ipv6_prefix: u8) -> compact_str::CompactString {
-        match self {
-            Self::Identifier(identifier) => compact_str::CompactString::from(identifier.as_ref()),
-            Self::Ip(std::net::IpAddr::V6(ip)) if ip.to_ipv4_mapped().is_none() => {
-                let mask = u128::MAX
-                    .checked_shl(128 - u32::from(ipv6_prefix.min(128)))
-                    .unwrap_or(0);
-                let network = std::net::Ipv6Addr::from(u128::from(*ip) & mask);
-                compact_str::format_compact!("{network}/{ipv6_prefix}")
-            }
-            Self::Ip(ip) => ip.to_compact_string(),
-        }
-    }
-}
-
-#[cfg(test)]
-mod ratelimit_client_tests {
-    use super::RatelimitClient;
-    use std::net::IpAddr;
-
-    fn ip_key(ip: &str, prefix: u8) -> compact_str::CompactString {
-        RatelimitClient::from(ip.parse::<IpAddr>().unwrap()).key(prefix)
+    fn ratelimit_ip_key(ip: &str, prefix: u8) -> String {
+        RatelimitClient::from(ip.parse::<std::net::IpAddr>().unwrap())
+            .display(prefix)
+            .to_string()
     }
 
     #[test]
-    fn groups_ipv6_by_configured_prefix() {
-        assert_eq!(ip_key("2001:db8:1:2:aaaa::1", 64), "2001:db8:1:2::/64");
-        assert_eq!(ip_key("2001:db8:1:2:aaaa::1", 48), "2001:db8:1::/48");
-        assert_eq!(ip_key("2001:db8::1", 128), "2001:db8::1/128");
-        assert_eq!(ip_key("2001:db8::1", 0), "::/0");
-        assert_ne!(ip_key("2001:db8:1:2::", 64), ip_key("2001:db8:1:3::", 64));
+    fn ratelimit_client_groups_ipv6_by_configured_prefix() {
+        assert_eq!(
+            ratelimit_ip_key("2001:db8:1:2:aaaa::1", 64),
+            "2001:db8:1:2::/64"
+        );
+        assert_eq!(
+            ratelimit_ip_key("2001:db8:1:2:aaaa::1", 48),
+            "2001:db8:1::/48"
+        );
+        assert_eq!(ratelimit_ip_key("2001:db8::1", 128), "2001:db8::1/128");
+        assert_eq!(ratelimit_ip_key("2001:db8::1", 0), "::/0");
+        assert_ne!(
+            ratelimit_ip_key("2001:db8:1:2::", 64),
+            ratelimit_ip_key("2001:db8:1:3::", 64)
+        );
     }
 
     #[test]
-    fn keeps_ipv4_and_identifiers() {
-        assert_eq!(ip_key("203.0.113.7", 64), "203.0.113.7");
-        assert_eq!(ip_key("::ffff:203.0.113.7", 64), "::ffff:203.0.113.7");
-        assert_eq!(RatelimitClient::from("2001:db8::1").key(64), "2001:db8::1");
+    fn ratelimit_client_normalizes_ipv4_and_keeps_identifiers() {
+        assert_eq!(ratelimit_ip_key("203.0.113.7", 64), "203.0.113.7");
+        assert_eq!(ratelimit_ip_key("::ffff:203.0.113.7", 64), "203.0.113.7");
+        assert_eq!(
+            RatelimitClient::from("2001:db8::1").display(64).to_string(),
+            "2001:db8::1"
+        );
     }
 }

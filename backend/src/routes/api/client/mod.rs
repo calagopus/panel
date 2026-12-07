@@ -230,11 +230,7 @@ pub async fn auth(
         && let Some(api_token) = bearer_api_token(req.headers())
         && !state
             .cache
-            .ratelimit_reached(
-                "client:api-key-miss",
-                ratelimit.hits,
-                *ip,
-            )
+            .ratelimit_reached("client:api-key-miss", ratelimit.hits, *ip)
             .await
     {
         let resolved = match User::by_api_key_cached(&state.database, api_token).await {
@@ -274,12 +270,7 @@ pub async fn auth(
     if !exempt
         && let Err(err) = state
             .cache
-            .ratelimit(
-                "client",
-                ratelimit.hits,
-                ratelimit.window_seconds,
-                *ip,
-            )
+            .ratelimit("client", ratelimit.hits, ratelimit.window_seconds, *ip)
             .await
     {
         return Ok(err.into_response());

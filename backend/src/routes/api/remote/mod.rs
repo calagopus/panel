@@ -37,12 +37,7 @@ pub async fn auth(
     if !ip_exempt
         && let Err(err) = state
             .cache
-            .ratelimit(
-                "remote",
-                ratelimit.hits,
-                ratelimit.window_seconds,
-                *ip,
-            )
+            .ratelimit("remote", ratelimit.hits, ratelimit.window_seconds, *ip)
             .await
     {
         return Ok(err.into_response());
