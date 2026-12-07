@@ -63,7 +63,7 @@ mod post {
                 format!("client/servers/{}/schedules/trigger", server.uuid),
                 10,
                 60,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

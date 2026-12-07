@@ -55,7 +55,7 @@ mod post {
                 "auth/password/reset",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

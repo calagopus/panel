@@ -29,7 +29,7 @@ mod get {
     pub async fn route(state: GetState, ip: shared::GetIp) -> ApiResponseResult {
         state
             .cache
-            .ratelimit("auth/oauth", 12, 60, ip.to_string())
+            .ratelimit("auth/oauth", 12, 60, *ip)
             .await?;
 
         let oauth_providers = state

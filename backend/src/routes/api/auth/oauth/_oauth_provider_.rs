@@ -127,7 +127,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             Path(oauth_provider): Path<uuid::Uuid>| async move {
             state
                 .cache
-                .ratelimit(format!("auth/oauth/{}", oauth_provider), 6, 300, ip.to_string())
+                .ratelimit(format!("auth/oauth/{}", oauth_provider), 6, 300, *ip)
                 .await?;
 
             let oauth_provider =

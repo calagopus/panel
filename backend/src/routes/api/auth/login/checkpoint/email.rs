@@ -62,7 +62,7 @@ mod post {
                 "auth/login/checkpoint/email",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
         state

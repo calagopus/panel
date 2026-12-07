@@ -6,7 +6,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar};
-use compact_str::ToCompactString;
 use shared::{
     models::{
         ByUuid,
@@ -234,7 +233,7 @@ pub async fn auth(
             .ratelimit_reached(
                 "client:api-key-miss",
                 ratelimit.hits,
-                ip.to_compact_string(),
+                *ip,
             )
             .await
     {
@@ -263,7 +262,7 @@ pub async fn auth(
                         "client:api-key-miss",
                         ratelimit.hits,
                         ratelimit.window_seconds,
-                        ip.to_compact_string(),
+                        *ip,
                     )
                     .await;
             }
@@ -279,7 +278,7 @@ pub async fn auth(
                 "client",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_compact_string(),
+                *ip,
             )
             .await
     {

@@ -37,19 +37,6 @@ mod post {
     ) -> ApiResponseResult {
         permissions.has_server_permission("settings.install")?;
 
-        if !state
-            .settings
-            .get()
-            .await?
-            .server
-            .allow_acknowledging_installation_failure
-            && permissions.has_admin_permission("servers.update").is_err()
-        {
-            return ApiResponse::error("acknowledging installation failure is not allowed")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
-
         if !server
             .try_set_status(
                 state.database.write(),
