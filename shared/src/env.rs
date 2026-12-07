@@ -168,15 +168,15 @@ impl Env {
             .to_string();
 
         if app_encryption_key.to_lowercase() == "changeme" {
-            println!(
+            eprintln!(
                 "{}", "You are using the default APP_ENCRYPTION_KEY. This is unsupported, please modify your .env or your docker compose file.".red()
             );
             std::process::exit(1);
         }
 
         if app_encryption_key.len() < 32 {
-            println!(
-                "{}", "Your APP_ENCRYPTION_KEY is shorter than 32 characters. Short keys are easier to guess, consider a longer random key (changing it requires re-entering stored secrets).".red()
+            eprintln!(
+                "{}", "Your APP_ENCRYPTION_KEY is shorter than 32 characters. Short keys are easier to guess, consider a longer random key (changing it requires re-entering stored secrets).".yellow()
             );
         }
 
