@@ -115,6 +115,9 @@ export default function Login() {
         case 'email_reserved':
           setError(t('pages.auth.login.error.emailReserved', {}));
           break;
+        case 'access_denied':
+          setError(t('pages.auth.login.error.oauthCancelled', {}));
+          break;
         default:
           setError(t('pages.auth.login.error.oauthFailed', { code: error }));
           break;

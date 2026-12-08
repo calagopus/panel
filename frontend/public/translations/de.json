@@ -1649,6 +1649,7 @@
             "registrationDisabled": "Es konnte kein passender Account gefunden werden und die Registrierung ist derzeit deaktiviert.",
             "userAlreadyExists": "Ein Account mit diesem Benutzernamen oder dieser E-Mail existiert bereits.",
             "oauthFailed": "Die Anmeldung über den Anbieter ist fehlgeschlagen ({code}). Bitte versuche es erneut.",
+            "oauthCancelled": "Die Anmeldung über den Anbieter wurde abgebrochen.",
             "accountPasswordLoginDisabled": "Die Passwort-Anmeldung ist für diesen Account deaktiviert, melde dich stattdessen mit einem Sicherheitsschlüssel oder einer der folgenden Optionen an.",
             "securityKeyRequired": "Dieser Account erfordert eine Zwei-Faktor-Authentifizierung, melde dich stattdessen mit einem Sicherheitsschlüssel an.",
             "emailNotVerified": "Deine E-Mail-Adresse ist bei diesem Anbieter nicht bestätigt. Bestätige sie dort zuerst und versuche es dann erneut.",

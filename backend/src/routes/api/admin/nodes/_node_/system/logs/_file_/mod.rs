@@ -29,6 +29,7 @@ mod get {
 
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = String),
+        (status = NOT_FOUND, body = ApiError),
     ), params(
         (
             "node" = uuid::Uuid,
@@ -68,7 +69,7 @@ mod get {
                 .ok();
         }
 
-        let logs = node
+        let logs = match node
             .api_client(&state.database)
             .await?
             .get_system_logs_file(
@@ -78,7 +79,16 @@ mod get {
                     ..Default::default()
                 },
             )
-            .await?;
+            .await
+        {
+            Ok(logs) => logs,
+            Err(wings_api::client::ApiHttpError::Http(StatusCode::NOT_FOUND, err)) => {
+                return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                    .with_status(StatusCode::NOT_FOUND)
+                    .ok();
+            }
+            Err(err) => return Err(err.into()),
+        };
 
         ApiResponse::new_stream(logs)
             .with_header("Content-Type", "text/plain")

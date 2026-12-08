@@ -7,7 +7,7 @@ mod get {
     use axum::http::StatusCode;
     use serde::Serialize;
     use shared::{
-        GetState,
+        ApiError, GetState,
         models::server::GetServer,
         response::{ApiResponse, ApiResponseResult},
     };
@@ -20,6 +20,8 @@ mod get {
 
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = inline(Response)),
+        (status = BAD_GATEWAY, body = ApiError),
+        (status = GATEWAY_TIMEOUT, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,

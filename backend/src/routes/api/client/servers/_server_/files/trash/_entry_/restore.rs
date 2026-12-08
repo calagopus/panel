@@ -85,14 +85,23 @@ mod post {
         };
 
         tokio::spawn(async move {
-            let data = server
+            let data = match server
                 .0
                 .node
                 .api_client(&state.database)
                 .await?
                 .ignoring(server.0.subuser_ignored_files.unwrap_or_default())
                 .post_servers_server_files_trash_entry_restore(server.0.uuid, entry, &request_body)
-                .await?;
+                .await
+            {
+                Ok(data) => data,
+                Err(wings_api::client::ApiHttpError::Http(StatusCode::NOT_FOUND, err)) => {
+                    return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                        .with_status(StatusCode::NOT_FOUND)
+                        .ok();
+                }
+                Err(err) => return Err(err.into()),
+            };
 
             if !data.restored.is_empty() {
                 activity_logger

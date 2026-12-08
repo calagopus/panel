@@ -1413,6 +1413,7 @@ const baseTranslations = defineTranslations({
             userAlreadyExists:
               'An account with this username or email already exists. Sign in another way first, then connect this provider under Account → OAuth Links.',
             oauthFailed: 'Signing in with the provider failed ({code}). Please try again.',
+            oauthCancelled: 'Signing in with the provider was cancelled.',
             accountPasswordLoginDisabled:
               'Password sign-in is turned off for this account, sign in with a security key or one of the options below instead.',
             securityKeyRequired:

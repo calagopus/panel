@@ -21,6 +21,8 @@ mod get {
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = UNAUTHORIZED, body = ApiError),
+        (status = BAD_GATEWAY, body = ApiError),
+        (status = GATEWAY_TIMEOUT, body = ApiError),
     ), params(
         (
             "node" = uuid::Uuid,

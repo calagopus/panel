@@ -443,7 +443,9 @@ impl EggRepository {
 
         let credentials = self.credentials.clone().decrypt(&state.database).await?;
 
-        let url = gix::url::parse(git_repository.as_str())?;
+        let url = gix::url::parse(git_repository.as_str()).map_err(|err| {
+            crate::response::DisplayError::new(format!("invalid git repository: {err}"))
+        })?;
         let ssh_host_key = match (&url.scheme, &self.ssh_host_key) {
             (gix::url::Scheme::Ssh, None) => {
                 return Err(crate::response::DisplayError::new(
@@ -452,11 +454,15 @@ impl EggRepository {
                 .into());
             }
             (gix::url::Scheme::Ssh, Some(ssh_host_key)) => {
-                Some(crate::git::parse_ssh_host_key(ssh_host_key)?)
+                Some(crate::git::parse_ssh_host_key(ssh_host_key).map_err(|err| {
+                    crate::response::DisplayError::new(format!("invalid ssh host key: {err:#}"))
+                })?)
             }
             _ => None,
         };
-        crate::git::resolve_addresses(&state.env, &url).await?;
+        crate::git::resolve_addresses(&state.env, &url)
+            .await
+            .map_err(|err| crate::response::DisplayError::new(format!("{err:#}")))?;
 
         let env = Arc::clone(&state.env);
 
@@ -495,7 +501,8 @@ impl EggRepository {
                     Default::default(),
                     gix::open::Options::default()
                         .config_overrides(["credential.helper=", "http.followRedirects=false"]),
-                )?
+                )
+                .map_err(|err| crate::response::DisplayError::new(format!("{err:#}")))?
                 .configure_connection(
                     crate::git::GitCredentials::from(credentials).into_connection_configurator(
                         env,
@@ -505,7 +512,8 @@ impl EggRepository {
                 );
 
                 let (mut prepare_checkout, _) = prepare_fetch
-                    .fetch_then_checkout(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)?;
+                    .fetch_then_checkout(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)
+                    .map_err(|err| crate::response::DisplayError::new(format!("{err:#}")))?;
                 let _ = prepare_checkout
                     .main_worktree(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)?;
 

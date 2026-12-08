@@ -3,14 +3,17 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod get {
     use crate::routes::api::admin::database_agent_hosts::_database_agent_host_::GetDatabaseAgentHost;
+    use axum::http::StatusCode;
     use shared::{
-        GetState,
+        ApiError, GetState,
         models::user::GetPermissionManager,
         response::{ApiResponse, ApiResponseResult},
     };
 
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = inline(db_agent_api::system_overview::get::Response200)),
+        (status = BAD_GATEWAY, body = ApiError),
+        (status = GATEWAY_TIMEOUT, body = ApiError),
     ), params(
         (
             "database_agent_host" = uuid::Uuid,
@@ -25,11 +28,47 @@ mod get {
     ) -> ApiResponseResult {
         permissions.has_admin_permission("database-agent-hosts.read")?;
 
-        let overview = database_agent_host
+        let overview = match database_agent_host
             .api_client(&state.database)
             .await?
             .get_system_overview()
-            .await?;
+            .await
+        {
+            Ok(overview) => overview,
+            Err(db_agent_api::client::ApiHttpError::Reqwest(err)) => {
+                let status = if err.is_connect() || err.is_timeout() {
+                    StatusCode::GATEWAY_TIMEOUT
+                } else {
+                    StatusCode::BAD_GATEWAY
+                };
+
+                tracing::warn!(
+                    database_agent_host = %database_agent_host.uuid,
+                    "failed to fetch system overview: {:#?}",
+                    err.without_url()
+                );
+
+                return ApiResponse::error("failed to connect to upstream")
+                    .with_status(status)
+                    .ok();
+            }
+            Err(db_agent_api::client::ApiHttpError::Http(
+                status @ (StatusCode::BAD_GATEWAY
+                | StatusCode::SERVICE_UNAVAILABLE
+                | StatusCode::GATEWAY_TIMEOUT),
+                _,
+            )) => {
+                tracing::warn!(
+                    database_agent_host = %database_agent_host.uuid,
+                    "failed to fetch system overview: upstream responded with {status}"
+                );
+
+                return ApiResponse::error("failed to connect to upstream")
+                    .with_status(StatusCode::BAD_GATEWAY)
+                    .ok();
+            }
+            Err(err) => return Err(err.into()),
+        };
 
         ApiResponse::new_serialized(overview).ok()
     }

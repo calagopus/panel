@@ -38,8 +38,10 @@ use utoipa_axum::router::OpenApiRouter;
 
 #[derive(Deserialize)]
 pub struct Params {
-    code: String,
+    code: Option<String>,
     state: String,
+    error: Option<String>,
+    error_description: Option<String>,
 }
 
 async fn apply_oauth_provider_mappings(
@@ -175,6 +177,41 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 .trim_end_matches('/')
                 .to_compact_string();
 
+            let code = match params.0.code {
+                Some(code) => code,
+                None => {
+                    let error_code = if params.0.error.as_deref() == Some("access_denied") {
+                        tracing::debug!(
+                            oauth_provider = %oauth_provider.uuid,
+                            "oauth authorization denied by user"
+                        );
+
+                        "access_denied"
+                    } else {
+                        tracing::warn!(
+                            oauth_provider = %oauth_provider.uuid,
+                            "oauth authorization failed: {:?} {:?}",
+                            params.0.error,
+                            params.0.error_description
+                        );
+
+                        "authorization_failed"
+                    };
+
+                    let location = if cookies.get(&settings.app.session_cookie).is_some() {
+                        format!("{app_url}/account/oauth-links")
+                    } else {
+                        format!("{app_url}/auth/login?error={error_code}")
+                    };
+
+                    return ApiResponse::new(Body::empty())
+                        .with_header("Location", location)
+                        .with_status(StatusCode::TEMPORARY_REDIRECT)
+                        .with_cookie(state_removal)
+                        .ok();
+                }
+            };
+
             let client_secret = match &oauth_provider.client_secret {
                 Some(client_secret) => Some(ClientSecret::new(
                     client_secret.decrypt(&state.database).await?.into(),
@@ -270,12 +307,27 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
 
                 let cookie = UserSession::get_cookie(&state, request_host.as_deref(), session_id.value().to_owned()).await?;
 
-                let mut token_request = client.exchange_code(AuthorizationCode::new(params.0.code));
+                let mut token_request = client.exchange_code(AuthorizationCode::new(code));
                 if let Some(pkce_verifier) = pkce_verifier {
                     token_request = token_request.set_pkce_verifier(PkceCodeVerifier::new(pkce_verifier));
                 }
 
-                let token = token_request.request_async(&http_client).await?;
+                let token = match token_request.request_async(&http_client).await {
+                    Ok(token) => token,
+                    Err(err) => {
+                        tracing::warn!(
+                            user = %user.uuid,
+                            oauth_provider = %oauth_provider.uuid,
+                            "failed to exchange oauth code: {:#?}",
+                            err
+                        );
+
+                        return ApiResponse::error("failed to exchange oauth code")
+                            .with_status(StatusCode::BAD_REQUEST)
+                            .with_cookie(state_removal.clone())
+                            .ok();
+                    }
+                };
 
                 let info = oauth_provider
                     .fetch_info(&state, token.access_token().secret())
@@ -337,12 +389,27 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                     .with_cookie(cookie)
                     .ok()
             } else {
-                let mut token_request = client.exchange_code(AuthorizationCode::new(params.0.code));
+                let mut token_request = client.exchange_code(AuthorizationCode::new(code));
                 if let Some(pkce_verifier) = pkce_verifier {
                     token_request = token_request.set_pkce_verifier(PkceCodeVerifier::new(pkce_verifier));
                 }
 
-                let token = token_request.request_async(&http_client).await?;
+                let token = match token_request.request_async(&http_client).await {
+                    Ok(token) => token,
+                    Err(err) => {
+                        tracing::warn!(
+                            oauth_provider = %oauth_provider.uuid,
+                            "failed to exchange oauth code: {:#?}",
+                            err
+                        );
+
+                        return ApiResponse::new(Body::empty())
+                            .with_header("Location", format!("{app_url}/auth/login?error=token_exchange_failed"))
+                            .with_status(StatusCode::TEMPORARY_REDIRECT)
+                            .with_cookie(state_removal.clone())
+                            .ok();
+                    }
+                };
 
                 let info = oauth_provider
                     .fetch_info(&state, token.access_token().secret())

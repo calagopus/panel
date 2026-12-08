@@ -28,6 +28,7 @@ mod post {
     #[utoipa::path(post, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = UNAUTHORIZED, body = ApiError),
+        (status = EXPECTATION_FAILED, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,
@@ -55,12 +56,21 @@ mod post {
         };
 
         tokio::spawn(async move {
-            server
+            match server
                 .node
                 .api_client(&state.database)
                 .await?
                 .post_servers_server_commands(server.uuid, &request_body)
-                .await?;
+                .await
+            {
+                Ok(_) => {}
+                Err(wings_api::client::ApiHttpError::Http(StatusCode::EXPECTATION_FAILED, err)) => {
+                    return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                        .with_status(StatusCode::EXPECTATION_FAILED)
+                        .ok();
+                }
+                Err(err) => return Err(err.into()),
+            }
 
             activity_logger
                 .log(

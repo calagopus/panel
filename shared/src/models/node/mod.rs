@@ -664,11 +664,51 @@ impl Node {
                 &format!("node::{}::server_resources", self.uuid),
                 15,
                 || async {
-                    let resources = self
+                    let resources = match self
                         .api_client(database)
                         .await?
                         .get_servers_utilization()
-                        .await?;
+                        .await
+                    {
+                        Ok(resources) => resources,
+                        Err(wings_api::client::ApiHttpError::Reqwest(err)) => {
+                            let status = if err.is_connect() || err.is_timeout() {
+                                axum::http::StatusCode::GATEWAY_TIMEOUT
+                            } else {
+                                axum::http::StatusCode::BAD_GATEWAY
+                            };
+
+                            tracing::warn!(
+                                node = %self.uuid,
+                                "failed to fetch server resources: {:#?}",
+                                err.without_url()
+                            );
+
+                            return Err(crate::response::DisplayError::new(
+                                "failed to connect to upstream",
+                            )
+                            .with_status(status)
+                            .into());
+                        }
+                        Err(wings_api::client::ApiHttpError::Http(
+                            status @ (axum::http::StatusCode::BAD_GATEWAY
+                            | axum::http::StatusCode::SERVICE_UNAVAILABLE
+                            | axum::http::StatusCode::GATEWAY_TIMEOUT),
+                            _,
+                        )) => {
+                            tracing::warn!(
+                                node = %self.uuid,
+                                "failed to fetch server resources: upstream responded with {status}"
+                            );
+
+                            return Err(crate::response::DisplayError::new(
+                                "failed to connect to upstream",
+                            )
+                            .with_status(axum::http::StatusCode::BAD_GATEWAY)
+                            .into());
+                        }
+                        Err(err) => return Err(err.into()),
+                    };
 
                     Ok::<_, anyhow::Error>(resources.into_iter().collect())
                 },
