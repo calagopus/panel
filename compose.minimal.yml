@@ -14,6 +14,7 @@ services:
       - APP_ENABLE_WINGS_PROXY=true # enables the wings proxy feature, allowing the panel to proxy user requests to wings nodes, simplifies home network setups, not recommended for many nodes or high traffic setups
       - APP_ENCRYPTION_KEY=CHANGEME
       - APP_USE_DECRYPTION_CACHE=true # caches decrypted values in memory to improve performance, can be considered less secure
+      - APP_RATELIMIT_IPV6_PREFIX=64
       - APP_USE_INTERNAL_CACHE=true
     dns:
       - 1.1.1.1

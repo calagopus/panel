@@ -45,6 +45,14 @@ mod put {
 
         permissions.has_admin_permission("extensions.manage")?;
 
+        if !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can install, remove or rebuild extensions",
+            )
+            .with_status(axum::http::StatusCode::FORBIDDEN)
+            .ok();
+        }
+
         let staged = match shared::heavy::stage_extension(&mut tokio_util::io::StreamReader::new(
             body.into_data_stream().map_err(std::io::Error::other),
         ))

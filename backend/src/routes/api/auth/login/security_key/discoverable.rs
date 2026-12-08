@@ -43,7 +43,7 @@ mod get {
                 "auth/login/security-key:discoverable-challenge",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 
@@ -126,7 +126,7 @@ mod post {
                 "auth/login/security-key",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

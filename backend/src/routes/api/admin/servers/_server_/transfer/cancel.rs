@@ -35,6 +35,7 @@ mod post {
         activity_logger: GetAdminActivityLogger,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.transfer")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let Some(destination_node) = &server.destination_node else {
             return ApiResponse::error("server is not being transferred")

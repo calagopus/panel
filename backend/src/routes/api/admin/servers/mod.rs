@@ -199,6 +199,20 @@ mod post {
 
         permissions.has_admin_permission("servers.create")?;
 
+        let Some(new_owner) =
+            <shared::models::user::User as shared::models::ByUuid>::by_uuid_optional(
+                &state.database,
+                data.owner_uuid,
+            )
+            .await?
+        else {
+            return ApiResponse::error("user not found")
+                .with_status(StatusCode::NOT_FOUND)
+                .ok();
+        };
+
+        permissions.can_modify_user(&new_owner)?;
+
         let variables = NestEggVariable::all_by_egg_uuid(&state.database, data.egg_uuid).await?;
 
         let mut validator_variables = HashMap::new();

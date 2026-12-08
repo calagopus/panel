@@ -115,6 +115,7 @@ pub struct Env {
     pub app_disable_extension_management: bool,
     pub app_use_decryption_cache: bool,
     pub app_use_internal_cache: bool,
+    pub app_ratelimit_ipv6_prefix: u8,
     pub app_trusted_proxies: Vec<cidr::IpCidr>,
     pub app_blocked_cidrs: Vec<cidr::IpCidr>,
     pub app_log_directory: Option<String>,
@@ -385,6 +386,15 @@ impl Env {
                 .trim_matches('"')
                 .parse()
                 .context("Invalid APP_USE_INTERNAL_CACHE value")?,
+            app_ratelimit_ipv6_prefix: match std::env::var("APP_RATELIMIT_IPV6_PREFIX")
+                .unwrap_or("64".to_string())
+                .trim_matches('"')
+                .parse::<u8>()
+                .context("Invalid APP_RATELIMIT_IPV6_PREFIX value")?
+            {
+                prefix @ 0..=128 => prefix,
+                _ => anyhow::bail!("APP_RATELIMIT_IPV6_PREFIX must be between 0 and 128"),
+            },
             app_trusted_proxies: std::env::var("APP_TRUSTED_PROXIES")
                 .unwrap_or("".to_string())
                 .trim_matches('"')

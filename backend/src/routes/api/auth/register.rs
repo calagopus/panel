@@ -93,7 +93,7 @@ mod post {
                 "auth/register",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

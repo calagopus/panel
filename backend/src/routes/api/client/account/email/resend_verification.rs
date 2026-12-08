@@ -52,7 +52,7 @@ mod post {
                 "client/account/email/resend-verification",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
         state

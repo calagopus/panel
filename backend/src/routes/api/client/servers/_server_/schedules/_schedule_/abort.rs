@@ -57,7 +57,7 @@ mod post {
                 format!("client/servers/{}/schedules/abort", server.uuid),
                 10,
                 60,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

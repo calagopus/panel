@@ -29,7 +29,7 @@ mod get {
                 format!("auth/oauth/redirect/{}", oauth_provider),
                 6,
                 300,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 

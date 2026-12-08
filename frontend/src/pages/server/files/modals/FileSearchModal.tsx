@@ -71,6 +71,7 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
       const queryInclude = query ? [`**/*${query}*`] : [];
       const searchFilters = {
         ...values,
+        contentFilter: canReadContent ? values.contentFilter : null,
         matchContext:
           values.contentFilter?.query && canReadContent ? { before: 1, after: 1, maxMatches: 1 } : undefined,
         pathFilter: values.pathFilter

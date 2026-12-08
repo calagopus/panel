@@ -52,6 +52,7 @@ mod post {
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.transfer")?;
+        permissions.can_modify_user(&server.owner)?;
 
         if server.destination_node.is_some() {
             return ApiResponse::error("server is already being transferred")

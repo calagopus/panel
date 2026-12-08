@@ -130,6 +130,7 @@ mod put {
         }
 
         permissions.has_admin_permission("servers.variables")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let variables = ServerVariable::all_by_server_uuid_egg_uuid(
             &state.database,

@@ -5,7 +5,6 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
-use compact_str::ToCompactString;
 use shared::{
     models::{ResolvableModel, node::Node},
     response::ApiResponse,
@@ -38,12 +37,7 @@ pub async fn auth(
     if !ip_exempt
         && let Err(err) = state
             .cache
-            .ratelimit(
-                "remote",
-                ratelimit.hits,
-                ratelimit.window_seconds,
-                ip.to_compact_string(),
-            )
+            .ratelimit("remote", ratelimit.hits, ratelimit.window_seconds, *ip)
             .await
     {
         return Ok(err.into_response());

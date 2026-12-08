@@ -17,6 +17,7 @@ services:
       - APP_ENABLE_WINGS_PROXY=true # enables the wings proxy feature, allowing the panel to proxy user requests to wings nodes, simplifies home network setups, not recommended for many nodes or high traffic setups
       - APP_ENCRYPTION_KEY=CHANGEME
       - APP_USE_DECRYPTION_CACHE=true # caches decrypted values in memory and redis to improve performance, can be considered less secure
+      - APP_RATELIMIT_IPV6_PREFIX=64 # ip ratelimits group ipv6 clients by this prefix length (0-128)
       - APP_USE_INTERNAL_CACHE=true # caches short-lived values in app memory and redis instead of just redis, improves performance at the cost of higher memory usage
       - APP_DISABLE_EXTENSION_MANAGEMENT=false # disables installing, removing and rebuilding extensions through the web interface in the heavy image, the cli still works
     dns:
