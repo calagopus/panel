@@ -92,6 +92,7 @@ export default function VariableContainer({
               placeholder={variable.defaultValue ?? ''}
               value={value}
               onChange={(value) => setValue(String(value))}
+              trimLeadingZeroesOnBlur={false}
               disabled={disabled || loading || (!variable.isEditable && !overrideReadonly)}
               error={error}
             />
