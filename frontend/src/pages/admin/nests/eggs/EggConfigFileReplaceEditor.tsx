@@ -1,6 +1,7 @@
 import { faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { UseFormReturnType } from '@mantine/form';
+import { useState } from 'react';
 import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
@@ -21,6 +22,7 @@ export default function EggConfigFileReplaceEditor({
   index: number;
 }) {
   const { t } = useTranslations();
+  const [listVersion, setListVersion] = useState(0);
 
   return (
     <div className='flex flex-col'>
@@ -30,7 +32,7 @@ export default function EggConfigFileReplaceEditor({
         </Text>
       ) : (
         form.getValues().configFiles[index].replace.map((_, replaceIndex) => (
-          <Card key={replaceIndex} className='flex flex-row! mb-2'>
+          <Card key={`${listVersion}-${replaceIndex}`} className='flex flex-row! mb-2'>
             <div className='flex flex-col w-full'>
               <Group grow w='100%' align='flex-start'>
                 <TextInput
@@ -79,7 +81,10 @@ export default function EggConfigFileReplaceEditor({
               variant='light'
               size='input-md'
               className='ml-4'
-              onClick={() => form.removeListItem(`configFiles.${index}.replace`, replaceIndex)}
+              onClick={() => {
+                form.removeListItem(`configFiles.${index}.replace`, replaceIndex);
+                setListVersion((v) => v + 1);
+              }}
             >
               <FontAwesomeIcon icon={faMinus} />
             </ActionIcon>

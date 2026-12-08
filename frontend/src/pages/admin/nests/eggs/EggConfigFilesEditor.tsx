@@ -1,6 +1,7 @@
 import { faFileText, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { UseFormReturnType } from '@mantine/form';
+import { useState } from 'react';
 import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
@@ -23,6 +24,7 @@ export default function EggConfigFilesEditor({
   form: UseFormReturnType<z.infer<typeof adminEggUpdateSchema>>;
 }) {
   const { t } = useTranslations();
+  const [listVersion, setListVersion] = useState(0);
 
   return (
     <TitleCard
@@ -35,7 +37,7 @@ export default function EggConfigFilesEditor({
         </Text>
       ) : (
         form.getValues().configFiles.map((_, index) => (
-          <Card key={index} className='flex flex-row! justify-between mb-2'>
+          <Card key={`${listVersion}-${index}`} className='flex flex-row! justify-between mb-2'>
             <Stack w='100%'>
               <Group grow>
                 <TextInput
@@ -73,7 +75,10 @@ export default function EggConfigFilesEditor({
               variant='light'
               size='input-md'
               className='ml-4'
-              onClick={() => form.removeListItem('configFiles', index)}
+              onClick={() => {
+                form.removeListItem('configFiles', index);
+                setListVersion((v) => v + 1);
+              }}
             >
               <FontAwesomeIcon icon={faMinus} />
             </ActionIcon>
