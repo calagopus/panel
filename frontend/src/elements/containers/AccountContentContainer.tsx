@@ -51,7 +51,7 @@ function AccountContentContainer(props: Props) {
 
   return (
     <ContentContainer title={`${title} | ${settings.app.name}`}>
-      <div className={`page-enter ${fullscreen || id ? 'mb-4' : 'px-4 lg:px-6 mb-4 lg:mt-6 mt-2'}`}>
+      <div className={`${fullscreen || id ? 'mb-4' : 'px-4 lg:px-6 mb-4 lg:mt-6 mt-2'}`}>
         <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
 
         <ContentContainerHeader
@@ -64,19 +64,21 @@ function AccountContentContainer(props: Props) {
           contentRight={contentRight}
           hoistToNavbar={!fullscreen}
         />
-        <ExtensionSlot
-          components={registry?.prependedContentComponents ?? []}
-          name='prepended-content'
-          props={modifiedProps}
-        />
+        <div className='page-enter'>
+          <ExtensionSlot
+            components={registry?.prependedContentComponents ?? []}
+            name='prepended-content'
+            props={modifiedProps}
+          />
 
-        {children}
+          {children}
 
-        <ExtensionSlot
-          components={registry?.appendedContentComponents ?? []}
-          name='appended-content'
-          props={modifiedProps}
-        />
+          <ExtensionSlot
+            components={registry?.appendedContentComponents ?? []}
+            name='appended-content'
+            props={modifiedProps}
+          />
+        </div>
       </div>
     </ContentContainer>
   );
