@@ -429,14 +429,12 @@ class SelectionArea<T> extends Component<SelectionAreaProps<T>> {
     const selected: CachedRect<T>[] = [];
 
     this.cachedItems.forEach((cached) => {
-      if (
-        !(
-          selectionBounds.right < cached.left ||
-          selectionBounds.left > cached.right ||
-          selectionBounds.bottom < cached.top ||
-          selectionBounds.top > cached.bottom
-        )
-      ) {
+      if (!(
+        selectionBounds.right < cached.left ||
+        selectionBounds.left > cached.right ||
+        selectionBounds.bottom < cached.top ||
+        selectionBounds.top > cached.bottom
+      )) {
         selected.push(cached);
         previewedElements?.add(cached.element);
       }
