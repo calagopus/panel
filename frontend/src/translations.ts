@@ -78,6 +78,7 @@ const baseTranslations = defineTranslations({
         okay: 'Okay',
         back: 'Back',
         next: 'Next',
+        previous: 'Previous',
         install: 'Install',
         selectAll: 'Select All',
         deselectAll: 'Deselect All',
@@ -5211,9 +5212,15 @@ const baseTranslations = defineTranslations({
           card: {
             repository: 'Repository',
             path: 'Path',
-            installedIn: 'Installed in',
             dockerImages: 'Docker Images',
             features: 'Features',
+          },
+          detail: {
+            installations: 'Installations',
+            notInstalled: 'Not installed in any nest yet.',
+            upToDate: 'Up to Date',
+            startupCommands: 'Startup Commands',
+            noDescription: 'No description provided.',
           },
           badge: {
             manual: 'Manual',

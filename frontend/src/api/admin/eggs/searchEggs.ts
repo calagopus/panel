@@ -13,9 +13,10 @@ export default async (
   nestUuid: string | null,
   page: number,
   search?: string,
+  perPage?: number,
 ): Promise<Pagination<z.infer<typeof adminEggWithNestSchema>>> => {
   const { data } = await axiosInstance.get('/api/admin/eggs', {
-    params: { page, search, nest_uuid: nestUuid ?? undefined },
+    params: { page, per_page: perPage, search, nest_uuid: nestUuid ?? undefined },
   });
   return parsePaginationFromApi(adminEggWithNestSchema, data.eggs);
 };
