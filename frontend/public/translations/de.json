@@ -5215,7 +5215,6 @@
           "card": {
             "repository": "Repository",
             "path": "Pfad",
-            "installedIn": "Installiert in",
             "dockerImages": "Docker-Images",
             "features": "Features"
           },

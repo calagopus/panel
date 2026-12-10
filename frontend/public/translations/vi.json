@@ -4587,7 +4587,6 @@
           "card": {
             "repository": "Kho Lưu Trữ",
             "path": "Đường dẫn",
-            "installedIn": "Đã Cài Đặt vào",
             "dockerImages": "Image Docker",
             "features": "Tính năng"
           },

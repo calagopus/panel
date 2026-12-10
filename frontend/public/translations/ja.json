@@ -4239,8 +4239,7 @@
             }
           },
           "card": {
-            "repository": "リポジトリ",
-            "installedIn": "インストール先"
+            "repository": "リポジトリ"
           },
           "badge": {
             "manual": "手動"

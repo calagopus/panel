@@ -4101,8 +4101,7 @@
             }
           },
           "card": {
-            "repository": "Repositorio",
-            "installedIn": "Instalado en"
+            "repository": "Repositorio"
           },
           "button": {
             "open": "Abrir",
