@@ -72,7 +72,7 @@ export default function DatabaseSchemaPanel({
         </div>
       )}
       <Divider />
-      <ScrollArea className='flex-1' mah='max(20rem, calc(100dvh - 26rem))' type='auto'>
+      <ScrollArea.Autosize className='flex-1' mah='max(20rem, calc(100dvh - 26rem))' type='auto'>
         <Stack gap={0} p='xs'>
           {!loading && tables.length === 0 && (
             <Text size='sm' c='dimmed' p='xs'>
@@ -117,7 +117,7 @@ export default function DatabaseSchemaPanel({
             />
           ))}
         </Stack>
-      </ScrollArea>
+      </ScrollArea.Autosize>
     </Paper>
   );
 }

@@ -6040,6 +6040,14 @@ const baseTranslations = defineTranslations({
                   failed: 'Failed backups {period}',
                   deleted: 'Deleted backups {period}',
                 },
+                metric: {
+                  total: 'Total',
+                  successful: 'Successful',
+                  failed: 'Failed',
+                  deleted: 'Deleted',
+                  successfulSize: 'Successful size',
+                  deletedSize: 'Deleted size',
+                },
               },
             },
             backups: {

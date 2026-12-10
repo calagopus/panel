@@ -183,7 +183,7 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
         <StatCard
           icon={faDiagramProject}
           label={t('pages.admin.nodes.tabs.tunnel.page.metrics.stat.peers', {})}
-          value={String(data.node.peersConnected)}
+          value={data.node.peersConnected}
         />
         <StatCard
           icon={faStopwatch}
@@ -202,7 +202,7 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
         <StatCard
           icon={faPlug}
           label={t('pages.admin.nodes.tabs.tunnel.page.metrics.stat.frontends', {})}
-          value={String(data.node.frontends)}
+          value={data.node.frontends}
           details={t('pages.admin.nodes.tabs.tunnel.page.metrics.stat.flowsOpen', {
             flows: tItem('flow', data.node.localFlowsOpen),
           })}
@@ -210,7 +210,7 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
         <StatCard
           icon={faTrash}
           label={t('pages.admin.nodes.tabs.tunnel.page.metrics.stat.localDrops', {})}
-          value={String(data.node.localDrops)}
+          value={data.node.localDrops}
           details={t('pages.admin.nodes.tabs.tunnel.page.metrics.stat.frozenFlows', {
             flows: tItem('flow', data.node.frozenFlows),
           })}

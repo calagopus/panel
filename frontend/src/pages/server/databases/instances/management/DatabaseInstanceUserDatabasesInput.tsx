@@ -58,7 +58,7 @@ export default function DatabaseInstanceUserDatabasesInput({
           {t('pages.server.databases.instance.users.form.noDatabases', {})}
         </Text>
       ) : (
-        <ScrollArea mah={300} type='auto'>
+        <ScrollArea.Autosize mah={300} type='auto'>
           <Stack gap='xs' pr='xs'>
             {databases.map((database) => (
               <Group key={database.uuid} justify='space-between' wrap='nowrap' gap='sm'>
@@ -72,7 +72,7 @@ export default function DatabaseInstanceUserDatabasesInput({
               </Group>
             ))}
           </Stack>
-        </ScrollArea>
+        </ScrollArea.Autosize>
       )}
     </Stack>
   );

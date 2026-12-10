@@ -1,12 +1,32 @@
 import type { z } from 'zod';
+import { MantineColor, Stat } from '@mantine/core';
 import type { backupStatsByPeriodSchema } from '@/api/admin/stats/getBackupStats.ts';
-import Card from '@/elements/data-display/Card.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
-import Title from '@/elements/typography/Title.tsx';
 import { bytesToString } from '@/lib/format/size.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const PERIODS = ['allTime', 'today', 'week', 'month'] as const;
+const METRICS = ['total', 'failed', 'successful', 'deleted', 'successfulSize', 'deletedSize'] as const;
+
+type PeriodStats = z.infer<typeof backupStatsByPeriodSchema>[(typeof PERIODS)[number]];
+type Metric = (typeof METRICS)[number];
+
+function metricValue(stats: PeriodStats, metric: Metric): { value: number | string; color?: MantineColor } {
+  switch (metric) {
+    case 'total':
+      return { value: stats.total };
+    case 'failed':
+      return { value: stats.failed, color: stats.failed > 0 ? 'red' : undefined };
+    case 'successful':
+      return { value: stats.successful };
+    case 'deleted':
+      return { value: stats.deleted };
+    case 'successfulSize':
+      return { value: bytesToString(stats.successfulBytes) };
+    case 'deletedSize':
+      return { value: bytesToString(stats.deletedBytes) };
+  }
+}
 
 export default function BackupStatsPanel({ stats }: { stats: z.infer<typeof backupStatsByPeriodSchema> }) {
   const { t } = useTranslations();
@@ -23,27 +43,27 @@ export default function BackupStatsPanel({ stats }: { stats: z.infer<typeof back
             title={t(`pages.admin.backupConfigurations.tabs.stats.page.period.${period}`, {})}
             className='min-w-0'
           >
-            <div className='flex flex-col gap-4'>
-              <Card>
-                <Title order={3}>{periodStats.total}</Title>
-                {t('pages.admin.backupConfigurations.tabs.stats.page.stat.total', { period: periodLabel })}
-              </Card>
-              <Card>
-                <Title order={3}>
-                  {periodStats.successful} ({bytesToString(periodStats.successfulBytes)})
-                </Title>
-                {t('pages.admin.backupConfigurations.tabs.stats.page.stat.successful', { period: periodLabel })}
-              </Card>
-              <Card>
-                <Title order={3}>{periodStats.failed}</Title>
-                {t('pages.admin.backupConfigurations.tabs.stats.page.stat.failed', { period: periodLabel })}
-              </Card>
-              <Card>
-                <Title order={3}>
-                  {periodStats.deleted} ({bytesToString(periodStats.deletedBytes)})
-                </Title>
-                {t('pages.admin.backupConfigurations.tabs.stats.page.stat.deleted', { period: periodLabel })}
-              </Card>
+            <div className='grid grid-cols-2 gap-x-4 gap-y-5'>
+              {METRICS.map((metric) => {
+                const { value, color } = metricValue(periodStats, metric);
+                const isCount = metric !== 'successfulSize' && metric !== 'deletedSize';
+
+                return (
+                  <Stat
+                    key={metric}
+                    size='xs'
+                    title={
+                      isCount
+                        ? t(`pages.admin.backupConfigurations.tabs.stats.page.stat.${metric}`, { period: periodLabel })
+                        : undefined
+                    }
+                    label={t(`pages.admin.backupConfigurations.tabs.stats.page.metric.${metric}`, {})}
+                    value={value}
+                    color={color}
+                    thousandSeparator
+                  />
+                );
+              })}
             </div>
           </TitleCard>
         );

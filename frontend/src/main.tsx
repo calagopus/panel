@@ -1,4 +1,4 @@
-import { InputWrapper, Loader, mergeThemeOverrides, Tooltip } from '@mantine/core';
+import { InputWrapper, Loader, mergeThemeOverrides, Stat, Tooltip } from '@mantine/core';
 import { createRoot } from 'react-dom/client';
 import { Extension, ExtensionContext } from 'shared';
 import getIcons from '@/api/getIcons.ts';
@@ -43,6 +43,12 @@ const baseTheme = {
         loaders: { ...Loader.defaultLoaders, panel: SpinnerLoader },
         type: 'panel',
       },
+    }),
+    Stat: Stat.extend({
+      vars: (_theme, props) => ({
+        root: props.size === 'xs' ? { '--stat-label-fz': 'var(--mantine-font-size-sm)' } : {},
+      }),
+      styles: { label: { fontWeight: 500 } },
     }),
     Tooltip: Tooltip.extend({
       styles: { tooltip: { '--code-bg': 'color-mix(in srgb, currentColor 15%, transparent)' } },

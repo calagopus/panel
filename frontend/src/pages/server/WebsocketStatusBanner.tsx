@@ -1,5 +1,6 @@
 import { faExclamationTriangle, faTimesCircle } from '@fortawesome/free-solid-svg-icons';
-import { useEffect, useState } from 'react';
+import { useCountdown } from '@mantine/hooks';
+import { useMemo } from 'react';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import { formatMilliseconds } from '@/lib/format/time.ts';
@@ -12,29 +13,11 @@ export default function WebsocketStatusBanner() {
   const socketError = useServerStore((state) => state.socketError);
   const setSocketError = useServerStore((state) => state.setSocketError);
   const serverIsTransferring = useServerStore((state) => state.server.isTransferring);
-  const [countdown, setCountdown] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!socketError?.nextRetryMs) {
-      setCountdown(null);
-      return;
-    }
-
-    let remaining = Math.ceil(socketError.nextRetryMs / 1000);
-    setCountdown(remaining);
-
-    const interval = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        clearInterval(interval);
-        setCountdown(null);
-      } else {
-        setCountdown(remaining);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [socketError?.nextRetryMs, socketError?.reconnectAttempt]);
+  const retryAt = useMemo(
+    () => (socketError?.nextRetryMs ? Date.now() + socketError.nextRetryMs : undefined),
+    [socketError?.nextRetryMs, socketError?.reconnectAttempt],
+  );
+  const { count: countdown } = useCountdown({ targetDate: retryAt });
 
   if (!socketError) {
     return null;
@@ -62,10 +45,10 @@ export default function WebsocketStatusBanner() {
         }
 
         const parts = [socketError.message];
-        if (countdown !== null && countdown > 0) {
+        if (retryAt !== undefined && countdown > 0) {
           parts.push(
             t('elements.serverWebsocket.banner.retrying', {
-              countdown: formatMilliseconds(countdown * 1000),
+              countdown: formatMilliseconds(countdown),
             }),
           );
         }

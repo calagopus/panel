@@ -1,5 +1,6 @@
 import { faArrowLeft, faDownload, faSkull, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { DownloadTrigger } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useMemo, useRef, useState } from 'react';
@@ -26,7 +27,6 @@ import NavLink from '@/elements/navigation/NavLink.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import { downloadTextFile } from '@/lib/download/download.ts';
 import { exitCodeSignal } from '@/lib/format/exitCode.ts';
 import { bytesToString } from '@/lib/format/size.ts';
 import { formatDateTime } from '@/lib/format/time.ts';
@@ -101,19 +101,25 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
             name='console-crashes-actions-prepended'
             props={detailProps}
           />
-          <Tooltip label={t('common.button.download', {})}>
-            <ActionIcon
-              variant='subtle'
-              color='gray'
-              aria-label={t('common.button.download', {})}
-              disabled={log === undefined}
-              onClick={() => {
-                if (log !== undefined) downloadTextFile(log, `crash-${server.uuidShort}-${crash.id}.log`);
-              }}
-            >
-              <FontAwesomeIcon icon={faDownload} />
-            </ActionIcon>
-          </Tooltip>
+          <DownloadTrigger
+            data={log ?? ''}
+            fileName={`crash-${server.uuidShort}-${crash.id}.log`}
+            mimeType='text/plain'
+          >
+            {({ download }) => (
+              <Tooltip label={t('common.button.download', {})}>
+                <ActionIcon
+                  variant='subtle'
+                  color='gray'
+                  aria-label={t('common.button.download', {})}
+                  disabled={log === undefined}
+                  onClick={download}
+                >
+                  <FontAwesomeIcon icon={faDownload} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </DownloadTrigger>
           <ServerCan action='control.delete-crashes'>
             <Tooltip label={t('common.button.delete', {})}>
               <ActionIcon variant='subtle' color='red' aria-label={t('common.button.delete', {})} onClick={onDelete}>

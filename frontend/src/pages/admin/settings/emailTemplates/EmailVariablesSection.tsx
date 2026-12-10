@@ -260,7 +260,7 @@ export default function EmailVariablesSection({
         </Group>
       </div>
       <Divider />
-      <ScrollArea className='flex-1 min-h-0 max-h-[70vh] md:max-h-none' type='auto'>
+      <ScrollArea scrollFade className='flex-1 min-h-0 max-h-[70vh] md:max-h-none' type='auto'>
         <Stack gap='md' p='md'>
           <Text size='xs' c='dimmed'>
             {templateIdentifier === null

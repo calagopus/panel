@@ -55,7 +55,7 @@ export default function ItemPreviewList<T>({
   }
 
   return (
-    <ScrollArea
+    <ScrollArea.Autosize
       mah={mah}
       type='auto'
       className={classNames('rounded-sm border border-(--mantine-color-default-border)', className)}
@@ -68,6 +68,6 @@ export default function ItemPreviewList<T>({
           {t('common.moreItems', { count: items.length - limit })}
         </Text>
       )}
-    </ScrollArea>
+    </ScrollArea.Autosize>
   );
 }

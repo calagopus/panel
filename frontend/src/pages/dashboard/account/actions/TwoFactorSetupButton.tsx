@@ -1,7 +1,6 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
-import { useModalsStack } from '@mantine/core';
-import QRCode from 'qrcode';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { QRCode, useModalsStack } from '@mantine/core';
+import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import enableTwoFactor from '@/api/me/account/enableTwoFactor.ts';
 import getTwoFactor, { TwoFactorSetupResponse } from '@/api/me/account/getTwoFactor.ts';
@@ -72,14 +71,6 @@ export default function TwoFactorSetupButton() {
     }
   }, [stageStack.state.setup]);
 
-  const setCanvasRef = useCallback(
-    (node: HTMLCanvasElement | null) => {
-      if (!node || !token?.otpUrl) return;
-      QRCode.toCanvas(node, token.otpUrl);
-    },
-    [token],
-  );
-
   const finishEnabling = () => {
     setUser({ ...withTwoFactorMethod(user!, twoFactorAcceptedMethods, 'totp', true), totpEnabled: true });
     stageStack.closeAll();
@@ -108,9 +99,7 @@ export default function TwoFactorSetupButton() {
               <Spinner.Centered />
             ) : (
               <div className='flex flex-col items-center justify-center my-4'>
-                <div className='flex items-center justify-center w-56 h-56 p-2 bg-white rounded-md'>
-                  <canvas ref={setCanvasRef}></canvas>
-                </div>
+                <QRCode value={token.otpUrl} size={224} margin={2} className='rounded-md overflow-hidden' />
                 <div className='mt-2'>
                   <CopyOnClick content={token.secret}>
                     <Code>{token.secret.match(/.{1,4}/g)?.join(' ')}</Code>

@@ -306,22 +306,22 @@ export default function ServerOverview({ server }: { server: Server }) {
             <StatCard
               label={t('pages.admin.servers.tabs.overview.page.label.allocations', {})}
               icon={faNetworkWired}
-              value={String(server.featureLimits.allocations)}
+              value={server.featureLimits.allocations}
             />
             <StatCard
               label={t('pages.admin.servers.tabs.overview.page.label.databases', {})}
               icon={faDatabase}
-              value={String(server.featureLimits.databases)}
+              value={server.featureLimits.databases}
             />
             <StatCard
               label={t('pages.admin.servers.tabs.overview.page.label.backups', {})}
               icon={faArchive}
-              value={String(server.featureLimits.backups)}
+              value={server.featureLimits.backups}
             />
             <StatCard
               label={t('pages.admin.servers.tabs.overview.page.label.schedules', {})}
               icon={faClock}
-              value={String(server.featureLimits.schedules)}
+              value={server.featureLimits.schedules}
             />
             <ExtensionSlot
               components={

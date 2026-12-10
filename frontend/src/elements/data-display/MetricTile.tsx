@@ -1,12 +1,12 @@
 import { faCog } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Popover } from '@mantine/core';
+import { Popover, Stat } from '@mantine/core';
 import classNames from 'classnames';
 import { ReactNode } from 'react';
 import { SeriesKey } from '@/elements/charts/ChartLegend.tsx';
 import Card from '@/elements/data-display/Card.tsx';
 import Icon, { type IconLike } from '@/elements/data-display/Icon.tsx';
-import Spinner from '@/elements/feedback/Spinner.tsx';
+import StatTileValue from '@/elements/data-display/StatTileValue.tsx';
 import ScrollingText from '@/elements/ScrollingText.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { StreamChartSeries } from '@/lib/chart.ts';
@@ -67,8 +67,13 @@ export default function MetricTile({
       progressColor={usageColor(shownProgress, total)}
       progressMargin={chart && !overlayLabel ? 0 : 'md'}
     >
-      <div className={classNames('flex flex-col gap-1 px-4 pt-3', !chart && !overlayLabel && 'pb-3')}>
-        <h3 className='flex min-w-0 items-center text-sm text-(--mantine-color-dimmed)'>
+      <Stat
+        size='xs'
+        aria-busy={loading || undefined}
+        className={classNames('px-4 pt-3', !chart && !overlayLabel && 'pb-3')}
+        classNames={{ body: 'flex-1' }}
+      >
+        <Stat.Label className='flex min-w-0 items-center'>
           <span className='mr-2 flex shrink-0 items-center'>
             <Icon icon={icon} />
           </span>
@@ -87,20 +92,11 @@ export default function MetricTile({
               <Popover.Dropdown>{popover}</Popover.Dropdown>
             </Popover>
           )}
-        </h3>
-        {loading ? (
-          <span className='flex h-7 items-center'>
-            <Spinner size={18} />
-          </span>
-        ) : (
-          value !== undefined &&
-          value !== null && (
-            <span className='text-lg font-bold tabular-nums'>
-              <ScrollingText>
-                {value} {limit && <span className='text-sm text-(--mantine-color-dimmed)'>/ {limit}</span>}
-              </ScrollingText>
-            </span>
-          )
+        </Stat.Label>
+        {(loading || (value !== undefined && value !== null)) && (
+          <Stat.Value suffix={limit && !loading ? `/ ${limit}` : undefined}>
+            <StatTileValue value={value} loading={loading} />
+          </Stat.Value>
         )}
         {!loading &&
           rows?.map((row) => (
@@ -130,7 +126,7 @@ export default function MetricTile({
               </div>
             </div>
           ))}
-      </div>
+      </Stat>
       {overlayLabel ? (
         <div className='flex min-h-28 flex-1 flex-col items-center justify-center gap-2 px-4 py-3 text-center text-(--mantine-color-dimmed) xl:min-h-8'>
           {overlayIcon}

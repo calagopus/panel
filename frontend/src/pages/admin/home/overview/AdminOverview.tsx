@@ -2,10 +2,13 @@ import {
   faArchive,
   faArrowRightLong,
   faBan,
+  faBolt,
   faChartBar,
   faCheck,
+  faCircleCheck,
   faCircleInfo,
   faCircleQuestion,
+  faCircleXmark,
   faComputer,
   faCrow,
   faDatabase,
@@ -16,6 +19,7 @@ import {
   faScroll,
   faServer,
   faStethoscope,
+  faStopwatch,
   faUsers,
   IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -35,7 +39,7 @@ import { formatNanoseconds } from '@/lib/format/time.ts';
 import { percentString } from '@/lib/format/usage.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
-import { useAdminCan } from '@/plugins/usePermissions.ts';
+import { useAdminCan, useAdminPermissions } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import BackupStatsPanel from '../../backup-configurations/BackupStatsPanel.tsx';
 import ExtensionBuildFailedAlert from '../ExtensionBuildFailedAlert.tsx';
@@ -44,6 +48,17 @@ import PanelUpdateAlert from '../PanelUpdateAlert.tsx';
 export default function AdminOverview() {
   const { t } = useTranslations();
   const canReadStats = useAdminCan('stats.read');
+  const [canUsers, canServers, canLocations, canNodes, canNests, canDatabaseHosts, canBackupConfigurations, canRoles] =
+    useAdminPermissions([
+      'users.*',
+      'servers.*',
+      'locations.*',
+      'nodes.*',
+      'nests.*',
+      'database-hosts.*',
+      'backup-configurations.*',
+      'roles.*',
+    ]);
 
   const systemOverview = useResource({
     queryKey: queryKeys.admin.system.overview(),
@@ -146,11 +161,11 @@ export default function AdminOverview() {
                     <StatCard
                       className='col-span-2'
                       icon={faMemory}
-                      value={t('pages.admin.home.tabs.overview.page.system.memoryValue', {
-                        used: bytesToString(overview.memory.usedBytes),
-                        total: bytesToString(overview.memory.totalBytes),
-                        percent: percentString(overview.memory.usedBytes, overview.memory.totalBytes),
-                      })}
+                      value={bytesToString(overview.memory.usedBytes)}
+                      limit={bytesToString(overview.memory.totalBytes)}
+                      details={`${percentString(overview.memory.usedBytes, overview.memory.totalBytes)}%`}
+                      progress={overview.memory.usedBytes}
+                      total={overview.memory.totalBytes}
                       label={t('pages.admin.home.tabs.overview.page.system.memoryUsage', {
                         process: bytesToString(overview.memory.usedBytesProcess),
                       })}
@@ -186,7 +201,8 @@ export default function AdminOverview() {
 
                   <div className='grid md:grid-cols-2 xl:grid-cols-4 gap-4 mt-4'>
                     <StatCard
-                      value={overview.cache.totalCalls.toString()}
+                      icon={faBolt}
+                      value={overview.cache.totalCalls}
                       label={t('pages.admin.home.tabs.overview.page.system.cacheCalls', {})}
                       popoverIcon={faCircleInfo}
                       popover={
@@ -217,20 +233,23 @@ export default function AdminOverview() {
                       }
                     />
                     <StatCard
-                      value={overview.cache.totalHits.toString()}
+                      icon={faCircleCheck}
+                      value={overview.cache.totalHits}
                       label={t('pages.admin.home.tabs.overview.page.system.cacheHits', {
                         percent: percentString(overview.cache.totalHits, overview.cache.totalCalls),
                       })}
                       details={averageLatency(overview.cache.totalHits, overview.cache.averageHitLatencyNs)}
                     />
                     <StatCard
-                      value={overview.cache.totalMisses.toString()}
+                      icon={faCircleXmark}
+                      value={overview.cache.totalMisses}
                       label={t('pages.admin.home.tabs.overview.page.system.cacheMisses', {
                         percent: percentString(overview.cache.totalMisses, overview.cache.totalCalls),
                       })}
                       details={averageLatency(overview.cache.totalMisses, overview.cache.averageMissLatencyNs)}
                     />
                     <StatCard
+                      icon={faStopwatch}
                       value={formatNanoseconds(overview.cache.maxCallLatencyNs)}
                       label={t('pages.admin.home.tabs.overview.page.system.slowestCachedCall', {})}
                     />
@@ -248,41 +267,67 @@ export default function AdminOverview() {
         >
           <ResourceView resource={generalStats}>
             {(stats) => {
-              const items: { icon: IconDefinition; value: number; label: string }[] = [
-                { icon: faUsers, value: stats.users, label: t('pages.admin.home.tabs.overview.page.stats.users', {}) },
+              const items: { icon: IconDefinition; value: number; label: string; to: string | null }[] = [
+                {
+                  icon: faUsers,
+                  value: stats.users,
+                  label: t('pages.admin.home.tabs.overview.page.stats.users', {}),
+                  to: canUsers ? '/admin/users' : null,
+                },
                 {
                   icon: faComputer,
                   value: stats.servers,
                   label: t('pages.admin.home.tabs.overview.page.stats.servers', {}),
+                  to: canServers ? '/admin/servers' : null,
                 },
                 {
                   icon: faEarth,
                   value: stats.locations,
                   label: t('pages.admin.home.tabs.overview.page.stats.locations', {}),
+                  to: canLocations ? '/admin/locations' : null,
                 },
-                { icon: faServer, value: stats.nodes, label: t('pages.admin.home.tabs.overview.page.stats.nodes', {}) },
+                {
+                  icon: faServer,
+                  value: stats.nodes,
+                  label: t('pages.admin.home.tabs.overview.page.stats.nodes', {}),
+                  to: canNodes ? '/admin/nodes' : null,
+                },
                 {
                   icon: faEgg,
                   value: stats.nestEggs,
                   label: t('pages.admin.home.tabs.overview.page.stats.nestEggs', {}),
+                  to: canNests ? '/admin/nests' : null,
                 },
                 {
                   icon: faDatabase,
                   value: stats.databaseHosts,
                   label: t('pages.admin.home.tabs.overview.page.stats.databaseHosts', {}),
+                  to: canDatabaseHosts ? '/admin/database-hosts' : null,
                 },
                 {
                   icon: faArchive,
                   value: stats.backupConfigurations,
                   label: t('pages.admin.home.tabs.overview.page.stats.backupConfigurations', {}),
+                  to: canBackupConfigurations ? '/admin/backup-configurations' : null,
                 },
-                { icon: faScroll, value: stats.roles, label: t('pages.admin.home.tabs.overview.page.stats.roles', {}) },
+                {
+                  icon: faScroll,
+                  value: stats.roles,
+                  label: t('pages.admin.home.tabs.overview.page.stats.roles', {}),
+                  to: canRoles ? '/admin/roles' : null,
+                },
               ];
 
               return (
                 <div className='grid md:grid-cols-2 xl:grid-cols-4 gap-4'>
                   {items.map((item) => (
-                    <StatCard key={item.label} icon={item.icon} value={item.value.toString()} label={item.label} />
+                    <StatCard
+                      key={item.label}
+                      icon={item.icon}
+                      value={item.value}
+                      label={item.label}
+                      to={item.to ?? undefined}
+                    />
                   ))}
                 </div>
               );
