@@ -31,7 +31,7 @@ services:
       - db
 
   db:
-    image: calagopus/pgautoupgrade:18-alpine
+    image: calagopus/pgautoupgrade:19-alpine
     restart: unless-stopped
     environment:
       - TZ=Europe/Berlin
