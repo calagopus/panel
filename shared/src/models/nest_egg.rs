@@ -76,6 +76,7 @@ fn true_fn() -> bool {
 #[serde(rename_all = "snake_case")]
 pub enum ServerConfigurationFileParser {
     File,
+    #[serde(alias = "yml")]
     Yaml,
     Properties,
     Ini,
