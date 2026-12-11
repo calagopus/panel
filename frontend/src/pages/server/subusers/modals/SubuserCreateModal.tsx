@@ -3,6 +3,7 @@ import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
+import { useMemo } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import createSubuser from '@/api/server/subusers/createSubuser.ts';
@@ -15,7 +16,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
 import { ModalFooter } from '@/elements/modals/Modal.tsx';
 import PermissionSelector from '@/elements/PermissionSelector.tsx';
-import { appendInheritedIgnoredFiles } from '@/lib/domain/subusers.ts';
+import { appendInheritedIgnoredFiles, getGrantableSubuserPermissions } from '@/lib/domain/subusers.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverSubuserCreateSchema } from '@/lib/schemas/server/subusers.ts';
@@ -34,7 +35,10 @@ export default function SubuserCreateModal({ ...props }: ModalProps) {
   const passwordLoginEnabled = useGlobalStore((state) => state.settings.app.passwordLoginEnabled);
   const queryClient = useQueryClient();
 
-  const grantablePermissions = server.permissions.includes('*') ? undefined : server.permissions;
+  const grantablePermissions = useMemo(
+    () => getGrantableSubuserPermissions(server, availablePermissions.serverPermissions),
+    [server, availablePermissions.serverPermissions],
+  );
 
   const captcha = useCaptcha();
 

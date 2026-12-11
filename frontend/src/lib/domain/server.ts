@@ -16,15 +16,41 @@ export function isConflictingState(
   return (server.isSuspended && !isAdmin(user, 'servers.update')) || server.status !== null || server.isTransferring;
 }
 
+const eggConfigurationFeatures: {
+  disabled: (eggConfiguration: z.infer<typeof serverSchema>['eggConfiguration']) => boolean;
+  routePath: string;
+  permissionGroup: string;
+}[] = [
+  {
+    disabled: (eggConfiguration) => eggConfiguration?.firewallEnabled === false,
+    routePath: '/network/firewall',
+    permissionGroup: 'firewall',
+  },
+  {
+    disabled: (eggConfiguration) => eggConfiguration?.privateNetworkEnabled === false,
+    routePath: '/network/connections',
+    permissionGroup: 'connections',
+  },
+];
+
 export function getDisabledServerRoutePaths(
   eggConfiguration: z.infer<typeof serverSchema>['eggConfiguration'],
 ): Set<string> {
-  const paths = new Set<string>();
+  return new Set(
+    eggConfigurationFeatures
+      .filter((feature) => feature.disabled(eggConfiguration))
+      .map((feature) => feature.routePath),
+  );
+}
 
-  if (eggConfiguration?.firewallEnabled === false) paths.add('/network/firewall');
-  if (eggConfiguration?.privateNetworkEnabled === false) paths.add('/network/connections');
-
-  return paths;
+export function getDisabledServerPermissionGroups(
+  eggConfiguration: z.infer<typeof serverSchema>['eggConfiguration'],
+): Set<string> {
+  return new Set(
+    eggConfigurationFeatures
+      .filter((feature) => feature.disabled(eggConfiguration))
+      .map((feature) => feature.permissionGroup),
+  );
 }
 
 export const serverStatusInfo: Record<
