@@ -4,6 +4,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 mod post {
     use crate::routes::api::admin::egg_repositories::_egg_repository_::GetEggRepository;
     use axum::{extract::Path, http::StatusCode};
+    use garde::Validate;
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
@@ -16,10 +17,14 @@ mod post {
     };
     use utoipa::ToSchema;
 
-    #[derive(ToSchema, Deserialize)]
+    #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
-        /// Falls back to the egg repository's default nest when omitted.
+        #[garde(skip)]
         nest_uuid: Option<uuid::Uuid>,
+        #[garde(inner(length(chars, min = 1, max = 255)))]
+        #[schema(min_length = 1, max_length = 255)]
+        #[serde(default)]
+        name: Option<compact_str::CompactString>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -54,6 +59,12 @@ mod post {
         Path((_egg_repository_uuid, egg_uuid)): Path<(uuid::Uuid, uuid::Uuid)>,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
+        if let Err(errors) = shared::utils::validate_data(&data) {
+            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
         permissions.has_admin_permission("eggs.create")?;
 
         let egg_repository_egg = match EggRepositoryEgg::by_egg_repository_uuid_uuid(
@@ -94,33 +105,38 @@ mod post {
             }
         };
 
-        let (egg, created) = match NestEgg::import(
-            &state,
-            nest.uuid,
-            Some(&egg_repository_egg),
-            egg_repository_egg.exported_egg.clone(),
-        )
-        .await
-        {
-            Ok(egg) => (egg, true),
-            Err(err) if err.is_unique_violation() => {
-                match NestEgg::by_nest_uuid_name(
-                    &state.database,
-                    nest.uuid,
-                    &egg_repository_egg.exported_egg.name,
-                )
-                .await?
-                {
-                    Some(egg) => (egg, false),
-                    None => {
-                        return ApiResponse::error("egg with name already exists")
-                            .with_status(StatusCode::CONFLICT)
-                            .ok();
+        let mut exported_egg = egg_repository_egg.exported_egg.clone();
+        if let Some(name) = &data.name {
+            exported_egg.name = name.clone();
+        }
+
+        let (egg, created) =
+            match NestEgg::import(&state, nest.uuid, Some(&egg_repository_egg), exported_egg).await
+            {
+                Ok(egg) => (egg, true),
+                Err(err) if err.is_unique_violation() && data.name.is_some() => {
+                    return ApiResponse::error("egg with name already exists")
+                        .with_status(StatusCode::CONFLICT)
+                        .ok();
+                }
+                Err(err) if err.is_unique_violation() => {
+                    match NestEgg::by_nest_uuid_name(
+                        &state.database,
+                        nest.uuid,
+                        &egg_repository_egg.exported_egg.name,
+                    )
+                    .await?
+                    {
+                        Some(egg) => (egg, false),
+                        None => {
+                            return ApiResponse::error("egg with name already exists")
+                                .with_status(StatusCode::CONFLICT)
+                                .ok();
+                        }
                     }
                 }
-            }
-            Err(err) => return ApiResponse::from(err).ok(),
-        };
+                Err(err) => return ApiResponse::from(err).ok(),
+            };
 
         if created {
             activity_logger

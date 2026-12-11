@@ -123,6 +123,16 @@ export const adminEggRepositoryCatalogEggSchema = z.object({
   installedEggs: z.array(adminEggRepositoryEggInstalledEggSchema),
 });
 
+export const adminEggRepositoryEggInstallSchema = z.object({
+  nestUuid: z.uuid(),
+  names: z.record(z.string(), z.string().trim().min(1).max(255)),
+});
+
+export const adminEggRepositoryCatalogInstallSchema = z.object({
+  nestUuid: z.uuid(),
+  name: z.string().trim().min(1).max(255),
+});
+
 export const adminEggRepositoryCountsSchema = z.record(
   z.string(),
   z.object({

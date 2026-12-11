@@ -6,23 +6,28 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import getAllEggRepositoryEggs from '@/api/admin/egg-repositories/eggs/getAllEggRepositoryEggs.ts';
 import installEgg from '@/api/admin/egg-repositories/eggs/installEgg.ts';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import NestSelect from '@/elements/input/NestSelect.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
-import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import Kbd from '@/elements/typography/Kbd.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { isInstalledEggUpdateAvailable } from '@/lib/domain/egg.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminEggRepositoryCatalogEggSchema } from '@/lib/schemas/admin/eggRepositories.ts';
+import {
+  adminEggRepositoryCatalogEggSchema,
+  adminEggRepositoryCatalogInstallSchema,
+} from '@/lib/schemas/admin/eggRepositories.ts';
 import { adminEggSchema } from '@/lib/schemas/admin/eggs.ts';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import NestCreateModal from '@/pages/admin/nests/modals/NestCreateModal.tsx';
 import { NestCreateHint } from '@/pages/admin/nests/NestCreateField.tsx';
+import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -30,6 +35,7 @@ import EggRepositoryEggDrawer from '../drawers/EggRepositoryEggDrawer.tsx';
 
 type CatalogEgg = z.infer<typeof adminEggRepositoryCatalogEggSchema>;
 type Nest = z.infer<typeof adminNestSchema>;
+type InstallFormValues = z.infer<typeof adminEggRepositoryCatalogInstallSchema>;
 
 export interface EggRepositoryCatalogInstallResult {
   egg: z.infer<typeof adminEggSchema>;
@@ -57,7 +63,6 @@ export default function EggRepositoryCatalogModal({
   const [selected, setSelected] = useState<CatalogEgg | null>(null);
   const [chosenNest, setChosenNest] = useState<Nest | null>(null);
   const [createdNests, setCreatedNests] = useState<Nest[]>([]);
-  const [installing, setInstalling] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
 
   const { data, loading, error, search, debouncedSearch, setSearch } = useSearchablePaginatedTable({
@@ -90,31 +95,45 @@ export default function EggRepositoryCatalogModal({
   const targetNest = nest ?? chosenNest ?? defaultNest;
   const isEmpty = !loading && !error && !debouncedSearch && data?.total === 0;
 
-  const doInstall = () => {
-    if (!selected || !targetNest) {
-      return;
-    }
+  const {
+    form,
+    handleClose,
+    handleSubmit,
+    loading: installing,
+  } = useModalForm<InstallFormValues>({
+    initialValues: { nestUuid: '', name: '' },
+    schema: adminEggRepositoryCatalogInstallSchema,
+    onClose: props.onClose,
+    onSubmit: async ({ nestUuid, name }) => {
+      if (!selected || !targetNest) {
+        return;
+      }
 
-    setInstalling(true);
+      const { egg, created } = await installEgg(
+        selected.egg.eggRepository.uuid,
+        selected.egg.uuid,
+        nestUuid,
+        name !== selected.egg.exportedEgg.name ? name : undefined,
+      );
 
-    installEgg(selected.egg.eggRepository.uuid, selected.egg.uuid, targetNest.uuid)
-      .then(({ egg, created }) => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.admin.nests.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggs.all() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggRepositories.eggsUnscoped() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.nests.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggs.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggRepositories.eggsUnscoped() });
 
-        addToast(
-          created
-            ? t('pages.admin.eggRepositories.tabs.eggs.page.toast.installed', { eggs: tItem('egg', 1) })
-            : t('pages.admin.eggRepositories.tabs.eggs.page.toast.alreadyInstalled', { nest: targetNest.name }),
-          'success',
-        );
+      addToast(
+        created
+          ? t('pages.admin.eggRepositories.tabs.eggs.page.toast.installed', { eggs: tItem('egg', 1) })
+          : t('pages.admin.eggRepositories.tabs.eggs.page.toast.alreadyInstalled', { nest: targetNest.name }),
+        'success',
+      );
 
-        onInstalled?.({ egg, nest: targetNest, created });
-        props.onClose();
-      })
-      .catch((msg) => addToast(httpErrorToHuman(msg), 'error'))
-      .finally(() => setInstalling(false));
+      onInstalled?.({ egg, nest: targetNest, created });
+    },
+  });
+
+  const selectNest = (next: Nest | null) => {
+    setChosenNest(next);
+    form.setFieldValue('nestUuid', next?.uuid ?? '');
   };
 
   return (
@@ -123,7 +142,7 @@ export default function EggRepositoryCatalogModal({
         <Modal
           {...props}
           {...stack.register('catalog')}
-          onClose={props.onClose}
+          onClose={handleClose}
           withCloseButton={false}
           padding={0}
           size='lg'
@@ -131,7 +150,14 @@ export default function EggRepositoryCatalogModal({
         >
           <Combobox
             store={combobox}
-            onOptionSubmit={(value) => setSelected(items.find((item) => item.egg.uuid === value) ?? null)}
+            onOptionSubmit={(value) => {
+              const item = items.find((item) => item.egg.uuid === value) ?? null;
+              setSelected(item);
+              form.setValues({
+                name: item?.egg.exportedEgg.name ?? '',
+                nestUuid: (nest ?? chosenNest ?? item?.egg.eggRepository.defaultNest)?.uuid ?? '',
+              });
+            }}
             size='lg'
             withinPortal={false}
           >
@@ -140,7 +166,7 @@ export default function EggRepositoryCatalogModal({
                 value={search}
                 onChange={(e) => setSearch(e.currentTarget.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape') props.onClose();
+                  if (e.key === 'Escape') handleClose();
                 }}
                 placeholder={t('pages.admin.eggRepositories.tabs.eggs.page.modal.catalog.searchPlaceholder', {})}
                 leftSection={<FontAwesomeIcon icon={faMagnifyingGlass} size='sm' />}
@@ -219,7 +245,13 @@ export default function EggRepositoryCatalogModal({
             </div>
           </Combobox>
 
-          <div className='border-t border-(--mantine-color-default-border) px-4 py-3'>
+          <form
+            className='border-t border-(--mantine-color-default-border) px-4 py-3'
+            onSubmit={(e) => {
+              e.stopPropagation();
+              handleSubmit(e);
+            }}
+          >
             {!selected ? (
               <Group gap='md' wrap='wrap'>
                 <Group gap={4}>
@@ -260,6 +292,13 @@ export default function EggRepositoryCatalogModal({
                   </Button>
                 </Group>
 
+                <TextInput
+                  withAsterisk
+                  label={t('common.form.name', {})}
+                  placeholder={selected.egg.exportedEgg.name}
+                  {...form.getInputProps('name')}
+                />
+
                 {nest ? (
                   <Text size='sm'>
                     {t('pages.admin.eggRepositories.tabs.eggs.page.modal.catalog.installingInto', {
@@ -271,8 +310,9 @@ export default function EggRepositoryCatalogModal({
                     <NestSelect
                       withAsterisk
                       label={t('common.form.nest', {})}
-                      value={targetNest?.uuid ?? null}
-                      onChange={(_uuid, next) => setChosenNest(next)}
+                      value={form.values.nestUuid || null}
+                      onChange={(_uuid, next) => selectNest(next)}
+                      error={form.errors.nestUuid}
                       includeItems={[...(defaultNest ? [defaultNest] : []), ...createdNests]}
                     />
                     <NestCreateHint onClick={() => stack.open('nest')} />
@@ -281,22 +321,20 @@ export default function EggRepositoryCatalogModal({
               </Stack>
             )}
 
-            <ModalFooter>
-              <Button onClick={doInstall} loading={installing} disabled={!selected || !targetNest}>
-                {confirmLabel ?? t('common.button.install', {})}
-              </Button>
-              <Button variant='default' onClick={props.onClose}>
-                {t('common.button.close', {})}
-              </Button>
-            </ModalFooter>
-          </div>
+            <FormModalFooter
+              submitLabel={confirmLabel ?? t('common.button.install', {})}
+              loading={installing}
+              disabled={!selected || !form.isValid()}
+              onClose={handleClose}
+            />
+          </form>
         </Modal>
 
         <NestCreateModal
           {...stack.register('nest')}
           onCreated={(created) => {
             setCreatedNests((prev) => [...prev, created]);
-            setChosenNest(created);
+            selectNest(created);
             stack.close('nest');
           }}
         />

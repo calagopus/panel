@@ -5,6 +5,7 @@ mod post {
     use crate::routes::api::admin::egg_repositories::_egg_repository_::GetEggRepository;
     use axum::http::StatusCode;
     use futures_util::StreamExt;
+    use garde::Validate;
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
@@ -14,15 +15,35 @@ mod post {
         },
         response::{ApiResponse, ApiResponseResult},
     };
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
     use utoipa::ToSchema;
 
-    #[derive(ToSchema, Deserialize)]
+    fn validate_names(
+        names: &HashMap<uuid::Uuid, compact_str::CompactString>,
+        _context: &(),
+    ) -> Result<(), garde::Error> {
+        for (egg_uuid, name) in names {
+            let length = name.chars().count();
+            if !(1..=255).contains(&length) {
+                return Err(garde::Error::new(format!(
+                    "name for egg '{egg_uuid}' must be between 1 and 255 characters"
+                )));
+            }
+        }
+
+        Ok(())
+    }
+
+    #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
+        #[garde(skip)]
         egg_uuids: HashSet<uuid::Uuid>,
 
-        /// Falls back to the egg repository's default nest when omitted.
+        #[garde(skip)]
         nest_uuid: Option<uuid::Uuid>,
+        #[garde(custom(validate_names))]
+        #[serde(default)]
+        names: HashMap<uuid::Uuid, compact_str::CompactString>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -48,6 +69,12 @@ mod post {
         activity_logger: GetAdminActivityLogger,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
+        if let Err(errors) = shared::utils::validate_data(&data) {
+            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
         permissions.has_admin_permission("eggs.create")?;
 
         let nest_uuid = match data
@@ -89,13 +116,13 @@ mod post {
                 }
             };
 
-            let egg = NestEgg::import(
-                &state,
-                nest.uuid,
-                Some(&egg_repository_egg),
-                egg_repository_egg.exported_egg.clone(),
-            )
-            .await?;
+            let mut exported_egg = egg_repository_egg.exported_egg.clone();
+            if let Some(name) = data.names.get(&egg_uuid) {
+                exported_egg.name = name.clone();
+            }
+
+            let egg =
+                NestEgg::import(&state, nest.uuid, Some(&egg_repository_egg), exported_egg).await?;
 
             activity_logger
                 .log(

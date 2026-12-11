@@ -572,7 +572,11 @@ impl NestEgg {
             CreateNestEggOptions {
                 nest_uuid,
                 egg_repository_egg_uuid: egg_repository_egg.map(|egg| egg.uuid),
-                egg_repository_egg_hash: egg_repository_egg.map(|_| exported_egg.content_hash()),
+                egg_repository_egg_hash: egg_repository_egg.map(|egg| {
+                    egg.hash
+                        .clone()
+                        .unwrap_or_else(|| egg.exported_egg.content_hash())
+                }),
                 author: exported_egg.author,
                 name: exported_egg.name,
                 description: exported_egg.description,
@@ -637,7 +641,8 @@ impl NestEgg {
     }
 
     /// `from_repository` records the imported definition's hash so a later repository sync can
-    /// tell whether the egg has changed upstream; a file or url update leaves it unknown.
+    /// tell whether the egg has changed upstream and keeps the egg's local name; a file or url
+    /// update leaves the hash unknown and takes the name from the file.
     pub async fn import_update(
         &self,
         database: &crate::database::Database,
@@ -660,7 +665,11 @@ impl NestEgg {
             WHERE nest_eggs.uuid = $1",
             self.uuid,
             &exported_egg.author,
-            &exported_egg.name,
+            if from_repository {
+                &self.name
+            } else {
+                &exported_egg.name
+            },
             exported_egg.description.as_deref(),
             serde_json::to_value(
                 &exported_egg
