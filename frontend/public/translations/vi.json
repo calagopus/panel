@@ -185,6 +185,22 @@
       "many": "{count} Người Dùng",
       "other": "{count} Người Dùng"
     },
+    "teamMember": {
+      "zero": "{count} thành viên",
+      "one": "{count} thành viên",
+      "two": "{count} thành viên",
+      "few": "{count} thành viên",
+      "many": "{count} thành viên",
+      "other": "{count} thành viên"
+    },
+    "teamPreset": {
+      "zero": "{count} mẫu cài sẵn",
+      "one": "{count} mẫu cài sẵn",
+      "two": "{count} mẫu cài sẵn",
+      "few": "{count} mẫu cài sẵn",
+      "many": "{count} mẫu cài sẵn",
+      "other": "{count} mẫu cài sẵn"
+    },
     "mount": {
       "zero": "{count} điểm gắn kết",
       "one": "{count} điểm gắn kết",
@@ -224,6 +240,86 @@
       "few": "{count} Đoạn lệnh",
       "many": "{count} Đoạn lệnh",
       "other": "{count} Đoạn lệnh"
+    },
+    "serverGroup": {
+      "zero": "{count} nhóm máy chủ",
+      "one": "{count} nhóm máy chủ",
+      "two": "{count} nhóm máy chủ",
+      "few": "{count} nhóm máy chủ",
+      "many": "{count} nhóm máy chủ",
+      "other": "{count} nhóm máy chủ"
+    },
+    "securityKey": {
+      "zero": "{count} khóa bảo mật",
+      "one": "{count} khóa bảo mật",
+      "two": "{count} khóa bảo mật",
+      "few": "{count} khóa bảo mật",
+      "many": "{count} khóa bảo mật",
+      "other": "{count} khóa bảo mật"
+    },
+    "scheduleStep": {
+      "zero": "{count} bước",
+      "one": "{count} bước",
+      "two": "{count} bước",
+      "few": "{count} bước",
+      "many": "{count} bước",
+      "other": "{count} bước"
+    },
+    "backupGroup": {
+      "zero": "{count} nhóm sao lưu",
+      "one": "{count} nhóm sao lưu",
+      "two": "{count} nhóm sao lưu",
+      "few": "{count} nhóm sao lưu",
+      "many": "{count} nhóm sao lưu",
+      "other": "{count} nhóm sao lưu"
+    },
+    "firewallRule": {
+      "zero": "{count} quy tắc tường lửa",
+      "one": "{count} quy tắc tường lửa",
+      "two": "{count} quy tắc tường lửa",
+      "few": "{count} quy tắc tường lửa",
+      "many": "{count} quy tắc tường lửa",
+      "other": "{count} quy tắc tường lửa"
+    },
+    "outgoingConnection": {
+      "zero": "{count} kết nối đi",
+      "one": "{count} kết nối đi",
+      "two": "{count} kết nối đi",
+      "few": "{count} kết nối đi",
+      "many": "{count} kết nối đi",
+      "other": "{count} kết nối đi"
+    },
+    "repository": {
+      "zero": "{count} kho lưu trữ",
+      "one": "{count} kho lưu trữ",
+      "two": "{count} kho lưu trữ",
+      "few": "{count} kho lưu trữ",
+      "many": "{count} kho lưu trữ",
+      "other": "{count} kho lưu trữ"
+    },
+    "core": {
+      "zero": "{count} nhân CPU",
+      "one": "{count} nhân CPU",
+      "two": "{count} nhân CPU",
+      "few": "{count} nhân CPU",
+      "many": "{count} nhân CPU",
+      "other": "{count} nhân CPU"
+    },
+    "thread": {
+      "zero": "{count} luồng",
+      "one": "{count} luồng",
+      "two": "{count} luồng",
+      "few": "{count} luồng",
+      "many": "{count} luồng",
+      "other": "{count} luồng"
+    },
+    "flow": {
+      "zero": "{count} luồng kết nối",
+      "one": "{count} luồng kết nối",
+      "two": "{count} luồng kết nối",
+      "few": "{count} luồng kết nối",
+      "many": "{count} luồng kết nối",
+      "other": "{count} luồng kết nối"
     }
   },
   "translations": {
@@ -282,12 +378,15 @@
         "viewDocumentation": "Xem Tài Liệu",
         "undo": "Hoàn tác",
         "clearUserFilter": "Xóa Bộ Lọc Người Dùng",
-        "deleteFailedBackups": "Xóa {count} mục thất bại"
+        "deleteFailedBackups": "Xóa {count} mục thất bại",
+        "retryFailedDeletions": "Thử xóa lại các mục lỗi ({count})",
+        "verifyConnection": "Xác minh kết nối"
       },
       "alert": {
         "error": "Lỗi",
         "warning": "Cảnh báo",
         "success": "Thành công",
+        "clockOffset": "Đồng hồ hệ thống của bạn lệch so với máy chủ hơn 5 giây. Điều này có thể gây lỗi khi xác thực bằng passkey và xác thực hai yếu tố. Vui lòng đồng bộ đồng hồ nếu gặp sự cố. Độ lệch hiện tại: {offset} giây.",
         "passwordAuthUnavailable": "Mật khẩu của bạn sẽ không hoạt động với kết nối này. Thay vào đó, hãy sử dụng khóa SSH; bạn có thể thêm khóa tại trang SSH Keys trong tài khoản của mình."
       },
       "divider": {
@@ -348,7 +447,15 @@
           "exception": "Ngoại lệ",
           "invalid": "Thành phần không hợp lệ",
           "unavailable": "Số liệu không khả dụng",
+          "tooManyPatterns": "Mỗi dòng một mẫu. Việc đối chiếu sẽ không được đếm tự động nếu có nhiều hơn {max} mẫu.",
           "unanchoredException": "{pattern}` khớp ở bất kỳ độ sâu nào, hãy sử dụng `{anchored}` để chỉ khớp trong thư mục gốc."
+        },
+        "secretInput": {
+          "storedPlaceholder": "Đã lưu, nhập để thay thế",
+          "keepDescription": "Để trống để giữ nguyên giá trị đã lưu.",
+          "remove": "Xóa giá trị đã lưu",
+          "removed": "Sẽ xóa khi lưu",
+          "undoRemove": "Giữ giá trị đã lưu"
         },
         "cronInput": {
           "segments": {
@@ -377,6 +484,7 @@
         },
         "iconInput": {
           "defaultIcon": "Biểu tượng mặc định",
+          "searchPlaceholder": "Tìm kiếm biểu tượng...",
           "noResults": "Không có biểu tượng nào khớp với tìm kiếm của bạn.",
           "moreResults": "Hiển thị {count} kết quả phù hợp đầu tiên, hãy tinh chỉnh tìm kiếm của bạn để xem thêm.",
           "button": {
@@ -438,14 +546,38 @@
         "delete": {
           "content": "Bạn có chắc chắn muốn xóa **{name}** không?"
         },
+        "deleteFromAccount": {
+          "content": "Bạn có chắc chắn muốn xóa **{name}** khỏi tài khoản của bạn không?"
+        },
+        "deleteFromServer": {
+          "content": "Bạn có chắc chắn muốn xóa **{name}** khỏi máy chủ này không?"
+        },
+        "removeFromServer": {
+          "content": "Bạn có chắc chắn muốn gỡ bỏ **{name}** khỏi máy chủ này không?"
+        },
+        "removeFrom": {
+          "content": "Bạn có chắc chắn muốn gỡ bỏ **{name}** khỏi **{parent}** không?"
+        },
+        "removeMount": {
+          "content": "Bạn có chắc chắn muốn gỡ bỏ điểm gắn kết **{name}** khỏi **{parent}** không?"
+        },
+        "removeDevice": {
+          "content": "Bạn có chắc chắn muốn gỡ bỏ thiết bị **{name}** khỏi **{parent}** không?"
+        },
+        "deleteCrash": {
+          "title": "Xóa bản ghi sự cố",
+          "content": "Bạn có chắc chắn muốn xóa bản ghi sự cố lúc **{timestamp}** và dữ liệu console của nó không?"
+        },
         "deleteFailedBackups": {
           "title": "Xác nhận xóa bản sao lưu thất bại",
+          "content": "Bạn có chắc chắn muốn xóa **{items}** bị lỗi không? Các bản sao lưu đang bị khóa và bản sao lưu có cấu hình đang bảo trì sẽ được giữ lại. Quá trình xóa chạy ngầm và có thể mất một lúc để hoàn tất.",
           "alert": {
             "forceWarning": "Tính năng xóa cưỡng bức sẽ loại bỏ bản sao lưu ngay cả khi tệp cấu hình bị thiếu hoặc không thể kết nối với bộ lưu trữ từ xa. Tuy nhiên, bản thân các tệp sao lưu có thể không được dọn dẹp hoàn toàn, dẫn đến việc còn sót lại dữ liệu dư thừa."
           }
         },
         "retryFailedDeletions": {
-          "title": "Xác nhận thử lại các lần xóa thất bại"
+          "title": "Xác nhận thử lại các lần xóa thất bại",
+          "content": "Bạn có chắc chắn muốn thử xóa lại **{items}** đã xóa thất bại không? Các bản sao lưu có cấu hình đang bảo trì sẽ bị bỏ qua. Quá trình xóa chạy ngầm và có thể mất một lúc để hoàn tất."
         }
       },
       "toast": {
@@ -453,7 +585,11 @@
         "preparingDownload": "Đang chuẩn bị tải xuống...",
         "downloadFailed": "Không thể bắt đầu tải xuống.",
         "importing": "Đang nhập {file}...",
-        "requestBlockedByExtension": "Yêu cầu này đã bị chặn bởi một tiện ích mở rộng."
+        "failedBackupDeletionStarted": "Đang chạy ngầm việc xóa {items} bị lỗi.",
+        "failedDeletionRetryStarted": "Đang chạy ngầm việc thử xóa lại {items}.",
+        "requestBlockedByExtension": "Yêu cầu này đã bị chặn bởi một tiện ích mở rộng.",
+        "downloadStarted": "Đã bắt đầu tải xuống.",
+        "invalidYaml": "YAML không hợp lệ: {error}"
       },
       "settingScope": {
         "account": "Đồng bộ với tài khoản",
@@ -477,7 +613,14 @@
         "delete": "Xóa",
         "remove": "Gỡ bỏ",
         "primary": "Chính",
-        "backupOnDifferentNode": "Bản sao lưu này nằm trên một node khác với máy chủ. Không thể xem từ API Client."
+        "backupOnDifferentNode": "Bản sao lưu này nằm trên một node khác với máy chủ. Không thể xem từ API Client.",
+        "limitReached": {
+          "account": "Bạn bị giới hạn tối đa {items}.",
+          "team": "Nhóm này bị giới hạn tối đa {items}.",
+          "server": "Máy chủ này bị giới hạn tối đa {items}.",
+          "databaseInstance": "Instance này bị giới hạn tối đa {items}.",
+          "schedule": "Lịch trình này bị giới hạn tối đa {items}."
+        }
       },
       "form": {
         "force": "Bạn có muốn buộc thực hiện việc xóa này không?",
@@ -569,6 +712,7 @@
         "yourControlPanelPassword": "Mật Khẩu Bảng Điều Khiển Của Bạn",
         "deploymentEnabled": "Bật Triển Khai",
         "maintenanceEnabled": "Bật Bảo Trì",
+        "unlimitedHint": "Đặt là 0 để không giới hạn.",
         "source": "Nguồn",
         "target": "Đích",
         "replaceWith": "Thay thế bằng",
@@ -576,6 +720,7 @@
         "truncateDirectory": "Bạn có chắc muốn xóa tất cả các tệp trong thư mục này không? Hành động này không thể hoàn tác.",
         "rule": {
           "invalidCharacters": "Chứa các ký tự không được phép sử dụng ở đây.",
+          "username": "Từ 3 đến 48 ký tự, chỉ gồm chữ cái, chữ số, dấu gạch dưới, dấu chấm và dấu gạch ngang, không bắt đầu hoặc kết thúc bằng dấu chấm hoặc dấu gạch ngang.",
           "databaseName": "Tối đa 31 ký tự, chỉ bao gồm chữ cái, chữ số và dấu gạch dưới.",
           "databaseInstanceIdentifier": "Từ 2 đến 23 ký tự, chỉ bao gồm chữ cái và chữ số.",
           "captchaSiteKey": "Chỉ chấp nhận chữ cái, chữ số, dấu gạch ngang và dấu gạch dưới.",
@@ -656,7 +801,11 @@
           "started": "đã bắt đầu",
           "stopped": "đã dừng",
           "restarted": "đã khởi động lại",
-          "killed": "đã buộc dừng"
+          "killed": "đã buộc dừng",
+          "suspended": "đã tạm đình chỉ",
+          "unsuspended": "đã bỏ tạm đình chỉ",
+          "stateCleared": "đã xóa trạng thái của",
+          "exported": "đã xuất"
         }
       },
       "tabs": {
@@ -670,6 +819,9 @@
         "network": "Mạng",
         "inbound": "Băng thông vào",
         "outbound": "Băng thông ra",
+        "diskIo": "I/O ổ đĩa",
+        "read": "Đọc",
+        "write": "Ghi",
         "uptime": "Thời gian hoạt động",
         "resources": "Tài nguyên",
         "limit": "Giới hạn: {limit}"
@@ -684,7 +836,11 @@
         "installed": "Đã cài đặt",
         "updateAvailable": "Có Bản Cập Nhật",
         "systemBackup": "Hệ thống",
-        "restarting": "Đang khởi động lại"
+        "restarting": "Đang khởi động lại",
+        "deploymentEnabled": "Đã bật triển khai",
+        "deploymentDisabled": "Đã tắt triển khai",
+        "maintenanceEnabled": "Đã bật bảo trì",
+        "maintenanceDisabled": "Đã tắt bảo trì"
       },
       "label": {
         "noSubdirectories": "Không có thư mục con",
@@ -692,7 +848,12 @@
         "emptyDirectory": "Thư mục này trống",
         "ignored": "Đã bỏ qua",
         "partiallyIgnored": "Bị phớt lờ một phần",
-        "showingFirstEntries": "Hiển thị {count} mục đầu tiên"
+        "showingFirstEntries": "Hiển thị {count} mục đầu tiên",
+        "limitUsage": {
+          "created": "Đã tạo {current} / {max}.",
+          "invited": "Đã mời {current} / {max}.",
+          "assigned": "Đã gán {current} / {max}."
+        }
       },
       "databaseAgentHost": {
         "deployment": {
@@ -839,6 +1000,11 @@
           "goodSpeed": "Tốc độ tốt",
           "goodCompression": "Nén tốt",
           "bestCompression": "Nén tốt nhất"
+        },
+        "matcherType": {
+          "and": "VÀ (Tất cả phải khớp)",
+          "or": "HOẶC (Chỉ cần một điều kiện khớp)",
+          "not": "KHÔNG (Không được khớp)"
         }
       },
       "unlimited": "Không giới hạn",
@@ -861,6 +1027,9 @@
         "toast": {
           "ignored": "Cấu hình đã được áp dụng, ngoại trừ các cài đặt sau – vốn chỉ có thể thay đổi trong tệp cấu hình trên chính máy đó: {paths}"
         }
+      },
+      "secretConfigPaths": {
+        "notice": "Các khóa bí mật này đã được thiết lập nhưng không hiển thị. Hãy bỏ qua để giữ nguyên, hoặc thêm mới để thay thế:"
       },
       "chartLegend": {
         "hide": "Ẩn {series}",
@@ -893,6 +1062,7 @@
         "dividerPlaceholder": "Nhãn đường phân cách (tùy chọn)",
         "redirectNamePlaceholder": "Tên chuyển hướng",
         "destinationPlaceholder": "URL đích (vd: https://...)",
+        "selectRoutePlaceholder": "Chọn một tuyến đường...",
         "button": {
           "addDivider": "Thêm Đường Phân Cách",
           "addRedirect": "Thêm Chuyển Hướng"
@@ -1005,6 +1175,15 @@
       },
       "selectInput": {
         "noResults": "Không tìm thấy kết quả."
+      },
+      "recursiveGroupBuilder": {
+        "matcherType": "Loại điều kiện khớp",
+        "allMustMatch": "Tất cả điều kiện đều phải khớp:",
+        "anyMustMatch": "Chỉ cần một điều kiện khớp:",
+        "mustNotMatch": "Điều kiện không được khớp:",
+        "button": {
+          "addMatcher": "Thêm điều kiện khớp"
+        }
       },
       "resourceSelectModal": {
         "empty": {
@@ -1176,6 +1355,12 @@
             }
           }
         }
+      },
+      "importOverlay": {
+        "subtitle": "Thả ra để bắt đầu nhập"
+      },
+      "uploadDropOverlay": {
+        "subtitle": "Thả ra để bắt đầu tải lên"
       },
       "fileUpload": {
         "title": "Đang tải lên {files}",
@@ -1418,6 +1603,8 @@
             "oauthFailed": "Đăng nhập bằng nhà cung cấp thất bại ({code}). Vui lòng thử lại.",
             "accountPasswordLoginDisabled": "Đăng nhập bằng mật khẩu đã bị tắt cho tài khoản này, hãy đăng nhập bằng khóa bảo mật hoặc một trong các tùy chọn bên dưới.",
             "securityKeyRequired": "Tài khoản này yêu cầu xác thực hai yếu tố; hãy đăng nhập bằng khóa bảo mật thay thế.",
+            "emailNotVerified": "Địa chỉ email của bạn chưa được xác minh với nhà cung cấp này. Vui lòng xác minh tại đó trước rồi thử lại.",
+            "emailReserved": "Nhà cung cấp đã trả về một địa chỉ email được bảo lưu nên không thể dùng cho tài khoản.",
             "passwordLoginDisabled": "Tính năng đăng nhập bằng mật khẩu đã bị tắt trên bảng này; thay vào đó, hãy sử dụng một trong các tùy chọn dưới đây."
           },
           "passkey": {
@@ -1432,6 +1619,23 @@
               "authenticatorError": "Đã xảy ra lỗi với thiết bị xác thực.",
               "constraintError": "Thiết bị xác thực không thể đáp ứng các ràng buộc cần thiết.",
               "noUsernamelessKey": "Không tìm thấy passkey nào có thể dùng mà không cần tên người dùng trên thiết bị này. Nếu bạn có passkey được thiết lập mà không bật \"Cho phép đăng nhập không cần tên người dùng\", hãy nhập tên người dùng trước và nó sẽ hoạt động như bình thường."
+            },
+            "state": {
+              "waiting": {
+                "title": "Đang chờ passkey của bạn",
+                "description": "Hãy làm theo hướng dẫn trên trình duyệt để xác minh danh tính của bạn."
+              },
+              "verifying": {
+                "title": "Đang xác minh",
+                "description": "Đang kiểm tra passkey của bạn với máy chủ."
+              },
+              "success": {
+                "title": "Chào mừng trở lại!",
+                "description": "Đang đăng nhập..."
+              },
+              "error": {
+                "title": "Kiểm tra passkey thất bại"
+              }
             }
           },
           "step": {
@@ -1450,7 +1654,8 @@
               "button": {
                 "passkeyLogin": "Đăng nhập bằng Passkey",
                 "oauthLogin": "Đăng nhập với OAuth"
-              }
+              },
+              "passkeySubtitle": "Chọn một passkey đã lưu trên thiết bị này hoặc khóa bảo mật"
             },
             "passkey": {
               "title": "Xác thực với Passkey",
@@ -1525,7 +1730,8 @@
         "verifyEmail": {
           "title": "Xác minh email",
           "success": "Địa chỉ email **{email}** của bạn đã được xác minh.",
-          "failed": "Liên kết xác minh này không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu một liên kết mới và thử lại."
+          "failed": "Liên kết xác minh này không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu một liên kết mới và thử lại.",
+          "loginRequired": "Hãy đăng nhập vào tài khoản đã nhận liên kết này, sau đó mở lại liên kết."
         },
         "resetPassword": {
           "title": "Đặt Lại Mật khẩu",
@@ -1562,6 +1768,7 @@
             "groupActions": "Hành động Nhóm",
             "noGroups": "Không có nhóm nào khả dụng để thêm máy chủ vào",
             "noGroup": "Máy chủ này không thuộc bất kỳ nhóm nào",
+            "team": "Máy chủ này thuộc nhóm {team}",
             "foreign": "Máy chủ này thuộc sở hữu của người dùng khác, bạn có quyền truy cập với vai trò subuser hoặc quản trị viên"
           },
           "tabs": {
@@ -1615,7 +1822,8 @@
                       "description": "Máy chủ này đã là một phần của {group}."
                     },
                     "groupFull": {
-                      "title": "Nhóm đã đầy"
+                      "title": "Nhóm đã đầy",
+                      "description": "Một nhóm không thể chứa quá {items}."
                     }
                   },
                   "toast": {
@@ -1661,6 +1869,7 @@
             "verifyEmail": {
               "title": "Yêu cầu xác minh email",
               "description": "Vui lòng xác thực **{email}** để tiếp tục sử dụng bảng điều khiển. Hãy kiểm tra hộp thư đến để lấy liên kết xác thực.",
+              "descriptionCredentials": "Vui lòng xác minh **{email}** trước khi thêm khóa bảo mật, khóa API, khóa SSH, xác thực hai yếu tố hoặc tài khoản liên kết. Hãy kiểm tra hộp thư đến để lấy liên kết xác minh.",
               "sent": "Email xác minh đã được gửi đến {email}.",
               "button": {
                 "resend": "Gửi Lại Email Xác Nhận"
@@ -1793,7 +2002,8 @@
               "form": {
                 "toastPosition": "Vị trí thông báo",
                 "startOnGroupedServers": "Bắt đầu trên trang Nhóm Máy Chủ",
-                "redactAddresses": "Ẩn địa chỉ máy chủ (nỗ lực tối đa, dành cho chia sẻ màn hình)"
+                "redactAddresses": "Ẩn địa chỉ máy chủ (nỗ lực tối đa, dành cho chia sẻ màn hình)",
+                "animations": "Bật hiệu ứng chuyển động giao diện"
               }
             },
             "avatar": {
@@ -1833,6 +2043,24 @@
               "toast": {
                 "created": "Khóa bảo mật đã được tạo thành công.",
                 "aborted": "Tạo khóa bảo mật đã bị hủy."
+              },
+              "state": {
+                "waiting": {
+                  "title": "Đang chờ khóa bảo mật của bạn",
+                  "description": "Hãy làm theo hướng dẫn trên trình duyệt để tạo passkey."
+                },
+                "verifying": {
+                  "title": "Đang đăng ký",
+                  "description": "Đang lưu passkey mới của bạn."
+                },
+                "success": {
+                  "title": "Passkey đã sẵn sàng!",
+                  "description": "Bây giờ bạn có thể dùng {name} để đăng nhập."
+                },
+                "error": {
+                  "title": "Thiết lập chưa hoàn tất",
+                  "description": "Bạn có thể điều chỉnh cài đặt và thử lại."
+                }
               }
             },
             "editSecurityKey": {
@@ -1992,6 +2220,214 @@
             }
           }
         },
+        "teams": {
+          "title": "Nhóm",
+          "subtitle": "Quản lý những người có thể truy cập các nhóm máy chủ của bạn tại một nơi.",
+          "empty": {
+            "title": "Chưa có nhóm nào",
+            "description": "Nhóm cho phép nhiều người cùng lúc truy cập vào các máy chủ của bạn thông qua mẫu cài sẵn phân quyền. Hãy tạo nhóm để quản lý quyền truy cập tập trung tại một nơi.",
+            "descriptionReadOnly": "Bạn chưa được mời vào nhóm nào."
+          },
+          "button": {
+            "createFirstTeam": "Tạo nhóm",
+            "accept": "Chấp nhận",
+            "decline": "Từ chối",
+            "leave": "Rời nhóm"
+          },
+          "badge": {
+            "owner": "Chủ sở hữu",
+            "invited": "Đã mời"
+          },
+          "table": {
+            "columns": {
+              "role": "Vai trò",
+              "members": "Thành viên",
+              "preset": "Mẫu cài sẵn",
+              "management": "Quản lý",
+              "weight": "Trọng số",
+              "joined": "Đã tham gia"
+            }
+          },
+          "enum": {
+            "management": {
+              "members": "Thành viên",
+              "presets": "Mẫu cài sẵn"
+            }
+          },
+          "toast": {
+            "inviteAccepted": "Đã chấp nhận lời mời vào nhóm.",
+            "inviteDeclined": "Đã từ chối lời mời vào nhóm."
+          },
+          "modal": {
+            "createTeam": {
+              "title": "Tạo nhóm",
+              "toast": {
+                "created": "Đã tạo nhóm."
+              }
+            },
+            "deleteTeam": {
+              "title": "Xác nhận xóa nhóm",
+              "alert": {
+                "forceWarning": "Bắt buộc xóa sẽ xóa nhóm cùng toàn bộ thành viên và mẫu cài sẵn của nhóm. Mọi thành viên sẽ mất quyền truy cập vào các máy chủ ngay lập tức."
+              },
+              "toast": {
+                "deleted": "Đã xóa nhóm."
+              }
+            },
+            "leaveTeam": {
+              "title": "Xác nhận rời nhóm",
+              "content": "Bạn có chắc chắn muốn rời khỏi **{name}** không? Bạn sẽ mất quyền truy cập vào các máy chủ của nhóm.",
+              "toast": {
+                "left": "Bạn đã rời khỏi nhóm."
+              }
+            }
+          },
+          "tabs": {
+            "servers": {
+              "title": "Máy chủ",
+              "empty": {
+                "title": "Chưa có máy chủ nào",
+                "description": "Các thành viên của nhóm này chưa thể truy cập máy chủ nào. Hãy thêm một máy chủ của bạn để cấp quyền truy cập cho họ.",
+                "descriptionReadOnly": "Nhóm này chưa có máy chủ nào."
+              },
+              "button": {
+                "attach": "Thêm máy chủ"
+              },
+              "modal": {
+                "attachServers": {
+                  "title": "Thêm máy chủ vào nhóm",
+                  "form": {
+                    "serversDescription": "Mọi thành viên của nhóm đều có quyền truy cập các máy chủ này thông qua mẫu cài sẵn của họ.",
+                    "serversMoveDescription": "Các máy chủ được chọn đang thuộc nhóm khác sẽ được chuyển khỏi nhóm đó."
+                  }
+                },
+                "detachServers": {
+                  "title": "Xác nhận gỡ bỏ máy chủ",
+                  "content": "Bạn có chắc chắn muốn gỡ bỏ **{servers}** khỏi nhóm này không? Các thành viên sẽ mất quyền truy cập vào chúng."
+                },
+                "detachServer": {
+                  "title": "Xác nhận gỡ bỏ máy chủ",
+                  "content": "Bạn có chắc chắn muốn gỡ bỏ **{server}** khỏi nhóm này không? Các thành viên sẽ mất quyền truy cập vào máy chủ đó.",
+                  "toast": {
+                    "detached": "Đã gỡ bỏ máy chủ khỏi nhóm."
+                  }
+                }
+              }
+            },
+            "members": {
+              "title": "Thành viên",
+              "empty": {
+                "title": "Chưa có thành viên nào",
+                "description": "Chưa có ai được mời vào nhóm này. Hãy mời ai đó để cấp quyền truy cập máy chủ thông qua một mẫu cài sẵn."
+              },
+              "button": {
+                "invite": "Mời thành viên"
+              },
+              "form": {
+                "management": "Quản lý",
+                "managementDescription": "Những gì thành viên có thể quản lý ngoài việc sử dụng máy chủ: thành viên và mẫu cài sẵn có trọng số thấp hơn mẫu của họ. Để trống nếu không cấp quyền quản lý.",
+                "preset": "Mẫu cài sẵn",
+                "presetDescription": "Quyết định những gì thành viên có thể làm trên mọi máy chủ của nhóm. Chỉ hiển thị các mẫu cài sẵn mà bạn được phép cấp."
+              },
+              "modal": {
+                "createMember": {
+                  "title": "Mời thành viên",
+                  "toast": {
+                    "invited": "Đã mời thành viên."
+                  },
+                  "form": {
+                    "emailDescription": "Họ sẽ có quyền truy cập sau khi chấp nhận lời mời."
+                  }
+                },
+                "updateMember": {
+                  "title": "Cập nhật {username}",
+                  "toast": {
+                    "updated": "Đã cập nhật thành viên."
+                  }
+                },
+                "removeMembers": {
+                  "title": "Xác nhận xóa thành viên",
+                  "content": "Bạn có chắc chắn muốn xóa **{members}** khỏi nhóm này không?",
+                  "alert": {
+                    "skipped": "{members} sẽ bị bỏ qua. Bạn chỉ có thể xóa các thành viên có trọng số thấp hơn mẫu cài sẵn của bạn."
+                  }
+                },
+                "removeMember": {
+                  "title": "Xác nhận xóa thành viên",
+                  "content": "Bạn có chắc chắn muốn xóa **{username}** khỏi nhóm này không?",
+                  "toast": {
+                    "removed": "Đã xóa thành viên."
+                  }
+                }
+              }
+            },
+            "presets": {
+              "title": "Mẫu cài sẵn",
+              "resourceName": "Mẫu cài sẵn",
+              "subtitle": "Mẫu cài sẵn là tập hợp các quyền mà thành viên nắm giữ trên mọi máy chủ của nhóm.",
+              "empty": {
+                "title": "Chưa có mẫu cài sẵn nào",
+                "description": "Thành viên được mời kèm theo một mẫu cài sẵn, vì vậy hãy tạo một mẫu trước.",
+                "descriptionReadOnly": "Nhóm này chưa có mẫu cài sẵn nào."
+              },
+              "button": {
+                "createFirstPreset": "Tạo mẫu cài sẵn"
+              },
+              "form": {
+                "weight": "Trọng số",
+                "weightDescription": "Xếp hạng mẫu cài sẵn. Thành viên quản lý nhóm chỉ có thể thao tác với thành viên và mẫu cài sẵn có trọng số thấp hơn của mình.",
+                "weightDescriptionLimited": "Xếp hạng mẫu cài sẵn. Giá trị phải thấp hơn trọng số của bạn, tức tối đa là {max}.",
+                "ignoredFilesDescription": "Các tệp và thư mục khớp với những mẫu này sẽ bị ẩn đối với thành viên sử dụng mẫu cài sẵn này. Hỗ trợ mẫu glob kiểu gitignore (ví dụ: `*.env`, `secrets/`)."
+              },
+              "modal": {
+                "createPreset": {
+                  "title": "Tạo mẫu cài sẵn",
+                  "toast": {
+                    "created": "Đã tạo mẫu cài sẵn."
+                  }
+                },
+                "updatePreset": {
+                  "title": "Cập nhật mẫu cài sẵn",
+                  "toast": {
+                    "updated": "Đã cập nhật mẫu cài sẵn."
+                  }
+                },
+                "deletePresets": {
+                  "title": "Xác nhận xóa mẫu cài sẵn",
+                  "content": "Bạn có chắc chắn muốn xóa **{presets}** không? Các mẫu cài sẵn vẫn đang được gán cho thành viên không thể xóa theo cách này.",
+                  "alert": {
+                    "skipped": "{presets} sẽ bị bỏ qua. Bạn chỉ có thể xóa các mẫu cài sẵn có trọng số thấp hơn mẫu của bạn."
+                  }
+                },
+                "deletePreset": {
+                  "title": "Xác nhận xóa mẫu cài sẵn",
+                  "toast": {
+                    "deleted": "Đã xóa mẫu cài sẵn."
+                  },
+                  "form": {
+                    "replacement": "Mẫu cài sẵn thay thế",
+                    "replacementDescription": "Các thành viên đang giữ mẫu cài sẵn bị xóa sẽ được chuyển sang mẫu này. Bắt buộc khi mẫu vẫn đang được gán."
+                  }
+                }
+              }
+            },
+            "activity": {
+              "title": "Hoạt động"
+            },
+            "general": {
+              "toast": {
+                "updated": "Đã cập nhật nhóm."
+              },
+              "settings": {
+                "title": "Cài đặt nhóm"
+              },
+              "membership": {
+                "title": "Tư cách thành viên của bạn",
+                "content": "Nhóm này thuộc sở hữu của **{owner}**. Mẫu cài sẵn của bạn là **{preset}**, với quyền quản lý là **{management}**."
+              }
+            }
+          }
+        },
         "commandSnippets": {
           "title": "Đoạn Lệnh",
           "table": {
@@ -2088,6 +2524,12 @@
             "apiDocumentation": "Tài Liệu API",
             "copyUuid": "Sao chép UUID"
           },
+          "badge": {
+            "unrestrictedAdmin": "Quản trị viên không giới hạn"
+          },
+          "alert": {
+            "unrestrictedAdmin": "Khóa API này sẽ hoạt động như một **quản trị viên toàn quyền đang đăng nhập bằng phiên** ở mọi nơi mà bảng điều khiển thường từ chối khóa API. Miễn là tài khoản của bạn là quản trị viên, bất kỳ ai sở hữu khóa này đều có thể cấp và thu hồi quyền quản trị, tạo, chỉnh sửa và mạo danh quản trị viên khác, đổi mật khẩu và email của bất kỳ tài khoản nào kể cả tài khoản của bạn, liên kết bất kỳ danh tính nào với bất kỳ tài khoản nào, thay đổi cách nhà cung cấp OAuth định danh người dùng, cũng như thay đổi cài đặt gửi email, lưu trữ, URL bảng điều khiển, xác thực hai yếu tố, đăng nhập bằng mật khẩu và WebAuthn. Quyền này đủ để chiếm quyền kiểm soát hoàn toàn bảng điều khiển. Các quyền bạn chọn vẫn được áp dụng, vì vậy chỉ cấp những quyền thực sự cần thiết và chỉ bật tính năng này cho các tác vụ tự động hóa do bạn kiểm soát hoàn toàn."
+          },
           "tooltip": {
             "keyStartOnly": "Chỉ phần đầu của key được hiển thị, key đầy đủ chỉ hiển thị một lần sau khi tạo (lại)."
           },
@@ -2114,6 +2556,10 @@
               "toast": {
                 "updated": "Khóa API đã được cập nhật."
               }
+            },
+            "enableUnrestrictedAdmin": {
+              "title": "Xác nhận bật quyền quản trị viên không giới hạn",
+              "content": "Bạn có chắc chắn muốn cấp quyền **quản trị viên không giới hạn** cho khóa API này không?"
             },
             "duplicateApiKey": {
               "title": "Nhân bản API Key",
@@ -2148,7 +2594,9 @@
             "allowedIps": "IP Được Phép",
             "userPermissions": "Quyền Người Dùng",
             "serverPermissions": "Quyền Máy Chủ",
-            "adminPermissions": "Quyền Admin"
+            "adminPermissions": "Quyền Admin",
+            "unrestrictedAdmin": "Quản trị viên không giới hạn",
+            "unrestrictedAdminDescription": "Cho phép khóa API này vượt qua các kiểm tra vốn yêu cầu quản trị viên đăng nhập bằng phiên."
           },
           "create": {
             "title": "Tạo Khóa API",
@@ -2156,6 +2604,7 @@
             "alert": {
               "adminPermissions": "Khóa API này yêu cầu **quyền admin**. Bất kỳ ai sở hữu khóa này sẽ có thể thực hiện các hành động quản trị trên bảng điều khiển dưới tên của bạn. Chỉ tiếp tục nếu bạn hoàn toàn tin tưởng ứng dụng yêu cầu.",
               "callbackUrl": "Sau khi tạo, khóa API mới sẽ được gửi đến **{url}**.",
+              "limitReached": "Bạn đã đạt giới hạn tối đa **{items}**. Hãy xóa bớt một khóa trong mục Khóa API trước khi tạo mới.",
               "droppedPermissions": "Ứng dụng cũng yêu cầu các quyền sau, nhưng chúng không xác định hoặc không khả dụng cho tài khoản của bạn và sẽ không được cấp: {permissions}"
             },
             "noPermissions": "Khóa API này sẽ không có bất kỳ quyền nào.",
@@ -2364,6 +2813,8 @@
                   "emailVerificationRequired": "Yêu cầu xác minh email",
                   "emailVerificationRequiredDescription": "Người dùng mới phải xác nhận địa chỉ email trước khi có thể sử dụng bảng điều khiển. Yêu cầu phải cấu hình hệ thống truyền tải email.",
                   "emailTwoFactorEnabledNoMail": "Chưa cấu hình phương thức gửi mail, nên không thể gửi mã đăng nhập. Hãy cấu hình trên tab Mail trước.",
+                  "emailVerificationRequiredForCredentials": "Yêu cầu email đã xác minh cho thông tin xác thực",
+                  "emailVerificationRequiredForCredentialsDescription": "Người dùng phải xác nhận địa chỉ email trước khi thêm khóa bảo mật, khóa API, khóa SSH, xác thực hai yếu tố hoặc tài khoản liên kết, và việc thay đổi email luôn cần xác nhận. Cũng áp dụng khi đang bật Yêu cầu xác minh email. Yêu cầu đã cấu hình phương thức gửi email.",
                   "emailVerificationRequiredNoMail": "Chưa cấu hình phương thức gửi mail, nên không thể gửi email xác minh. Hãy cấu hình trên tab Mail trước.",
                   "emailRequiresMail": "Tính năng này cần phương thức gửi mail, hãy tắt hoặc cấu hình trên tab Mail.",
                   "registrationEnabledNoPasswordLogin": "Đăng ký cục bộ dùng mật khẩu, nên không hoạt động khi đăng nhập bằng mật khẩu bị tắt.",
@@ -2564,7 +3015,8 @@
                 },
                 "alert": {
                   "noneInUse": "Xác thực hai yếu tố qua email hoặc xác minh email đang bật, nên không thể đặt nhà cung cấp thành None. Hãy tắt chúng trên tab {link} trước.",
-                  "noneInUseLink": "tab Ứng dụng"
+                  "noneInUseLink": "tab Ứng dụng",
+                  "credentialsCleared": "Thay đổi máy chủ hoặc cổng của máy chủ SMTP sẽ xóa tên người dùng và mật khẩu đã lưu. Hãy nhập lại bên dưới nếu máy chủ mới cần thông tin này."
                 },
                 "modal": {
                   "sendTestEmail": {
@@ -2639,6 +3091,16 @@
                 },
                 "form": {
                   "subject": "Chủ Đề"
+                },
+                "preview": {
+                  "editor": "Trình chỉnh sửa",
+                  "preview": "Xem trước",
+                  "desktop": "Máy tính",
+                  "mobile": "Di động",
+                  "sampleData": "Được kết xuất bằng dữ liệu mẫu và các biến đã lưu; những thay đổi biến chưa lưu sẽ không được tính. Các khóa bí mật trong cài đặt được hiển thị là true, không bao giờ hiển thị giá trị thật.",
+                  "unavailable": "Mẫu này không cung cấp dữ liệu xem trước nên không thể xem trước.",
+                  "disabled": "Mẫu này đã bị tắt và sẽ không được gửi.",
+                  "error": "Không thể kết xuất mẫu"
                 },
                 "toast": {
                   "saved": "Mẫu email đã được lưu.",
@@ -2758,10 +3220,15 @@
                   "maxSshKeyCount": "Số Khóa SSH Tối Đa",
                   "maxSettingsCount": "Cài đặt được đồng bộ hóa tối đa",
                   "maxSettingsValueBytes": "Kích thước tối đa của cài đặt được đồng bộ (byte)",
+                  "maxTeamCount": "Số nhóm tối đa",
+                  "maxTeamMemberCount": "Số thành viên nhóm tối đa",
+                  "maxTeamPresetCount": "Số mẫu cài sẵn của nhóm tối đa",
                   "allowChangingLanguage": "Cho Phép Thay Đổi Ngôn Ngữ",
                   "allowChangingLanguageDescription": "Nếu bật, người dùng sẽ có thể thay đổi tùy chọn ngôn ngữ.",
                   "allowChangingAvatar": "Cho phép thay đổi ảnh đại diện",
-                  "allowChangingAvatarDescription": "Nếu bật, người dùng có thể tải lên và xóa ảnh đại diện của họ."
+                  "allowChangingAvatarDescription": "Nếu bật, người dùng có thể tải lên và xóa ảnh đại diện của họ.",
+                  "allowCreatingTeams": "Cho phép tạo nhóm",
+                  "allowCreatingTeamsDescription": "Nếu bật, người dùng sở hữu máy chủ sẽ có thể tạo nhóm. Các nhóm hiện có vẫn hoạt động bình thường dù bật hay tắt."
                 },
                 "section": {
                   "limits": "Hạn mức",
@@ -2782,16 +3249,20 @@
                 "form": {
                   "adminLogRetentionDays": "Số Ngày Lưu Giữ Hoạt Động Admin",
                   "userLogRetentionDays": "Số Ngày Lưu Giữ Hoạt Động Người Dùng",
+                  "teamLogRetentionDays": "Số ngày lưu nhật ký hoạt động nhóm",
                   "serverLogRetentionDays": "Số Ngày Lưu Giữ Hoạt Động Máy Chủ",
                   "adminLogRetentionCount": "Số Lượng Lưu Giữ Hoạt Động Admin",
                   "userLogRetentionCount": "Số Lượng Lưu Giữ Hoạt Động Người Dùng",
+                  "teamLogRetentionCount": "Số lượng nhật ký hoạt động nhóm lưu trữ",
                   "serverLogRetentionCount": "Số Lượng Lưu Giữ Hoạt Động Máy Chủ",
                   "serverLogAdminActivity": "Ghi Nhật Ký Hoạt Động Admin Máy Chủ",
                   "serverLogAdminActivityDescription": "Bật hoặc tắt ghi nhật ký hoạt động admin trên các máy chủ mà admin không phải là chủ sở hữu hoặc người dùng phụ.",
                   "serverLogScheduleActivity": "Ghi Nhật Ký Hoạt Động Lịch Trình Máy Chủ",
                   "serverLogScheduleActivityDescription": "Bật hoặc tắt ghi nhật ký hoạt động được thực hiện bởi lịch trình máy chủ.",
                   "serverHideActivityIps": "Ẩn địa chỉ IP hoạt động của máy chủ",
-                  "serverHideActivityIpsDescription": "Ẩn địa chỉ IP trong nhật ký hoạt động của máy chủ, ngay cả với chủ sở hữu máy chủ. Người dùng vẫn luôn nhìn thấy địa chỉ IP gắn liền với hoạt động của chính họ."
+                  "serverHideActivityIpsDescription": "Ẩn địa chỉ IP trong nhật ký hoạt động của máy chủ, ngay cả với chủ sở hữu máy chủ. Người dùng vẫn luôn nhìn thấy địa chỉ IP gắn liền với hoạt động của chính họ.",
+                  "teamHideActivityIps": "Ẩn địa chỉ IP hoạt động nhóm",
+                  "teamHideActivityIpsDescription": "Ẩn địa chỉ IP trong nhật ký hoạt động nhóm, ngay cả đối với chủ sở hữu nhóm. Người quản lý nhóm chỉ có thể xem địa chỉ IP từ hoạt động của chính họ."
                 },
                 "enum": {
                   "serverHideActivityIps": {
@@ -2907,7 +3378,8 @@
           },
           "modal": {
             "createDirectory": {
-              "title": "Thư Mục Mới"
+              "title": "Thư Mục Mới",
+              "createdAs": "Sẽ được tạo tại {path}"
             },
             "deleteAssets": {
               "title": "Xác Nhận Xóa Tài Nguyên"
@@ -2973,6 +3445,18 @@
             "enableExtension": "Bật tiện ích mở rộng",
             "disableExtension": "Tắt tiện ích mở rộng"
           },
+          "phase": {
+            "queued": "Đang trong hàng đợi...",
+            "preparing": "Đang chuẩn bị...",
+            "clearing": "Đang dọn dẹp tiện ích mở rộng...",
+            "adding": "Đang thêm tiện ích mở rộng ({done}/{total})...",
+            "resync": "Đang phân giải các gói phụ thuộc...",
+            "stagingTranslations": "Đang chuẩn bị bản dịch...",
+            "compiling": "Đang biên dịch...",
+            "verifying": "Đang xác minh...",
+            "installing": "Đang cài đặt...",
+            "restarting": "Đang khởi động lại bảng điều khiển..."
+          },
           "badge": {
             "frontendMissing": "Thiếu frontend",
             "backendMissing": "Thiếu backend",
@@ -3036,6 +3520,29 @@
         "users": {
           "title": "Người Dùng",
           "resourceName": "Người Dùng",
+          "lookup": {
+            "button": "Tra cứu",
+            "mode": {
+              "externalId": "ID bên ngoài"
+            },
+            "form": {
+              "externalIdPlaceholder": "ví dụ: my-user-001",
+              "oauthProvider": "Nhà cung cấp OAuth",
+              "identifierPlaceholder": "ví dụ: email hoặc tên người dùng",
+              "search": "Tìm kiếm"
+            },
+            "result": {
+              "title": "Đã tìm thấy người dùng",
+              "username": "Tên người dùng",
+              "role": "Vai trò",
+              "identifier": "Định danh",
+              "viewUser": "Xem người dùng"
+            },
+            "notFound": {
+              "externalId": "Không tìm thấy người dùng nào có ID bên ngoài đó.",
+              "oauth": "Không có người dùng nào được liên kết với định danh đó trên nhà cung cấp này."
+            }
+          },
           "tooltip": {
             "admin": "Quản Trị Viên",
             "twoFactorEnabled": "2FA Đã Bật",
@@ -3110,6 +3617,12 @@
                 "showOwnedOnly": "Chỉ hiển thị máy chủ do người dùng sở hữu"
               }
             },
+            "teams": {
+              "title": "Nhóm",
+              "page": {
+                "title": "Nhóm của người dùng"
+              }
+            },
             "oauthLinks": {
               "title": "Liên Kết OAuth",
               "page": {
@@ -3159,6 +3672,9 @@
                   "delete": {
                     "title": "Xác Nhận Xóa Vị Trí"
                   }
+                },
+                "tooltip": {
+                  "deleteBlocked": "Vị trí này vẫn còn {items}. Hãy di chuyển hoặc xóa chúng trước (xem tab Node)."
                 },
                 "titleCreate": "Tạo Vị Trí",
                 "titleUpdate": "Cập Nhật Vị Trí"
@@ -3233,6 +3749,7 @@
             },
             "probe": {
               "title": "Wings {version} đang chờ được ghép nối",
+              "resources": "{cores}, bộ nhớ {memory}, ổ đĩa {disk} ({architecture})",
               "dockerAvailable": "Có thể kết nối đến Docker {version}.",
               "dockerUnavailable": "Không thể kết nối đến Docker. Wings sẽ không thể khởi động máy chủ cho đến khi kết nối được.",
               "container": "Wings chạy trong container, nên không thấy được các giao diện mạng của host. Hãy tự nhập IP phân bổ."
@@ -3289,7 +3806,8 @@
                   "errorWhileFetchingVersion": "Lỗi khi lấy phiên bản",
                   "updateAvailable": "{version} (Có Cập Nhật)",
                   "latestVersionUnknown": "{version} (Không rõ phiên bản mới nhất)",
-                  "useWingsProxyUrl": "Sử Dụng URL Proxy Wings"
+                  "useWingsProxyUrl": "Sử Dụng URL Proxy Wings",
+                  "deleteBlocked": "Node này vẫn đang được sử dụng bởi {items}. Hãy xóa hoặc chuyển chúng trước (xem tab Máy chủ)."
                 },
                 "form": {
                   "urlDescription": "Được sử dụng để liên lạc nội bộ với node.",
@@ -3381,6 +3899,7 @@
                   "memory": "Bộ Nhớ",
                   "disk": "Đĩa",
                   "usedByWings": "{size} được sử dụng bởi Wings",
+                  "available": "{size} khả dụng",
                   "networkIn": "Vào: {in}",
                   "networkOut": "Ra: {out}"
                 },
@@ -3651,7 +4170,8 @@
                       "eggConfigRequired": "Các máy chủ có Egg không có cấu hình phù hợp sẽ làm yêu cầu thất bại. Các máy chủ được xử lý trước máy chủ lỗi vẫn tiếp tục được chuyển, các máy chủ còn lại sẽ không được chuyển."
                     },
                     "confirm": {
-                      "title": "Xác Nhận Chuyển Máy Chủ"
+                      "title": "Xác Nhận Chuyển Máy Chủ",
+                      "content": "Bạn có chắc chắn muốn chuyển **{items}** từ **{from}** sang **{to}** không? Hành động này không thể hoàn tác."
                     },
                     "enum": {
                       "allocationMode": {
@@ -3725,7 +4245,9 @@
                     "uptime": "Thời gian hoạt động của daemon",
                     "controlLink": "Liên kết điều khiển",
                     "frontends": "Các Frontend được liên kết",
-                    "localDrops": "Rớt gói tin tại cùng một node"
+                    "flowsOpen": "{flows} đang mở",
+                    "localDrops": "Rớt gói tin tại cùng một node",
+                    "frozenFlows": "{flows} bị đóng băng"
                   },
                   "column": {
                     "peer": "Ngang hàng",
@@ -3852,6 +4374,35 @@
             },
             "nothingToDo": "Mọi máy chủ được chọn đều đã ở trạng thái đó.",
             "transferMixedNodes": "Chỉ có thể chuyển cùng lúc các máy chủ trên cùng một node."
+          },
+          "lookup": {
+            "button": "Tra cứu",
+            "mode": {
+              "externalId": "ID bên ngoài",
+              "database": "Cơ sở dữ liệu",
+              "databaseInstance": "Instance cơ sở dữ liệu"
+            },
+            "form": {
+              "externalIdPlaceholder": "Ví dụ: my-server-001",
+              "database": "Tên cơ sở dữ liệu hoặc tên người dùng",
+              "databasePlaceholder": "Ví dụ: u1a2b3c4d_AbCdEfGhIj",
+              "databaseInstance": "ID instance cơ sở dữ liệu",
+              "databaseInstancePlaceholder": "Tên container trên máy chủ database agent",
+              "search": "Tìm kiếm"
+            },
+            "result": {
+              "title": "Đã tìm thấy máy chủ",
+              "name": "Tên",
+              "owner": "Chủ sở hữu",
+              "database": "Cơ sở dữ liệu",
+              "databaseInstance": "Instance cơ sở dữ liệu",
+              "viewServer": "Xem máy chủ"
+            },
+            "notFound": {
+              "externalId": "Không tìm thấy máy chủ nào có ID bên ngoài đó.",
+              "database": "Không tìm thấy cơ sở dữ liệu nào có tên hoặc tên người dùng đó.",
+              "databaseInstance": "Không tìm thấy instance cơ sở dữ liệu nào có ID đó."
+            }
           },
           "tabs": {
             "overview": {
@@ -4010,6 +4561,7 @@
                   "setPrimary": "Phân bổ được đặt làm chính.",
                   "unsetPrimary": "Phân bổ được bỏ chính.",
                   "removed": "Phân bổ đã được xóa.",
+                  "added": "Đã thêm {items}.",
                   "reassigned": "Đã gán lại phân bổ."
                 },
                 "modal": {
@@ -4227,6 +4779,9 @@
               "page": {
                 "titleCreate": "Tạo Nest",
                 "titleUpdate": "Cập Nhật Nest",
+                "tooltip": {
+                  "deleteBlocked": "Các Egg trong nest này vẫn đang được sử dụng bởi {items}. Hãy xóa chúng hoặc đổi Egg trước (xem tab Máy chủ của từng Egg)."
+                },
                 "modal": {
                   "delete": {
                     "title": "Xác Nhận Xóa Nest",
@@ -4271,6 +4826,13 @@
                   },
                   "move": {
                     "title": "Di Chuyển Egg"
+                  },
+                  "moveEggs": {
+                    "title": "Di chuyển Egg",
+                    "confirm": "Di chuyển {eggs}"
+                  },
+                  "deleteEggs": {
+                    "title": "Xác nhận xóa Egg"
                   }
                 },
                 "tabs": {
@@ -4278,10 +4840,14 @@
                     "page": {
                       "titleCreate": "Tạo Egg",
                       "titleUpdate": "Cập Nhật Egg",
+                      "tooltip": {
+                        "deleteBlocked": "Egg này vẫn đang được sử dụng bởi {items}. Hãy xóa chúng hoặc đổi Egg trước (xem tab Máy chủ)."
+                      },
                       "card": {
                         "startupConfiguration": "Cấu Hình Khởi Động",
                         "stopConfiguration": "Cấu Hình Dừng",
-                        "configFiles": "Cấu Hình Tệp Config"
+                        "configFiles": "Cấu Hình Tệp Config",
+                        "crashDetection": "Phát hiện sự cố"
                       },
                       "form": {
                         "eggRepository": "Kho Lưu Trữ Egg",
@@ -4293,6 +4859,18 @@
                         "stopType": "Loại Dừng",
                         "stopCommand": "Lệnh Dừng",
                         "stopSignal": "Tín Hiệu Dừng",
+                        "disableCrashDetection": "Tắt phát hiện sự cố",
+                        "disableCrashDetectionDescription": "Các máy chủ sử dụng Egg này sẽ không bao giờ tự động khởi động lại sau sự cố, ngay cả khi Node đã bật tính năng phát hiện sự cố.",
+                        "detectCleanExitAsCrash": "Coi thoát sạch là sự cố",
+                        "detectCleanExitAsCrashDescription": "Xác định xem việc dừng với mã thoát sạch, mà không phải dừng từ bảng điều khiển, có được tính là sự cố hay không.",
+                        "crashTimeout": "Thời gian chờ khởi động lại (giây)",
+                        "crashTimeoutDescription": "Máy chủ gặp sự cố lại trong khoảng thời gian này sẽ không được khởi động lại. Để trống để dùng mặc định của Node.",
+                        "overrideCleanExitCodes": "Ghi đè mã thoát sạch",
+                        "overrideCleanExitCodesDescription": "Các mã thoát được tính là thoát sạch. Khi tắt, giá trị mặc định của Node sẽ được sử dụng.",
+                        "cleanExitCodes": "Mã thoát sạch",
+                        "cleanExitCodePlaceholder": "Mã thoát",
+                        "cleanExitCodesInvalid": "Mã thoát phải là số nguyên.",
+                        "nodeDefault": "Mặc định của Node",
                         "parser": "Bộ Phân Tích",
                         "createNewFile": "Tạo Tệp Mới",
                         "createNewFileDescription": "Nếu bật, tệp sẽ được tạo nếu không tồn tại. Nếu tắt, tệp phải đã tồn tại hoặc thay thế sẽ thất bại.",
@@ -4936,6 +5514,7 @@
                 "label": {
                   "memory": "Bộ nhớ",
                   "usedByAgent": "{size} được sử dụng bởi agent",
+                  "available": "{size} khả dụng",
                   "disk": "Đĩa",
                   "networkIn": "Vào: {in}",
                   "networkOut": "Ra: {out}"
@@ -5039,6 +5618,7 @@
                 "modal": {
                   "applyUpdates": {
                     "title": "Áp dụng cập nhật mẫu",
+                    "content": "Thao tác này sẽ đẩy cấu hình hiện tại của **{name}** đến {items}. Các instance sẽ được khởi động lại để áp dụng cấu hình mới. Những instance đang bị khóa hoặc nằm trên máy chủ đang bảo trì sẽ được bỏ qua.",
                     "contentAll": "Thao tác này sẽ đẩy cấu hình hiện tại của **{name}** tới mọi phiên bản đã cũ, bao gồm cả các phiên bản không hiển thị trong tìm kiếm hiện tại. Các phiên bản sẽ được khởi động lại để áp dụng cấu hình mới. Các phiên bản bị khóa và các phiên bản trên máy chủ ở chế độ bảo trì sẽ bị bỏ qua."
                   }
                 }
@@ -5094,6 +5674,8 @@
                   "identifierPathDescription": "Đường dẫn dùng để trích xuất mã định danh người dùng duy nhất từ phản hồi URL Thông Tin (https://serdejsonpath.live).",
                   "emailPath": "Đường Dẫn Email",
                   "emailPathDescription": "Đường dẫn dùng để trích xuất email từ phản hồi URL Thông Tin (https://serdejsonpath.live).",
+                  "emailVerifiedPath": "Đường dẫn xác minh email",
+                  "emailVerifiedPathDescription": "Đường dẫn đến trường claim xác nhận nhà cung cấp đã xác minh email (https://serdejsonpath.live). Tài khoản mới có claim này là true sẽ được coi là đã xác minh ngay từ đầu. Nếu không, tài khoản sẽ nhận một email giữ chỗ và người dùng phải xác nhận địa chỉ đã cung cấp qua email sau khi đăng nhập. Để trống nếu nhà cung cấp không trả về claim như vậy.",
                   "usernamePath": "Đường Dẫn Tên Người Dùng",
                   "usernamePathDescription": "Đường dẫn dùng để trích xuất tên người dùng từ phản hồi URL Thông Tin (https://serdejsonpath.live).",
                   "nameFirstPath": "Đường Dẫn Tên",
@@ -5106,6 +5688,8 @@
                   "avatarOverwrite": "Ghi đè lên ảnh đại diện hiện có",
                   "avatarOverwriteDescription": "Nhập lại ảnh đại diện mỗi khi đăng nhập, thay thế ảnh do người dùng tự thiết lập. Nếu tắt tính năng này, ảnh đại diện chỉ được nhập cho những người dùng chưa có ảnh.",
                   "loginOnly": "Chỉ Cho Phép Đăng Nhập",
+                  "registrationRequireVerifiedEmail": "Yêu cầu email đã xác minh để đăng ký",
+                  "registrationRequireVerifiedEmailDescription": "Từ chối tạo tài khoản mới trừ khi trường claim Đường dẫn xác minh email có giá trị true. Không có tác dụng nếu không đặt Đường dẫn xác minh email.",
                   "loginBypassTwoFactor": "Bỏ Qua 2FA Khi Đăng Nhập",
                   "loginBypassTwoFactorDescription": "Cho phép người dùng đăng nhập bằng nhà cung cấp này bỏ qua 2FA panel.",
                   "linkViewable": "Hiển Thị Liên Kết Cho Người Dùng",
@@ -5148,7 +5732,8 @@
                 "enum": {
                   "mappingType": {
                     "role": "Vai Trò",
-                    "serverSubuser": "Người Dùng Phụ Máy Chủ"
+                    "serverSubuser": "Người Dùng Phụ Máy Chủ",
+                    "teamMember": "Thành viên nhóm"
                   },
                   "matcherType": {
                     "none": "Không (Luôn áp dụng)",
@@ -5181,8 +5766,10 @@
                   "startsWith": "Bắt đầu với",
                   "endsWith": "Kết thúc với",
                   "revokeUnmatched": "Gỡ bỏ nếu không khớp",
+                  "revokeUnmatchedDescription": "Thu hồi lại vai trò, quyền người dùng phụ máy chủ hoặc tư cách thành viên nhóm đã gán khi điều kiện không còn khớp ở lần đăng nhập sau.",
                   "mappingType": "Loại Ánh Xạ",
                   "role": "Vai Trò",
+                  "team": "Nhóm",
                   "permissions": "Quyền"
                 },
                 "modal": {
@@ -5725,6 +6312,88 @@
             }
           }
         },
+        "teams": {
+          "title": "Nhóm",
+          "resourceName": "Nhóm",
+          "lookup": {
+            "button": "Tra cứu",
+            "mode": {
+              "server": "Máy chủ"
+            },
+            "result": {
+              "title": "Đã tìm thấy nhóm",
+              "name": "Tên",
+              "owner": "Chủ sở hữu",
+              "viewTeam": "Xem nhóm"
+            },
+            "notFound": "Máy chủ này không thuộc nhóm nào."
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "titleCreate": "Tạo nhóm",
+                "titleUpdate": "Cập nhật nhóm",
+                "form": {
+                  "owner": "Chủ sở hữu"
+                },
+                "modal": {
+                  "delete": {
+                    "title": "Xác nhận xóa nhóm",
+                    "alert": {
+                      "forceWarning": "Bắt buộc xóa sẽ xóa nhóm cùng toàn bộ thành viên và mẫu cài sẵn của nhóm. Mọi thành viên sẽ mất quyền truy cập vào các máy chủ ngay lập tức."
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "title": "Mẫu cài sẵn",
+              "page": {
+                "title": "Mẫu cài sẵn của nhóm"
+              }
+            },
+            "members": {
+              "title": "Thành viên",
+              "page": {
+                "title": "Thành viên nhóm",
+                "toast": {
+                  "created": "Đã thêm thành viên vào nhóm."
+                },
+                "form": {
+                  "user": "Người dùng"
+                },
+                "modal": {
+                  "create": {
+                    "title": "Thêm thành viên nhóm"
+                  }
+                }
+              }
+            },
+            "servers": {
+              "title": "Máy chủ",
+              "page": {
+                "title": "Máy chủ của nhóm",
+                "toast": {
+                  "attached": "Đã thêm máy chủ vào nhóm."
+                },
+                "modal": {
+                  "attach": {
+                    "title": "Thêm máy chủ vào nhóm",
+                    "form": {
+                      "serverDescription": "Mọi thành viên của nhóm đều có quyền truy cập máy chủ này thông qua mẫu cài sẵn của họ. Nếu máy chủ đang thuộc nhóm khác, nó sẽ được chuyển khỏi nhóm đó."
+                    }
+                  }
+                }
+              }
+            },
+            "activity": {
+              "title": "Hoạt động",
+              "page": {
+                "title": "Hoạt động nhóm"
+              }
+            }
+          }
+        },
         "activity": {
           "title": "Hoạt Động"
         }
@@ -5749,9 +6418,14 @@
           },
           "toast": {
             "installCancelled": "Cài đặt máy chủ đã bị hủy.",
-            "transferCancelled": "Chuyển máy chủ đã bị hủy."
+            "transferCancelled": "Chuyển máy chủ đã bị hủy.",
+            "restoreCancelled": "Đã hủy khôi phục bản sao lưu."
           },
           "modal": {
+            "abortBackupRestore": {
+              "title": "Hủy khôi phục bản sao lưu",
+              "content": "Việc hủy sẽ dừng quá trình khôi phục tại điểm hiện tại, khiến các tệp của máy chủ chỉ được **khôi phục một phần**. Máy chủ sẽ vẫn bị khóa cho đến khi bạn xác nhận việc khôi phục thất bại."
+            },
             "sshDetails": {
               "title": "Chi Tiết SSH",
               "form": {
@@ -5838,7 +6512,9 @@
             "address": "Địa Chỉ",
             "port": "Cổng",
             "networkDetails": "{total} tổng · {packets} pps",
-            "normalizeCpuLoad": "Chuẩn Hóa Tải CPU (gom tất cả nhân thành chuẩn 100%)"
+            "diskDetails": "Tổng {total} · {ops} IOPS",
+            "normalizeCpuLoad": "Chuẩn Hóa Tải CPU (gom tất cả nhân thành chuẩn 100%)",
+            "offline": "Khởi động máy chủ để xem mức sử dụng trực tiếp."
           },
           "power": {
             "modal": {
@@ -5874,6 +6550,16 @@
               "average": "Trung bình",
               "peak": "Đỉnh",
               "limit": "Giới hạn"
+            },
+            "summary": {
+              "running": "Đang chạy",
+              "latest": "Mới nhất",
+              "total": "Tổng cộng",
+              "networkTraffic": "Lưu lượng mạng",
+              "received": "Đã nhận",
+              "sent": "Đã gửi",
+              "read": "Đã đọc",
+              "written": "Đã ghi"
             },
             "unavailable": {
               "title": "Không có lịch sử tài nguyên",
@@ -5922,6 +6608,18 @@
             "description": "Thư mục này hiện chưa có gì. Hãy tải tệp lên hoặc tạo tệp mới.",
             "descriptionReadOnly": "Thư mục này hiện chưa có gì."
           },
+          "missing": {
+            "title": "Không tìm thấy thư mục",
+            "description": "`{directory}` không tồn tại. Thư mục có thể đã bị di chuyển, đổi tên hoặc xóa."
+          },
+          "backupUnavailable": {
+            "title": "Không thể truy cập bản sao lưu",
+            "description": "Không thể mở các tệp trong bản sao lưu này. Tệp lưu trữ có thể bị thiếu hoặc hỏng, hoặc bộ nhớ chứa nó hiện không thể truy cập."
+          },
+          "trashEntryUnavailable": {
+            "title": "Không thể truy cập mục trong thùng rác",
+            "description": "Mục này không còn trong thùng rác. Nó có thể đã được khôi phục, xóa vĩnh viễn hoặc hết hạn."
+          },
           "title": "Tệp",
           "editorNotFound": {
             "title": "Không tìm thấy",
@@ -5933,6 +6631,13 @@
           "view": {
             "list": "Danh sách",
             "tree": "Cây"
+          },
+          "markdown": {
+            "edit": "Chỉnh sửa",
+            "split": "Chia đôi",
+            "preview": "Xem trước",
+            "image": "Hình ảnh",
+            "loadImages": "Tải hình ảnh từ xa"
           },
           "searchPreview": {
             "expand": "Mở rộng xem trước nội dung cho {file}",
@@ -5966,7 +6671,16 @@
             "resizeEditorPanes": "Thay đổi kích thước các khung soạn thảo",
             "resizeFileTree": "Thay đổi kích thước cây tệp",
             "selectPane": "Chọn khung soạn thảo",
-            "editorPane": "Khung soạn thảo {number}"
+            "editorPane": "Khung soạn thảo {number}",
+            "button": {
+              "uploadFromComputer": "Tải lên từ máy tính",
+              "uploadFromUrl": "Tải lên từ URL",
+              "closeOtherTabs": "Đóng các tab khác",
+              "closeTabsToRight": "Đóng các tab bên phải",
+              "closeSavedTabs": "Đóng các tab đã lưu",
+              "closeAllTabs": "Đóng tất cả",
+              "revealInTree": "Hiển thị trong cây thư mục"
+            }
           },
           "titleEditorViewing": "Xem {file}",
           "titleEditorPlaying": "Đang phát {file}",
@@ -6000,6 +6714,7 @@
             "fingerprint": "Dấu Vân Tay",
             "permissions": "Quyền",
             "extract": "Giải nén",
+            "applyPatch": "Áp dụng bản vá",
             "archive": "Nén",
             "more": "Thêm",
             "moveToTrash": "Chuyển vào Thư mục Rác",
@@ -6008,6 +6723,9 @@
             "emptyTrash": "Làm rỗng thùng rác",
             "backToFiles": "Quay lại tệp",
             "backToTrash": "Quay lại thùng rác",
+            "backToBackups": "Quay lại bản sao lưu",
+            "parentDirectory": "Thư mục cha",
+            "goToRoot": "Về thư mục gốc",
             "restoreTo": "Khôi phục vào...",
             "remoteCopy": "Sao Chép Máy Chủ Điều Khiển",
             "search": "Tìm Kiếm",
@@ -6137,6 +6855,7 @@
             "trashCouldNotBeUndone": "Không thể khôi phục tệp từ thùng rác.",
             "archiveCreationStarted": "Tạo kho lưu trữ đã bắt đầu.",
             "decompressionStarted": "Đã bắt đầu giải nén.",
+            "filesPatched": "Đã vá {files}.",
             "fileCopyingStarted": "Sao chép tệp đã bắt đầu.",
             "duplicating": "Đang nhân bản tệp...",
             "fileCopyingStartedMany": "Quá trình sao chép tệp tin sang {servers} đã bắt đầu.",
@@ -6224,7 +6943,8 @@
               },
               "restoreTo": {
                 "title": "Khôi phục vào thư mục",
-                "destination": "Thư mục đích"
+                "destination": "Thư mục đích",
+                "restoredAs": "Tệp này sẽ được khôi phục thành {path}"
               },
               "restoreConflict": {
                 "title": "Giải quyết xung đột khôi phục",
@@ -6263,23 +6983,41 @@
               "contentHashMismatch": "Tệp đã bị sửa đổi trên máy chủ kể từ khi bản nháp này được lưu. Khôi phục bản nháp có thể ghi đè các thay đổi đó."
             },
             "extractFile": {
-              "title": "Giải nén tệp"
+              "title": "Giải nén tệp",
+              "extractedTo": "Nội dung của {file} sẽ được giải nén vào {path}"
+            },
+            "patchFile": {
+              "title": "Áp dụng bản vá",
+              "form": {
+                "format": "Định dạng",
+                "directory": "Thư mục",
+                "strip": "Lược bỏ thành phần đường dẫn",
+                "stripDescription": "Số thành phần đường dẫn đầu bị loại bỏ khỏi đường dẫn trong bản vá, tương tự tùy chọn patch -p.",
+                "file": "Tệp cần vá",
+                "fileDescription": "Đường dẫn tương đối so với thư mục nơi áp dụng bản vá."
+              },
+              "appliedIn": "{file} sẽ được áp dụng vào {path}"
             },
             "createArchive": {
               "title": "Tạo Kho Lưu Trữ",
               "form": {
                 "format": "Định Dạng"
-              }
+              },
+              "createdAs": "Tệp lưu trữ này sẽ được tạo tại {path}"
             },
             "createDirectory": {
-              "title": "Tạo Thư Mục"
+              "title": "Tạo Thư Mục",
+              "createdAs": "Thư mục này sẽ được tạo tại {path}"
             },
             "createSymlink": {
               "title": "Tạo Symlink",
-              "targetDescription": "Tính tương đối so với thư mục tạo symlink, hoặc so với thư mục gốc của máy chủ khi bắt đầu bằng /."
+              "targetDescription": "Tính tương đối so với thư mục tạo symlink, hoặc so với thư mục gốc của máy chủ khi bắt đầu bằng /.",
+              "createdAs": "Liên kết tượng trưng này sẽ được tạo tại {path}",
+              "pointsTo": "Nó sẽ trỏ tới {path}"
             },
             "copyFile": {
               "title": "Sao Chép Tệp",
+              "createdAs": "Tệp này sẽ được tạo tại {path}",
               "conflict": "Đã có tệp cùng tên tại đích đến."
             },
             "copyConflict": {
@@ -6300,7 +7038,8 @@
               "addFromGroup": "Thêm máy chủ từ một nhóm",
               "browsingOn": "Khi duyệt {server}, đường dẫn đã chọn sẽ được sử dụng trên mọi máy chủ đích.",
               "noCreatePermission": "Bạn không có quyền tạo tệp trên {servers}.",
-              "unavailableServers": "{servers} hiện không thể nhận tệp vì đang bị tạm ngưng, đang cài đặt, đang khôi phục bản sao lưu hoặc đang được chuyển. Hãy xóa chúng để tiếp tục."
+              "unavailableServers": "{servers} hiện không thể nhận tệp vì đang bị tạm ngưng, đang cài đặt, đang khôi phục bản sao lưu hoặc đang được chuyển. Hãy xóa chúng để tiếp tục.",
+              "createdAs": "Các tệp này sẽ được tạo trên {servers} tại {path}"
             },
             "fileFingerprints": {
               "title": "Dấu Vân Tay Tệp",
@@ -6412,6 +7151,7 @@
               "title": "Thư Mục Lớn Nhất",
               "empty": "Không tìm thấy thư mục.",
               "files": "Tệp trong thư mục này",
+              "smallerFolders": "{items} (nhỏ hơn)",
               "inaccessible": "Không thể truy cập",
               "openFolder": "Mở thư mục",
               "noSubdirectories": "Thư mục này dùng {size} và không có thư mục con lớn riêng."
@@ -6441,6 +7181,7 @@
                 "fileUrl": "URL Tệp",
                 "query": "Truy Vấn"
               },
+              "createdAs": "Tệp này sẽ được tạo tại {path}",
               "pull": "Kéo",
               "insufficientDisk": "Tệp này có kích thước {size}, nhưng chỉ còn {free} dung lượng đĩa trống. Quá trình kéo có thể thất bại giữa chừng."
             },
@@ -6809,6 +7550,7 @@
             },
             "backups": {
               "title": "Sao lưu",
+              "subtitle": "Đã tạo {current} / {max} trên máy chủ này, dùng chung hạn mức với bản sao lưu máy chủ.",
               "badge": {
                 "restoring": "Khôi phục bản sao lưu"
               },
@@ -6816,6 +7558,7 @@
                 "restoring": "Một bản sao lưu hiện đang được khôi phục vào cơ sở dữ liệu được quản lý này. Vui lòng chờ..."
               },
               "tooltip": {
+                "limitReached": "Máy chủ này bị giới hạn tối đa {items}, dùng chung giữa bản sao lưu máy chủ và cơ sở dữ liệu.",
                 "offline": "Cơ sở dữ liệu được quản lý phải đang chạy để thực hiện sao lưu.",
                 "restoring": "Một bản sao lưu hiện đang được khôi phục vào cơ sở dữ liệu được quản lý này."
               },
@@ -6953,6 +7696,9 @@
         },
         "schedules": {
           "title": "Lịch Trình",
+          "dropzone": {
+            "title": "Thả tệp vào đây để nhập làm lịch trình"
+          },
           "empty": {
             "title": "Không có lịch trình",
             "description": "Không có tác vụ nào tự động chạy trên máy chủ này. Hãy thiết lập lịch trình để thực thi các lệnh, sao lưu và nhiều tác vụ khác theo thời gian định sẵn hoặc khi có sự kiện kích hoạt.",
@@ -7273,6 +8019,13 @@
               "files": "Tệp",
               "startup": "Thiết Lập Khởi Động",
               "advanced": "Logic Nâng Cao"
+            },
+            "renderer": {
+              "detail": {
+                "root": "Thư mục gốc: {root}",
+                "file": "Tệp: {file}",
+                "files": "Các tệp: {files}"
+              }
             },
             "sleep": {
               "title": "Ngủ",
@@ -7599,6 +8352,20 @@
                 "compact": "Giải nén {file} tới {root}"
               }
             },
+            "patchFiles": {
+              "title": "Vá tệp",
+              "description": "Áp dụng bản vá git diff hoặc bsdiff cho các tệp trong thư mục.",
+              "form": {
+                "patch": "Tệp bản vá"
+              },
+              "renderer": {
+                "compact": "Áp dụng {patch} trong {root}",
+                "detail": {
+                  "patch": "Bản vá: {patch}",
+                  "format": "Định dạng: {format}"
+                }
+              }
+            },
             "pullFile": {
               "title": "Kéo Tệp",
               "description": "Tải tệp từ URL vào một thư mục.",
@@ -7684,6 +8451,10 @@
           "button": {
             "createFirstSubuser": "Tạo Người Dùng Phụ"
           },
+          "team": {
+            "title": "Thành viên nhóm",
+            "subtitle": "Những người dùng này truy cập máy chủ này thông qua nhóm của họ. Quyền người dùng phụ riêng của họ sẽ thay thế những gì nhóm cấp tại đây."
+          },
           "table": {
             "columns": {
               "twoFactorEnabled": "Xác thực Hai Lớp Được Bật",
@@ -7728,10 +8499,14 @@
         },
         "backups": {
           "title": "Sao Lưu",
+          "subtitleWithDatabase": "Đã tạo {current} / {max} ({server} máy chủ, {database} cơ sở dữ liệu).",
           "empty": {
             "title": "Không có sao lưu",
             "description": "Không có dữ liệu nào trên máy chủ này có thể được khôi phục nếu xảy ra sự cố. Hãy tạo bản sao lưu để giữ lại một bản sao mà bạn có thể khôi phục lại sau này.",
             "descriptionReadOnly": "Không có gì trên máy chủ này có thể được khôi phục nếu xảy ra sự cố."
+          },
+          "tooltip": {
+            "evicts": "Máy chủ này đã đạt giới hạn {items}. Việc tạo bản mới sẽ xóa {name} để nhường chỗ."
           },
           "table": {
             "columns": {
@@ -7741,10 +8516,12 @@
             }
           },
           "badge": {
+            "deleting": "Đang xóa...",
             "deleteFailed": "Xóa thất bại",
             "sourceDeleted": "{name} (đã được xóa)"
           },
           "button": {
+            "abort": "Hủy bỏ",
             "browse": "Duyệt",
             "exportToFiles": "Xuất ra Tệp",
             "createBackup": "Tạo Sao Lưu",
@@ -7752,7 +8529,8 @@
             "moveToGroup": "Chuyển tới Nhóm",
             "removeFromGroup": "Xóa khỏi nhóm",
             "lock": "Khoá",
-            "unlock": "Mở khoá"
+            "unlock": "Mở khoá",
+            "viewMetadata": "Xem siêu dữ liệu"
           },
           "toast": {
             "restoringBackup": "Đang khôi phục sao lưu...",
@@ -7784,6 +8562,13 @@
             },
             "exportBackup": {
               "title": "Xuất Sao Lưu Sang Tệp"
+            },
+            "abortBackup": {
+              "title": "Hủy bản sao lưu",
+              "content": "Hủy tạo **{name}**? Bản sao lưu sẽ được đánh dấu là thất bại.",
+              "toast": {
+                "aborted": "Đã hủy bản sao lưu."
+              }
             },
             "deleteBackups": {
               "title": "Xác Nhận Xóa Sao Lưu",
@@ -7982,7 +8767,14 @@
             "join": "Tham gia mạng riêng",
             "leave": "Rời khỏi mạng riêng",
             "connect": "Kết nối máy chủ",
-            "addPort": "Thêm Port"
+            "addPort": "Thêm Port",
+            "offeredPorts": "Các cổng được cung cấp",
+            "rename": "Đổi Hostname",
+            "editPorts": "Chỉnh sửa các cổng được cung cấp",
+            "removeOutgoing": "Ngừng kết nối tới máy chủ này",
+            "removeIncoming": "Ngừng cho máy chủ này kết nối tới chúng tôi",
+            "grantOutgoing": "Cho phép máy chủ này kết nối tới nó",
+            "grantIncoming": "Cho phép nó kết nối tới máy chủ này"
           },
           "canvas": {
             "hint": "Nhấp vào một kết nối để bật hoặc tắt hướng đó. Kéo để di chuyển, giữ phím Ctrl và cuộn chuột để phóng to/thu nhỏ, hoặc chụm ngón tay trên màn hình cảm ứng.",
@@ -8237,6 +9029,7 @@
               "noBackups": "Máy chủ này chưa có bản sao lưu nào.",
               "backupFirst": "Tạo bản sao lưu trước",
               "backupFirstDescription": "Quá trình cài lại bắt đầu sau khi bản sao lưu hoàn tất.",
+              "waitingForBackup": "Đang chờ bản sao lưu hoàn tất...",
               "backupFailed": "Bản sao lưu thất bại, nên máy chủ không được cài lại.",
               "truncateWarning": "Mọi tệp của máy chủ này bị xóa trước khi script cài đặt chạy. Không thể hoàn tác thao tác này.",
               "toast": {
