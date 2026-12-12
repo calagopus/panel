@@ -19,6 +19,7 @@ export const userSettingsEmptyFormValues: UserSettingsFormValues = {
   allowChangingLanguage: true,
   allowChangingAvatar: true,
   allowCreatingTeams: true,
+  allowDeletingAccount: false,
   routeOrder: null,
 };
 
@@ -117,6 +118,13 @@ export function useUserSettingsFormFields(): FieldDef<UserSettingsFormValues>[] 
       name: 'allowCreatingTeams',
       label: t('pages.admin.settings.tabs.user.page.form.allowCreatingTeams', {}),
       description: t('pages.admin.settings.tabs.user.page.form.allowCreatingTeamsDescription', {}),
+    },
+
+    {
+      type: 'switch',
+      name: 'allowDeletingAccount',
+      label: t('pages.admin.settings.tabs.user.page.form.allowDeletingAccount', {}),
+      description: t('pages.admin.settings.tabs.user.page.form.allowDeletingAccountDescription', {}),
     },
   ];
 }

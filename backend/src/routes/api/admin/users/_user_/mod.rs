@@ -179,6 +179,18 @@ mod delete {
             )
             .await;
 
+        state
+            .mail
+            .send_template(
+                &state,
+                "account_deleted",
+                &**user,
+                minijinja::context! {
+                    user => minijinja::value::Serde(&**user),
+                },
+            )
+            .await;
+
         ApiResponse::new_serialized(Response {}).ok()
     }
 }

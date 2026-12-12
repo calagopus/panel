@@ -13,6 +13,7 @@ import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AccountContainer from './AccountContainer.tsx';
 import AvatarContainer from './AvatarContainer.tsx';
+import DeleteAccountContainer from './DeleteAccountContainer.tsx';
 import EmailContainer from './EmailContainer.tsx';
 import PasswordContainer from './PasswordContainer.tsx';
 import PasswordLoginContainer from './PasswordLoginContainer.tsx';
@@ -111,6 +112,7 @@ export default function DashboardAccount() {
         <AccountContainer requireTwoFactorActivation={requireTwoFactorActivation} />
         <PreferencesContainer requireTwoFactorActivation={requireTwoFactorActivation} />
         <AvatarContainer requireTwoFactorActivation={requireTwoFactorActivation} />
+        <DeleteAccountContainer requireTwoFactorActivation={requireTwoFactorActivation} />
 
         <ExtensionSlot
           components={

@@ -157,10 +157,169 @@ mod patch {
     }
 }
 
+mod delete {
+    use axum::http::StatusCode;
+    use axum_extra::extract::cookie::{Cookie, SameSite};
+    use garde::Validate;
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{
+            CreatableModel, DeletableModel,
+            admin_activity::{AdminActivity, CreateAdminActivityOptions},
+            server::Server,
+            user::{GetPermissionManager, GetUser},
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Validate, Deserialize)]
+    pub struct Payload {
+        #[garde(length(max = 512))]
+        #[schema(max_length = 512)]
+        password: compact_str::CompactString,
+    }
+
+    #[derive(ToSchema, Serialize)]
+    struct Response {}
+
+    #[utoipa::path(delete, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = CONFLICT, body = ApiError),
+    ), request_body = inline(Payload))]
+    pub async fn route(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        ip: shared::GetIp,
+        request_host: shared::GetRequestHost,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        if let Err(errors) = shared::utils::validate_data(&data) {
+            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
+        if !permissions.scope().is_session() {
+            return ApiResponse::error("accounts can only be deleted from a session")
+                .with_status(StatusCode::FORBIDDEN)
+                .ok();
+        }
+        permissions.deny_while_impersonating()?;
+
+        if !state
+            .settings
+            .get_as(|s| s.user.allow_deleting_account)
+            .await?
+        {
+            return ApiResponse::error("deleting accounts is not allowed")
+                .with_status(StatusCode::FORBIDDEN)
+                .ok();
+        }
+
+        if user.suspended {
+            return ApiResponse::error("account is suspended")
+                .with_status(StatusCode::FORBIDDEN)
+                .ok();
+        }
+        if user.frozen {
+            return ApiResponse::error("account is frozen")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+        if user.admin {
+            return ApiResponse::error("admin accounts cannot be deleted")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
+        if Server::count_by_user_uuid(&state.database, user.uuid).await? > 0 {
+            return ApiResponse::error("account still owns servers")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
+        if !user
+            .validate_password(&state.database, &data.password)
+            .await?
+        {
+            return ApiResponse::error("invalid password")
+                .with_status(StatusCode::FORBIDDEN)
+                .ok();
+        }
+
+        user.delete(&state, ()).await?;
+
+        if let Err(err) = AdminActivity::create(
+            &state,
+            CreateAdminActivityOptions {
+                user_uuid: None,
+                impersonator_uuid: None,
+                api_key_uuid: None,
+                admin_api_key_uuid: None,
+                event: "account:delete".into(),
+                ip: Some(ip.0.into()),
+                data: serde_json::json!({
+                    "uuid": user.uuid,
+                    "username": user.username,
+                    "email": user.email,
+                    "name_first": user.name_first,
+                    "name_last": user.name_last,
+                }),
+                created: None,
+            },
+        )
+        .await
+        {
+            tracing::warn!(
+                user = %user.uuid,
+                "failed to log account deletion: {:#?}",
+                err
+            );
+        }
+
+        state
+            .mail
+            .send_template(
+                &state,
+                "account_deleted",
+                &*user,
+                minijinja::context! {
+                    user => minijinja::value::Serde(&*user),
+                },
+            )
+            .await;
+
+        let settings = state.settings.get().await?;
+
+        ApiResponse::new_serialized(Response {})
+            .with_cookie(
+                Cookie::build((settings.app.session_cookie.clone(), ""))
+                    .http_only(true)
+                    .same_site(SameSite::Lax)
+                    .secure(
+                        settings
+                            .app
+                            .url_for_host(request_host.as_deref())
+                            .starts_with("https://"),
+                    )
+                    .path("/")
+                    .expires(time::OffsetDateTime::now_utc() + time::Duration::seconds(2))
+                    .build(),
+            )
+            .ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .routes(routes!(get::route))
         .routes(routes!(patch::route))
+        .routes(routes!(delete::route))
         .nest("/logout", logout::router(state))
         .nest("/avatar", avatar::router(state))
         .nest("/email", email::router(state))

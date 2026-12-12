@@ -22,6 +22,7 @@ pub struct AppSettingsUser {
     pub allow_changing_language: bool,
     pub allow_changing_avatar: bool,
     pub allow_creating_teams: bool,
+    pub allow_deleting_account: bool,
 
     pub route_order: Option<Vec<super::RouteOrderItem>>,
 }
@@ -82,6 +83,10 @@ impl SettingsSerializeExt for AppSettingsUser {
                 "allow_creating_teams",
                 self.allow_creating_teams.to_compact_string(),
             )
+            .write_raw_setting(
+                "allow_deleting_account",
+                self.allow_deleting_account.to_compact_string(),
+            )
             .write_serde_setting("route_order", &self.route_order)?)
     }
 }
@@ -103,6 +108,7 @@ impl AppSettingsUser {
             allow_changing_language: true,
             allow_changing_avatar: true,
             allow_creating_teams: true,
+            allow_deleting_account: false,
             route_order: Default::default(),
         }
     }
@@ -169,6 +175,10 @@ impl SettingsDeserializeExt for AppSettingsUserDeserializer {
                 .take_raw_setting("allow_creating_teams")
                 .map(|s| s == "true")
                 .unwrap_or(true),
+            allow_deleting_account: deserializer
+                .take_raw_setting("allow_deleting_account")
+                .map(|s| s == "true")
+                .unwrap_or(false),
             route_order: deserializer
                 .read_serde_setting("route_order")
                 .unwrap_or_default(),

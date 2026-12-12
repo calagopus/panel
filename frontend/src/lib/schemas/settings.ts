@@ -99,6 +99,7 @@ export const publicSettingsSchema = z.object({
     allowChangingLanguage: z.boolean(),
     allowChangingAvatar: z.boolean(),
     allowCreatingTeams: z.boolean(),
+    allowDeletingAccount: z.boolean(),
 
     routeOrder: z.array(eggConfigurationRouteItemSchema).nullable(),
   }),

@@ -44,6 +44,10 @@ export const dashboardPasswordLoginSchema = z.object({
   password: z.string().max(512),
 });
 
+export const dashboardDeleteAccountSchema = z.object({
+  password: z.string().max(512),
+});
+
 export const reauthPasswordSchema = (hasPassword: boolean | undefined) =>
   hasPassword
     ? z.string().min(1, getTranslations().t('common.form.passwordRequired', {})).max(512)

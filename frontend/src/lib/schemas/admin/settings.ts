@@ -290,6 +290,7 @@ export const adminSettingsUserSchema = z.object({
   allowChangingLanguage: z.boolean(),
   allowChangingAvatar: z.boolean(),
   allowCreatingTeams: z.boolean(),
+  allowDeletingAccount: z.boolean(),
   routeOrder: z.array(eggConfigurationRouteItemSchema).max(100).nullable(),
 });
 

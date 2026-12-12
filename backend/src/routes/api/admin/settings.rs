@@ -247,6 +247,8 @@ mod put {
         allow_changing_avatar: Option<bool>,
         #[garde(skip)]
         allow_creating_teams: Option<bool>,
+        #[garde(skip)]
+        allow_deleting_account: Option<bool>,
 
         #[garde(length(max = 100), dive)]
         #[schema(max_items = 100)]
@@ -582,6 +584,9 @@ mod put {
             }
             if let Some(allow_creating_teams) = user.allow_creating_teams {
                 settings.user.allow_creating_teams = allow_creating_teams;
+            }
+            if let Some(allow_deleting_account) = user.allow_deleting_account {
+                settings.user.allow_deleting_account = allow_deleting_account;
             }
             if let Some(route_order) = user.route_order {
                 settings.user.route_order = route_order;

@@ -1849,6 +1849,18 @@ const baseTranslations = defineTranslations({
                 animations: 'Enable interface animations',
               },
             },
+            deleteAccount: {
+              title: 'Delete Account',
+              description: 'Permanently delete your account and all data tied to it. This cannot be undone.',
+              tooltip: {
+                admin: 'Admin accounts cannot be deleted.',
+              },
+              modal: {
+                title: 'Delete Account',
+                description:
+                  'This **permanently deletes** your account, including your teams, API keys, SSH keys and server access. This cannot be undone. Servers you own must be deleted or transferred first.',
+              },
+            },
             avatar: {
               title: 'Avatar',
               toast: {
@@ -3170,6 +3182,9 @@ const baseTranslations = defineTranslations({
                   allowCreatingTeams: 'Allow Creating Teams',
                   allowCreatingTeamsDescription:
                     'If enabled, users who own a server will be able to create teams. Existing teams keep working either way.',
+                  allowDeletingAccount: 'Allow Deleting Account',
+                  allowDeletingAccountDescription:
+                    'If enabled, users will be able to permanently delete their own account. Users who still own servers cannot delete their account.',
                 },
                 section: {
                   limits: 'Limits',

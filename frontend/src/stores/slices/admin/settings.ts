@@ -102,6 +102,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     allowChangingLanguage: true,
     allowChangingAvatar: true,
     allowCreatingTeams: true,
+    allowDeletingAccount: false,
     routeOrder: null,
   },
   webauthn: {

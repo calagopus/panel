@@ -2044,6 +2044,17 @@
                 "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)"
               }
             },
+            "deleteAccount": {
+              "title": "Konto löschen",
+              "description": "Lösche dein Konto und alle damit verbundenen Daten dauerhaft. Dies kann nicht rückgängig gemacht werden.",
+              "tooltip": {
+                "admin": "Admin-Konten können nicht gelöscht werden."
+              },
+              "modal": {
+                "title": "Konto löschen",
+                "description": "Dies **löscht dein Konto dauerhaft**, einschließlich deiner Teams, API-Schlüssel, SSH-Schlüssel und Serverzugriffe. Dies kann nicht rückgängig gemacht werden. Server, die du besitzt, müssen zuerst gelöscht oder übertragen werden."
+              }
+            },
             "avatar": {
               "title": "Avatar",
               "toast": {
@@ -3264,7 +3275,9 @@
                   "allowChangingAvatar": "Avatar ändern erlauben",
                   "allowChangingAvatarDescription": "Wenn aktiviert, können Benutzer ihren Avatar hochladen und entfernen.",
                   "allowCreatingTeams": "Teams erstellen erlauben",
-                  "allowCreatingTeamsDescription": "Wenn aktiviert, können Benutzer, die einen Server besitzen, Teams erstellen. Bestehende Teams funktionieren in jedem Fall weiter."
+                  "allowCreatingTeamsDescription": "Wenn aktiviert, können Benutzer, die einen Server besitzen, Teams erstellen. Bestehende Teams funktionieren in jedem Fall weiter.",
+                  "allowDeletingAccount": "Löschen des Kontos erlauben",
+                  "allowDeletingAccountDescription": "Wenn aktiviert, können Benutzer ihr eigenes Konto dauerhaft löschen. Benutzer, die noch Server besitzen, können ihr Konto nicht löschen."
                 },
                 "section": {
                   "limits": "Limits",

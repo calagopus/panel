@@ -15,6 +15,7 @@ export const ACCOUNT_CARD_ORDER = {
   account: 50,
   preferences: 55,
   avatar: 60,
+  deleteAccount: 70,
 } as const;
 
 const orderClassNames: Record<(typeof ACCOUNT_CARD_ORDER)[keyof typeof ACCOUNT_CARD_ORDER], string> = {
@@ -25,6 +26,7 @@ const orderClassNames: Record<(typeof ACCOUNT_CARD_ORDER)[keyof typeof ACCOUNT_C
   50: 'order-50',
   55: 'order-55',
   60: 'order-60',
+  70: 'order-70',
 };
 
 interface AccountCardComponentProps {

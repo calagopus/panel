@@ -154,6 +154,13 @@ impl Default for ExtensionEmailTemplateBuilder {
                     default_enabled: true,
                 },
                 EmailTemplate {
+                    identifier: "account_deleted",
+                    available_variables: vec!["user"],
+                    default_subject: "{{ settings.app.name }} - {{ vars.subject }}",
+                    default_content: include_str!("../../../mails/account_deleted.html"),
+                    default_enabled: true,
+                },
+                EmailTemplate {
                     identifier: "password_reset",
                     available_variables: vec!["user", "reset_link"],
                     default_subject: "{{ settings.app.name }} - {{ vars.subject }}",

@@ -69,6 +69,7 @@ mod get {
         allow_changing_language: bool,
         allow_changing_avatar: bool,
         allow_creating_teams: bool,
+        allow_deleting_account: bool,
 
         route_order: Option<&'a [shared::settings::RouteOrderItem]>,
     }
@@ -163,6 +164,7 @@ mod get {
                 allow_changing_language: settings.user.allow_changing_language,
                 allow_changing_avatar: settings.user.allow_changing_avatar,
                 allow_creating_teams: settings.user.allow_creating_teams,
+                allow_deleting_account: settings.user.allow_deleting_account,
 
                 route_order: settings.user.route_order.as_deref(),
             },

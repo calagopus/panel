@@ -8,6 +8,12 @@
     "note": "<strong>Note:</strong> For security reasons, this link will expire in <strong>20 minutes</strong>.",
     "footer": "If you did not request this account, you can safely ignore this email."
   },
+  "account_deleted": {
+    "subject": "Account Deleted",
+    "greeting": "Hello <strong>{{ user.username }}</strong>,",
+    "intro": "You are receiving this email because your account on <strong>{{ settings.app.name }}</strong> has been deleted. All data tied to it, including your teams, API keys and server access, has been removed.",
+    "footer": "There is no action required on your side. If you did not expect this, please contact the panel's administrator for more information."
+  },
   "password_reset": {
     "subject": "Password Reset",
     "greeting": "Hello <strong>{{ user.username }}</strong>,",
