@@ -85,7 +85,7 @@ mod get {
             .download_url(
                 &state,
                 request_host.as_deref(),
-                &user,
+                Some(user.uuid),
                 auth.api_key_uuid(),
                 &server.node,
                 params.archive_format,

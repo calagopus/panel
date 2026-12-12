@@ -173,7 +173,7 @@ impl ResolvableModel for UserApiKey {
             SELECT {}
             FROM user_api_keys
             WHERE user_api_keys.key = $1
-            AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -194,7 +194,7 @@ impl ResolvableModel for UserApiKey {
             WITH user_api_keys AS MATERIALIZED (
                 SELECT * FROM user_api_keys
                 WHERE user_api_keys.key_start = $1
-                AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+                AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             )
             SELECT {}, user_api_keys.key AS key_hash
             FROM user_api_keys
@@ -249,7 +249,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.uuid = $2 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.uuid = $2 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -270,7 +270,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.key_start = $2 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.key_start = $2 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -295,7 +295,7 @@ impl UserApiKey {
                 r#"
                 FROM user_api_keys
                 WHERE user_api_keys.user_uuid = $1 AND {search}
-                    AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+                    AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
                 "#,
                 search = super::search_sql(2, &["user_api_keys.name"], &["user_api_keys.uuid"]),
             ),
@@ -315,7 +315,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = ANY($1)
+            WHERE user_api_keys.uuid = ANY($1) AND user_api_keys.deleted IS NULL
             "#,
             Self::columns_sql(None)
         )))
@@ -331,8 +331,9 @@ impl UserApiKey {
     pub async fn delete_expired(database: &crate::database::Database) -> Result<u64, sqlx::Error> {
         Ok(sqlx::query(
             r#"
-            DELETE FROM user_api_keys
-            WHERE user_api_keys.expires IS NOT NULL AND user_api_keys.expires < NOW()
+            UPDATE user_api_keys
+            SET deleted = NOW(), key = encode(sha256(gen_random_uuid()::text::bytea), 'hex')
+            WHERE user_api_keys.deleted IS NULL AND user_api_keys.expires IS NOT NULL AND user_api_keys.expires < NOW()
             "#,
         )
         .execute(database.write())
@@ -375,7 +376,7 @@ impl UserApiKey {
             r#"
             UPDATE user_api_keys
             SET key_start = $1, key = $2
-            WHERE user_api_keys.uuid = $3
+            WHERE user_api_keys.uuid = $3 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(&new_key[0..16])
@@ -399,7 +400,7 @@ impl UserApiKey {
             r#"
             SELECT COUNT(*)
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(user_uuid)
@@ -739,7 +740,7 @@ impl ByUuid for UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = $1 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -758,7 +759,7 @@ impl ByUuid for UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = $1 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -822,8 +823,9 @@ impl DeletableModel for UserApiKey {
 
         sqlx::query(
             r#"
-            DELETE FROM user_api_keys
-            WHERE user_api_keys.uuid = $1
+            UPDATE user_api_keys
+            SET deleted = NOW(), key = encode(sha256(gen_random_uuid()::text::bytea), 'hex')
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(self.uuid)
@@ -861,4 +863,27 @@ pub struct ApiUserApiKey {
     pub last_used: Option<chrono::DateTime<chrono::Utc>>,
     pub expires: Option<chrono::DateTime<chrono::Utc>>,
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct UserApiKeyRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl From<UserApiKeyRef> for ApiUserApiKeyRef {
+    #[inline]
+    fn from(user_api_key: UserApiKeyRef) -> Self {
+        Self {
+            uuid: user_api_key.uuid,
+            name: user_api_key.name,
+        }
+    }
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "UserApiKeyRef")]
+pub struct ApiUserApiKeyRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
 }

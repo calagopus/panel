@@ -1,6 +1,5 @@
 import { faCode } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useState } from 'react';
 import getApiKeys from '@/api/me/api-keys/getApiKeys.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import LimitButton from '@/elements/buttons/LimitButton.tsx';
@@ -18,12 +17,10 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import ApiKeyActionBar from './ApiKeyActionBar.tsx';
 import ApiKeyRow from './ApiKeyRow.tsx';
 import ApiKeyCreateOrUpdateModal from './modals/ApiKeyCreateOrUpdateModal.tsx';
-import ApiKeyTokenModal from './modals/ApiKeyTokenModal.tsx';
 
 export default function DashboardApiKeys() {
   const { t } = useTranslations();
   const modals = useModalState<'create'>();
-  const [createdToken, setCreatedToken] = useState<string | null>(null);
 
   const {
     data: apiKeys,
@@ -57,8 +54,7 @@ export default function DashboardApiKeys() {
       }
       registry={window.extensionContext.extensionRegistry.pages.dashboard.apiKeys.container}
     >
-      <ApiKeyCreateOrUpdateModal {...modals.bind('create')} onCreated={setCreatedToken} />
-      <ApiKeyTokenModal token={createdToken} onClose={() => setCreatedToken(null)} />
+      <ApiKeyCreateOrUpdateModal {...modals.bind('create')} />
 
       <ApiKeyActionBar selection={selection} onFinished={refetch} />
 

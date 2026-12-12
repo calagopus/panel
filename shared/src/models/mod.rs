@@ -21,6 +21,7 @@ use std::{
 use utoipa::ToSchema;
 
 pub mod admin_activity;
+pub mod admin_api_key;
 pub mod announcement;
 pub mod backup_configuration;
 pub mod database_agent_host;

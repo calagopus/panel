@@ -1055,6 +1055,8 @@
       "no": "Nein",
       "web": "Web",
       "api": "API",
+      "apiWithKey": "API: {name}",
+      "adminApiKey": "Admin-API-Schlüssel",
       "default": "Standard",
       "custom": "Benutzerdefiniert",
       "system": "System",
@@ -5873,6 +5875,58 @@
             }
           }
         },
+        "adminApiKeys": {
+          "title": "Admin-API-Schlüssel",
+          "button": {
+            "viewActivity": "Aktivität anzeigen"
+          },
+          "alert": {
+            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Jeder mit diesem Schlüssel kann Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login und WebAuthn ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Anders als ein persönlicher API-Schlüssel funktioniert er weiter, wenn der Administrator, der ihn erstellt hat, seine Adminrechte verliert oder gelöscht wird. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
+          },
+          "table": {
+            "columns": {
+              "permissions": "Server- / Admin-Berechtigungen",
+              "creator": "Ersteller"
+            }
+          },
+          "toast": {
+            "enabled": "Admin-API-Schlüssel aktiviert.",
+            "disabled": "Admin-API-Schlüssel deaktiviert."
+          },
+          "modal": {
+            "createAdminApiKey": {
+              "title": "Admin-API-Schlüssel erstellen",
+              "toast": {
+                "created": "Admin-API-Schlüssel erstellt."
+              }
+            },
+            "updateAdminApiKey": {
+              "title": "Admin-API-Schlüssel aktualisieren",
+              "toast": {
+                "updated": "Admin-API-Schlüssel aktualisiert."
+              }
+            },
+            "recreateAdminApiKey": {
+              "title": "Admin-API-Schlüssel neu erstellen",
+              "content": "Das Neuerstellen eines Admin-API-Schlüssels generiert einen neuen Schlüssel und macht den alten ungültig. Bist du sicher, dass du den Admin-API-Schlüssel **{name}** neu erstellen möchtest?",
+              "toast": {
+                "recreated": "Admin-API-Schlüssel neu erstellt."
+              }
+            },
+            "deleteAdminApiKey": {
+              "title": "Löschen des Admin-API-Schlüssels bestätigen",
+              "toast": {
+                "deleted": "Admin-API-Schlüssel gelöscht."
+              }
+            },
+            "adminApiKeyToken": {
+              "titleCreated": "Admin-API-Schlüssel erstellt",
+              "titleRecreated": "Admin-API-Schlüssel neu erstellt",
+              "descriptionCreated": "Der neue Admin-API-Schlüssel wurde erstellt. Kopiere ihn jetzt, da er nicht erneut angezeigt wird.",
+              "descriptionRecreated": "Der Admin-API-Schlüssel wurde neu erstellt. Kopiere den neuen Schlüssel jetzt, da er nicht erneut angezeigt wird."
+            }
+          }
+        },
         "backupConfigurations": {
           "title": "Backup-Konfigurationen",
           "resourceName": "Backup-Konfiguration",
@@ -6452,7 +6506,10 @@
           }
         },
         "activity": {
-          "title": "Aktivität"
+          "title": "Aktivität",
+          "button": {
+            "clearAdminApiKeyFilter": "Admin-API-Schlüssel-Filter löschen"
+          }
         }
       },
       "server": {

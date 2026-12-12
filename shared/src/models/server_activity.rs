@@ -13,7 +13,7 @@ use utoipa::ToSchema;
 pub struct ServerActivity {
     pub user: Option<super::user::User>,
     pub impersonator: Option<Fetchable<super::user::User>>,
-    pub api_key: Option<Fetchable<super::user_api_key::UserApiKey>>,
+    pub api_key: Option<super::user_api_key::UserApiKeyRef>,
     pub schedule: Option<Fetchable<super::server_schedule::ServerSchedule>>,
 
     pub event: compact_str::CompactString,
@@ -57,6 +57,10 @@ impl BaseModel for ServerActivity {
             (
                 "server_activities.api_key_uuid",
                 compact_str::format_compact!("{prefix}api_key_uuid"),
+            ),
+            (
+                "(SELECT user_api_keys.name FROM user_api_keys WHERE user_api_keys.uuid = server_activities.api_key_uuid)",
+                compact_str::format_compact!("{prefix}api_key_name"),
             ),
             (
                 "server_activities.schedule_uuid",
@@ -103,10 +107,16 @@ impl BaseModel for ServerActivity {
                 row,
                 compact_str::format_compact!("{prefix}impersonator_uuid"),
             ),
-            api_key: super::user_api_key::UserApiKey::get_fetchable_from_row(
-                row,
-                compact_str::format_compact!("{prefix}api_key_uuid"),
-            ),
+            api_key: match row.try_get::<Option<uuid::Uuid>, _>(
+                compact_str::format_compact!("{prefix}api_key_uuid").as_str(),
+            )? {
+                Some(uuid) => Some(super::user_api_key::UserApiKeyRef {
+                    uuid,
+                    name: row
+                        .try_get(compact_str::format_compact!("{prefix}api_key_name").as_str())?,
+                }),
+                None => None,
+            },
             schedule: super::server_schedule::ServerSchedule::get_fetchable_from_row(
                 row,
                 compact_str::format_compact!("{prefix}schedule_uuid"),
@@ -234,6 +244,34 @@ impl ServerActivity {
         .await
     }
 
+    pub async fn by_server_uuid_api_key_uuid_with_pagination(
+        database: &crate::database::Database,
+        server_uuid: uuid::Uuid,
+        api_key_uuid: uuid::Uuid,
+        page: i64,
+        per_page: i64,
+        search: Option<&str>,
+    ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
+        super::PaginatedQueryBuilder::new(
+            Self::columns_sql(None),
+            format!(
+                r#"
+                FROM server_activities
+                {joins}
+                WHERE server_activities.server_uuid = $1 AND server_activities.api_key_uuid = $2
+                    AND ($3 IS NULL OR server_activities.event ILIKE '%' || $3 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
+            "server_activities.created DESC, server_activities.ctid DESC",
+        )
+        .bind(server_uuid)
+        .bind(api_key_uuid)
+        .bind(search)
+        .fetch(database, page, per_page)
+        .await
+    }
+
     pub async fn delete_older_than(
         database: &crate::database::Database,
         cutoff: chrono::DateTime<chrono::Utc>,
@@ -319,7 +357,7 @@ impl IntoApiObject for ServerActivity {
                     None
                 },
                 data: self.data,
-                is_api: self.api_key.is_some(),
+                api_key: self.api_key.map(Into::into),
                 is_schedule: self.schedule.is_some(),
                 created: self.created.and_utc(),
             },
@@ -416,7 +454,7 @@ pub struct ApiServerActivity {
     pub ip: Option<compact_str::CompactString>,
     pub data: serde_json::Value,
 
-    pub is_api: bool,
+    pub api_key: Option<super::user_api_key::ApiUserApiKeyRef>,
     pub is_schedule: bool,
 
     pub created: chrono::DateTime<chrono::Utc>,

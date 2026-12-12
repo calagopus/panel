@@ -17,6 +17,8 @@ mod get {
     #[derive(ToSchema, Deserialize)]
     pub struct Params {
         user: Option<uuid::Uuid>,
+        admin_api_key: Option<uuid::Uuid>,
+        api_key: Option<uuid::Uuid>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -31,6 +33,16 @@ mod get {
         (
             "user" = Option<uuid::Uuid>, Query,
             description = "The user ID to filter activities",
+            example = "123e4567-e89b-12d3-a456-426614174000",
+        ),
+        (
+            "admin_api_key" = Option<uuid::Uuid>, Query,
+            description = "The admin API key ID to filter activities",
+            example = "123e4567-e89b-12d3-a456-426614174000",
+        ),
+        (
+            "api_key" = Option<uuid::Uuid>, Query,
+            description = "The API key ID to filter activities",
             example = "123e4567-e89b-12d3-a456-426614174000",
         ),
         (
@@ -66,6 +78,24 @@ mod get {
             AdminActivity::by_user_uuid_with_pagination(
                 &state.database,
                 user_uuid,
+                pagination.page,
+                pagination.per_page,
+                pagination.search.as_deref(),
+            )
+            .await?
+        } else if let Some(admin_api_key_uuid) = params.admin_api_key {
+            AdminActivity::by_admin_api_key_uuid_with_pagination(
+                &state.database,
+                admin_api_key_uuid,
+                pagination.page,
+                pagination.per_page,
+                pagination.search.as_deref(),
+            )
+            .await?
+        } else if let Some(api_key_uuid) = params.api_key {
+            AdminActivity::by_api_key_uuid_with_pagination(
+                &state.database,
+                api_key_uuid,
                 pagination.page,
                 pagination.per_page,
                 pagination.search.as_deref(),

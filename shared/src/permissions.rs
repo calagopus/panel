@@ -625,6 +625,19 @@ pub(crate) static BASE_ADMIN_PERMISSIONS: LazyLock<IndexMap<&'static str, Permis
                 },
             ),
             (
+                "admin-api-keys",
+                PermissionGroup {
+                    description: "Permissions that control the ability to manage admin API keys, which are not bound to a user.",
+                    permissions: IndexMap::from([
+                        ("create", "Allows creating new admin API keys."),
+                        ("read", "Allows viewing admin API keys."),
+                        ("update", "Allows modifying admin API keys."),
+                        ("delete", "Allows deleting admin API keys."),
+                        ("recreate", "Allows recreating the key of admin API keys."),
+                    ]),
+                },
+            ),
+            (
                 "mounts",
                 PermissionGroup {
                     description: "Permissions that control the ability to manage mounts for the panel.",

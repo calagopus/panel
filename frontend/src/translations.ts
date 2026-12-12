@@ -795,6 +795,8 @@ const baseTranslations = defineTranslations({
       no: 'No',
       web: 'Web',
       api: 'API',
+      apiWithKey: 'API: {name}',
+      adminApiKey: 'Admin API Key',
       default: 'Default',
       custom: 'Custom',
       system: 'System',
@@ -5917,6 +5919,62 @@ const baseTranslations = defineTranslations({
             },
           },
         },
+        adminApiKeys: {
+          title: 'Admin API Keys',
+          button: {
+            viewActivity: 'View Activity',
+          },
+          alert: {
+            unrestrictedAdmin:
+              'This API key will act as a **full administrator signed in with a session** wherever the panel normally refuses API keys. Anyone holding it can grant and revoke admin status, create, modify and impersonate other administrators, change the password and email of any account, link any identity to any account, change how OAuth providers identify users, and change mail delivery, storage, panel URL, two-factor, password login and WebAuthn settings. That is enough to take over this panel entirely. Unlike a personal API key, it keeps working when the administrator who created it loses their admin status or is deleted. The permissions you select for it still apply, so only grant the ones it needs, and only enable this for automation you fully control.',
+          },
+          table: {
+            columns: {
+              permissions: 'Server / Admin Permissions',
+              creator: 'Creator',
+            },
+          },
+          toast: {
+            enabled: 'Admin API key enabled.',
+            disabled: 'Admin API key disabled.',
+          },
+          modal: {
+            createAdminApiKey: {
+              title: 'Create Admin API Key',
+              toast: {
+                created: 'Admin API key created.',
+              },
+            },
+            updateAdminApiKey: {
+              title: 'Update Admin API Key',
+              toast: {
+                updated: 'Admin API key updated.',
+              },
+            },
+            recreateAdminApiKey: {
+              title: 'Recreate Admin API Key',
+              content:
+                'Recreating an admin API key will generate a new key and invalidate the old one. Are you sure you want to recreate the admin API key **{name}**?',
+              toast: {
+                recreated: 'Admin API key recreated.',
+              },
+            },
+            deleteAdminApiKey: {
+              title: 'Confirm Admin API Key Deletion',
+              toast: {
+                deleted: 'Admin API key deleted.',
+              },
+            },
+            adminApiKeyToken: {
+              titleCreated: 'Admin API Key Created',
+              titleRecreated: 'Admin API Key Recreated',
+              descriptionCreated:
+                'The new admin API key has been created. Make sure to copy it now, as it will not be shown again.',
+              descriptionRecreated:
+                'The admin API key has been recreated. Make sure to copy the new key now, as it will not be shown again.',
+            },
+          },
+        },
         backupConfigurations: {
           title: 'Backup Configurations',
           resourceName: 'Backup Configuration',
@@ -6526,6 +6584,9 @@ const baseTranslations = defineTranslations({
         },
         activity: {
           title: 'Activity',
+          button: {
+            clearAdminApiKeyFilter: 'Clear Admin API Key Filter',
+          },
         },
       },
       server: {

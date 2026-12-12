@@ -3,7 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod get {
     use axum::{extract::Query, http::StatusCode};
-    use serde::Serialize;
+    use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
         models::{
@@ -15,6 +15,11 @@ mod get {
     };
     use utoipa::ToSchema;
 
+    #[derive(ToSchema, Deserialize)]
+    pub struct Params {
+        api_key: Option<uuid::Uuid>,
+    }
+
     #[derive(ToSchema, Serialize)]
     struct Response {
         #[schema(inline)]
@@ -24,6 +29,11 @@ mod get {
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = inline(Response)),
     ), params(
+        (
+            "api_key" = Option<uuid::Uuid>, Query,
+            description = "The API key ID to filter activities",
+            example = "123e4567-e89b-12d3-a456-426614174000",
+        ),
         (
             "page" = i64, Query,
             description = "The page number",
@@ -43,9 +53,10 @@ mod get {
         state: GetState,
         permissions: GetPermissionManager,
         user: GetUser,
-        Query(params): Query<PaginationParamsWithSearch>,
+        Query(pagination): Query<PaginationParamsWithSearch>,
+        Query(params): Query<Params>,
     ) -> ApiResponseResult {
-        if let Err(errors) = shared::utils::validate_data(&params) {
+        if let Err(errors) = shared::utils::validate_data(&pagination) {
             return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
                 .with_status(StatusCode::BAD_REQUEST)
                 .ok();
@@ -53,14 +64,26 @@ mod get {
 
         permissions.has_user_permission("activity.read")?;
 
-        let activities = UserActivity::by_user_uuid_with_pagination(
-            &state.database,
-            user.uuid,
-            params.page,
-            params.per_page,
-            params.search.as_deref(),
-        )
-        .await?;
+        let activities = if let Some(api_key_uuid) = params.api_key {
+            UserActivity::by_user_uuid_api_key_uuid_with_pagination(
+                &state.database,
+                user.uuid,
+                api_key_uuid,
+                pagination.page,
+                pagination.per_page,
+                pagination.search.as_deref(),
+            )
+            .await?
+        } else {
+            UserActivity::by_user_uuid_with_pagination(
+                &state.database,
+                user.uuid,
+                pagination.page,
+                pagination.per_page,
+                pagination.search.as_deref(),
+            )
+            .await?
+        };
 
         let storage_url_retriever = state.storage.retrieve_urls().await?;
 

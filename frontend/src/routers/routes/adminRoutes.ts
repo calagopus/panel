@@ -15,6 +15,7 @@ import {
   faFingerprint,
   faFolderOpen,
   faFolderTree,
+  faKey,
   faMicrochip,
   faPeopleGroup,
   faPuzzlePiece,
@@ -26,6 +27,7 @@ import {
 import { faComputer } from '@fortawesome/free-solid-svg-icons/faComputer';
 import type { LazyString } from '@/lib/lazy.ts';
 import AdminActivity from '@/pages/admin/activity/AdminActivity.tsx';
+import AdminAdminApiKeys from '@/pages/admin/admin-api-keys/AdminAdminApiKeys.tsx';
 import AdminAnnouncements from '@/pages/admin/announcements/AdminAnnouncements.tsx';
 import AdminAssets from '@/pages/admin/assets/AdminAssets.tsx';
 import AdminBackupConfigurations from '@/pages/admin/backup-configurations/AdminBackupConfigurations.tsx';
@@ -217,6 +219,14 @@ const routes: AdminRouteDefinition[] = [
     path: '/oauth-providers/*',
     element: AdminOAuthProviders,
     permission: ['oauth-providers.*'],
+    category: 'access',
+  },
+  {
+    name: () => getTranslations().t('pages.admin.adminApiKeys.title', {}),
+    icon: faKey,
+    path: '/admin-api-keys',
+    element: AdminAdminApiKeys,
+    permission: ['admin-api-keys.*'],
     category: 'access',
   },
   {

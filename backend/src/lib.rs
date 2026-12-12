@@ -413,7 +413,7 @@ fn mount_extension_routes(
                 ))
                 .route_layer(axum::middleware::from_fn_with_state(
                     state.clone(),
-                    routes::api::client::auth,
+                    routes::api::admin::credential_auth,
                 )),
         );
     }

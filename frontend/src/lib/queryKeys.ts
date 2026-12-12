@@ -200,6 +200,10 @@ const admin = {
     latestRuns: () => ['admin', 'system-backup-policies', 'latest-runs'] as const,
   },
 
+  adminApiKeys: {
+    all: () => ['admin', 'admin-api-keys'] as const,
+  },
+
   oAuthProviders: {
     all: () => ['admin', 'oauth-providers'] as const,
     detail: (uuid: string) => ['admin', 'oauth-providers', { uuid }] as const,
@@ -226,7 +230,8 @@ const admin = {
   },
 
   activity: {
-    all: (userUuid: string | null) => ['admin', 'activity', { uuid: userUuid }] as const,
+    all: (userUuid: string | null, adminApiKeyUuid: string | null) =>
+      ['admin', 'activity', { uuid: userUuid, adminApiKeyUuid }] as const,
   },
 
   assets: {

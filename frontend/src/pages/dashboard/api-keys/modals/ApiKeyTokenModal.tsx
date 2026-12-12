@@ -8,6 +8,7 @@ import Text from '@/elements/typography/Text.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = Omit<ModalProps, 'title' | 'opened'> & {
+  opened?: boolean;
   token: string | null;
   recreated?: boolean;
 };

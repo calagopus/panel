@@ -4,6 +4,7 @@ use shared::{
     models::{
         ByUuid, CreatableModel,
         admin_activity::AdminActivity,
+        admin_api_key::AdminApiKey,
         announcement::Announcement,
         backup_configuration::BackupConfiguration,
         egg_repository::EggRepository,
@@ -446,6 +447,11 @@ pub async fn define_background_tasks(
                 let deleted_api_keys = UserApiKey::delete_expired(&state.database).await?;
                 if deleted_api_keys > 0 {
                     tracing::info!("deleted {} expired user api keys", deleted_api_keys);
+                }
+
+                let deleted_admin_api_keys = AdminApiKey::delete_expired(&state.database).await?;
+                if deleted_admin_api_keys > 0 {
+                    tracing::info!("deleted {} expired admin api keys", deleted_admin_api_keys);
                 }
 
                 Ok(())

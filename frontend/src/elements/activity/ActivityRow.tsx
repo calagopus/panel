@@ -1,22 +1,29 @@
+import { faKey } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import ActivityInfoButton from '@/elements/activity/ActivityInfoButton.tsx';
 import Avatar from '@/elements/data-display/Avatar.tsx';
+import Badge from '@/elements/data-display/Badge.tsx';
 import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
+import ThemeIcon from '@/elements/data-display/ThemeIcon.tsx';
 import Group from '@/elements/layout/Group.tsx';
+import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
 import { activitySchema } from '@/lib/schemas/activity.ts';
+import { adminActivitySchema } from '@/lib/schemas/admin/activity.ts';
 import { serverActivitySchema } from '@/lib/schemas/server/activity.ts';
 import { userActivitySchema } from '@/lib/schemas/user/activity.ts';
-import { buildUserFilterSearch } from '@/plugins/useUserFilter.ts';
+import { buildAdminApiKeyFilterSearch, buildUserFilterSearch } from '@/plugins/useUserFilter.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Activity =
   | z.infer<typeof activitySchema>
+  | z.infer<typeof adminActivitySchema>
   | z.infer<typeof userActivitySchema>
   | z.infer<typeof serverActivitySchema>;
 
@@ -40,30 +47,66 @@ export default function ActivityRow({
   const { t } = useTranslations();
   const [searchParams] = useSearchParams();
 
-  const method = activity.isApi ? t('common.api', {}) : t('common.web', {});
+  const adminApiKey = (activity as z.infer<typeof adminActivitySchema>).adminApiKey ?? null;
+  const apiKeyBadge = activity.apiKey ? (
+    <Tooltip label={t('common.apiWithKey', { name: activity.apiKey.name })}>
+      <Badge size='sm' variant='light' tt='none' className='w-max!' leftSection={<FontAwesomeIcon icon={faKey} />}>
+        {activity.apiKey.name}
+      </Badge>
+    </Tooltip>
+  ) : null;
   const impersonatedBy = activity.impersonator
     ? t('common.impersonatedBy', { username: activity.impersonator.username })
     : null;
 
   let actor: ReactNode;
   if (accountScoped) {
-    actor = impersonatedBy ? `${impersonatedBy} (${method})` : method;
+    actor = (
+      <Group gap={4}>
+        {impersonatedBy}
+        {apiKeyBadge ?? (impersonatedBy ? `(${t('common.web', {})})` : t('common.web', {}))}
+      </Group>
+    );
   } else {
     const activityUser = (activity as z.infer<typeof activitySchema>).user;
-    const impersonatorSuffix = impersonatedBy ? ` (${impersonatedBy})` : '';
+    const impersonatorSuffix = impersonatedBy ? `(${impersonatedBy})` : null;
 
     if (activityUser) {
       actor = (
-        <>
+        <Group gap={4}>
           {linkActor ? (
             <TableLink to={{ search: buildUserFilterSearch(searchParams, activityUser.uuid) }}>
               {activityUser.username}
             </TableLink>
           ) : (
             activityUser.username
-          )}{' '}
-          ({method}){impersonatorSuffix}
-        </>
+          )}
+          {apiKeyBadge}
+          {impersonatorSuffix}
+        </Group>
+      );
+    } else if (adminApiKey) {
+      actor = (
+        <Group gap={4}>
+          {linkActor ? (
+            <TableLink to={{ search: buildAdminApiKeyFilterSearch(searchParams, adminApiKey.uuid) }}>
+              {adminApiKey.name}
+            </TableLink>
+          ) : (
+            adminApiKey.name
+          )}
+          <Badge
+            size='sm'
+            variant='light'
+            color='grape'
+            tt='none'
+            className='w-max!'
+            leftSection={<FontAwesomeIcon icon={faKey} />}
+          >
+            {t('common.adminApiKey', {})}
+          </Badge>
+          {impersonatorSuffix}
+        </Group>
       );
     } else {
       const isSchedule = 'isSchedule' in activity && activity.isSchedule;
@@ -80,7 +123,13 @@ export default function ActivityRow({
     <TableRow>
       {showAvatar ? (
         <TableData>
-          <Avatar size={20} className='select-none' src={avatar?.avatar} name={avatar?.username ?? undefined} />
+          {adminApiKey ? (
+            <ThemeIcon size={20} radius='xl' variant='light' color='grape'>
+              <FontAwesomeIcon icon={faKey} size='xs' />
+            </ThemeIcon>
+          ) : (
+            <Avatar size={20} className='select-none' src={avatar?.avatar} name={avatar?.username ?? undefined} />
+          )}
         </TableData>
       ) : null}
 

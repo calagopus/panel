@@ -89,6 +89,7 @@ mod post {
                 user_uuid: None,
                 impersonator_uuid: None,
                 api_key_uuid: None,
+                admin_api_key_uuid: None,
                 event: "node:enroll".into(),
                 ip: Some(ip.0.into()),
                 data: serde_json::json!({

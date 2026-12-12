@@ -40,6 +40,7 @@ mod put {
         database::DatabaseError,
         models::{
             admin_activity::GetAdminActivityLogger,
+            admin_api_key::AdminApiKey,
             oauth_provider::OAuthProvider,
             server::TrashSettings,
             user::{GetPermissionManager, GetUser},
@@ -390,7 +391,7 @@ mod put {
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
-        user: GetUser,
+        user: Option<GetUser>,
         activity_logger: GetAdminActivityLogger,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
@@ -786,10 +787,12 @@ mod put {
                 exempt_api_keys.dedup();
 
                 let existing = UserApiKey::by_uuids(&state.database, &exempt_api_keys).await?;
-                if let Some(unknown) = exempt_api_keys
-                    .iter()
-                    .find(|uuid| !existing.iter().any(|api_key| api_key.uuid == **uuid))
-                {
+                let existing_admin =
+                    AdminApiKey::by_uuids(&state.database, &exempt_api_keys).await?;
+                if let Some(unknown) = exempt_api_keys.iter().find(|uuid| {
+                    !existing.iter().any(|api_key| api_key.uuid == **uuid)
+                        && !existing_admin.iter().any(|api_key| api_key.uuid == **uuid)
+                }) {
                     return ApiResponse::error(format!("api key {unknown} does not exist"))
                         .with_status(StatusCode::BAD_REQUEST)
                         .ok();
@@ -813,7 +816,8 @@ mod put {
                 .ok();
             }
 
-            if !(user.has_security_key && settings.webauthn.enabled)
+            if let Some(user) = user
+                && !(user.has_security_key && settings.webauthn.enabled)
                 && !UserOAuthLink::exists_usable_by_user_uuid(&state.database, user.uuid).await?
             {
                 return ApiResponse::error(

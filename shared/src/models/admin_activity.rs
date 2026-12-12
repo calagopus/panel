@@ -14,18 +14,20 @@ pub type GetAdminActivityLogger = crate::extract::ConsumingExtension<AdminActivi
 #[derive(Clone)]
 pub struct AdminActivityLogger {
     pub state: State,
-    pub user_uuid: uuid::Uuid,
+    pub user_uuid: Option<uuid::Uuid>,
     pub impersonator_uuid: Option<uuid::Uuid>,
     pub api_key_uuid: Option<uuid::Uuid>,
+    pub admin_api_key_uuid: Option<uuid::Uuid>,
     pub ip: std::net::IpAddr,
 }
 
 impl AdminActivityLogger {
     pub async fn log(&self, event: impl Into<compact_str::CompactString>, data: serde_json::Value) {
         let options = CreateAdminActivityOptions {
-            user_uuid: Some(self.user_uuid),
+            user_uuid: self.user_uuid,
             impersonator_uuid: self.impersonator_uuid,
             api_key_uuid: self.api_key_uuid,
+            admin_api_key_uuid: self.admin_api_key_uuid,
             event: event.into(),
             ip: Some(self.ip.into()),
             data,
@@ -33,7 +35,8 @@ impl AdminActivityLogger {
         };
         if let Err(err) = AdminActivity::create(&self.state, options).await {
             tracing::warn!(
-                user = %self.user_uuid,
+                user = ?self.user_uuid,
+                admin_api_key = ?self.admin_api_key_uuid,
                 "failed to log admin activity: {:#?}",
                 err
             );
@@ -45,7 +48,8 @@ impl AdminActivityLogger {
 pub struct AdminActivity {
     pub user: Option<super::user::User>,
     pub impersonator: Option<Fetchable<super::user::User>>,
-    pub api_key: Option<Fetchable<super::user_api_key::UserApiKey>>,
+    pub api_key: Option<super::user_api_key::UserApiKeyRef>,
+    pub admin_api_key: Option<super::admin_api_key::AdminApiKeyRef>,
 
     pub event: compact_str::CompactString,
     pub ip: Option<sqlx::types::ipnetwork::IpNetwork>,
@@ -90,6 +94,18 @@ impl BaseModel for AdminActivity {
                 compact_str::format_compact!("{prefix}api_key_uuid"),
             ),
             (
+                "(SELECT user_api_keys.name FROM user_api_keys WHERE user_api_keys.uuid = admin_activities.api_key_uuid)",
+                compact_str::format_compact!("{prefix}api_key_name"),
+            ),
+            (
+                "admin_activities.admin_api_key_uuid",
+                compact_str::format_compact!("{prefix}admin_api_key_uuid"),
+            ),
+            (
+                "(SELECT admin_api_keys.name FROM admin_api_keys WHERE admin_api_keys.uuid = admin_activities.admin_api_key_uuid)",
+                compact_str::format_compact!("{prefix}admin_api_key_name"),
+            ),
+            (
                 "admin_activities.event",
                 compact_str::format_compact!("{prefix}event"),
             ),
@@ -130,10 +146,27 @@ impl BaseModel for AdminActivity {
                 row,
                 compact_str::format_compact!("{prefix}impersonator_uuid"),
             ),
-            api_key: super::user_api_key::UserApiKey::get_fetchable_from_row(
-                row,
+            api_key: match row.try_get::<Option<uuid::Uuid>, _>(
                 compact_str::format_compact!("{prefix}api_key_uuid").as_str(),
-            ),
+            )? {
+                Some(uuid) => Some(super::user_api_key::UserApiKeyRef {
+                    uuid,
+                    name: row
+                        .try_get(compact_str::format_compact!("{prefix}api_key_name").as_str())?,
+                }),
+                None => None,
+            },
+            admin_api_key: match row.try_get::<Option<uuid::Uuid>, _>(
+                compact_str::format_compact!("{prefix}admin_api_key_uuid").as_str(),
+            )? {
+                Some(uuid) => Some(super::admin_api_key::AdminApiKeyRef {
+                    uuid,
+                    name: row.try_get(
+                        compact_str::format_compact!("{prefix}admin_api_key_name").as_str(),
+                    )?,
+                }),
+                None => None,
+            },
             event: row.try_get(compact_str::format_compact!("{prefix}event").as_str())?,
             ip: row.try_get(compact_str::format_compact!("{prefix}ip").as_str())?,
             data: row.try_get(compact_str::format_compact!("{prefix}data").as_str())?,
@@ -156,7 +189,8 @@ impl AdminActivity {
                 r#"
                 FROM admin_activities
                 {joins}
-                WHERE ($1 IS NULL OR admin_activities.event ILIKE '%' || $1 || '%' OR users.username ILIKE '%' || $1 || '%')
+                LEFT JOIN admin_api_keys ON admin_api_keys.uuid = admin_activities.admin_api_key_uuid
+                WHERE ($1 IS NULL OR admin_activities.event ILIKE '%' || $1 || '%' OR users.username ILIKE '%' || $1 || '%' OR admin_api_keys.name ILIKE '%' || $1 || '%')
                 "#,
                 joins = Self::joins_sql(),
             ),
@@ -187,6 +221,56 @@ impl AdminActivity {
             "admin_activities.created DESC, admin_activities.ctid DESC",
         )
         .bind(user_uuid)
+        .bind(search)
+        .fetch(database, page, per_page)
+        .await
+    }
+
+    pub async fn by_admin_api_key_uuid_with_pagination(
+        database: &crate::database::Database,
+        admin_api_key_uuid: uuid::Uuid,
+        page: i64,
+        per_page: i64,
+        search: Option<&str>,
+    ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
+        super::PaginatedQueryBuilder::new(
+            Self::columns_sql(None),
+            format!(
+                r#"
+                FROM admin_activities
+                {joins}
+                WHERE admin_activities.admin_api_key_uuid = $1 AND ($2 IS NULL OR admin_activities.event ILIKE '%' || $2 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
+            "admin_activities.created DESC, admin_activities.ctid DESC",
+        )
+        .bind(admin_api_key_uuid)
+        .bind(search)
+        .fetch(database, page, per_page)
+        .await
+    }
+
+    pub async fn by_api_key_uuid_with_pagination(
+        database: &crate::database::Database,
+        api_key_uuid: uuid::Uuid,
+        page: i64,
+        per_page: i64,
+        search: Option<&str>,
+    ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
+        super::PaginatedQueryBuilder::new(
+            Self::columns_sql(None),
+            format!(
+                r#"
+                FROM admin_activities
+                {joins}
+                WHERE admin_activities.api_key_uuid = $1 AND ($2 IS NULL OR admin_activities.event ILIKE '%' || $2 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
+            "admin_activities.created DESC, admin_activities.ctid DESC",
+        )
+        .bind(api_key_uuid)
         .bind(search)
         .fetch(database, page, per_page)
         .await
@@ -269,7 +353,8 @@ impl IntoAdminApiObject for AdminActivity {
                 event: self.event,
                 ip: self.ip.map(|ip| ip.ip().to_compact_string()),
                 data: self.data,
-                is_api: self.api_key.is_some(),
+                api_key: self.api_key.map(Into::into),
+                admin_api_key: self.admin_api_key.map(Into::into),
                 created: self.created.and_utc(),
             },
             api_object,
@@ -288,6 +373,8 @@ pub struct CreateAdminActivityOptions {
     pub impersonator_uuid: Option<uuid::Uuid>,
     #[garde(skip)]
     pub api_key_uuid: Option<uuid::Uuid>,
+    #[garde(skip)]
+    pub admin_api_key_uuid: Option<uuid::Uuid>,
     #[garde(length(chars, min = 1, max = 255))]
     #[schema(min_length = 1, max_length = 255)]
     pub event: compact_str::CompactString,
@@ -327,6 +414,7 @@ impl CreatableModel for AdminActivity {
             .set("user_uuid", options.user_uuid)
             .set("impersonator_uuid", options.impersonator_uuid)
             .set("api_key_uuid", options.api_key_uuid)
+            .set("admin_api_key_uuid", options.admin_api_key_uuid)
             .set("event", &options.event)
             .set("ip", options.ip)
             .set("data", &options.data);
@@ -358,7 +446,8 @@ pub struct AdminApiAdminActivity {
     pub ip: Option<compact_str::CompactString>,
     pub data: serde_json::Value,
 
-    pub is_api: bool,
+    pub api_key: Option<super::user_api_key::ApiUserApiKeyRef>,
+    pub admin_api_key: Option<super::admin_api_key::ApiAdminApiKeyRef>,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

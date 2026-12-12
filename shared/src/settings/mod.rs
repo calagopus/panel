@@ -1560,12 +1560,18 @@ impl Settings {
             return Ok(0);
         }
 
-        let existing: Vec<uuid::Uuid> =
+        let mut existing: Vec<uuid::Uuid> =
             crate::models::user_api_key::UserApiKey::by_uuids(&self.database, &exempt_api_keys)
                 .await?
                 .into_iter()
                 .map(|api_key| api_key.uuid)
                 .collect();
+        existing.extend(
+            crate::models::admin_api_key::AdminApiKey::by_uuids(&self.database, &exempt_api_keys)
+                .await?
+                .into_iter()
+                .map(|api_key| api_key.uuid),
+        );
         if existing.len() == exempt_api_keys.len() {
             return Ok(0);
         }

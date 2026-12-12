@@ -9,6 +9,7 @@ import {
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useModalsStack } from '@mantine/core';
 import { useState } from 'react';
 import { z } from 'zod';
 import deleteApiKey from '@/api/me/api-keys/deleteApiKey.ts';
@@ -20,6 +21,7 @@ import Badge from '@/elements/data-display/Badge.tsx';
 import ContextMenuTableRow, { SelectableRowProps } from '@/elements/data-display/ContextMenuTableRow.tsx';
 import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import NameFormModal from '@/elements/modals/NameFormModal.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
@@ -46,7 +48,8 @@ export default function ApiKeyRow({ apiKey, atLimit = false, ...rowProps }: ApiK
   const { t } = useTranslations();
   const { addToast } = useToast();
   const toastAction = useToastAction();
-  const modals = useModalState<'edit' | 'duplicate' | 'recreate' | 'delete'>();
+  const modals = useModalState<'edit' | 'delete'>();
+  const stack = useModalsStack(['duplicate', 'recreate', 'token']);
 
   const [shownToken, setShownToken] = useState<{ token: string; recreated: boolean } | null>(null);
 
@@ -56,43 +59,50 @@ export default function ApiKeyRow({ apiKey, atLimit = false, ...rowProps }: ApiK
     <>
       <ApiKeyCreateOrUpdateModal contextApiKey={apiKey} {...modals.bind('edit')} />
 
-      <NameFormModal
-        {...modals.bind('duplicate')}
-        title={t('pages.account.apiKeys.modal.duplicateApiKey.title', {})}
-        label={t('common.form.newName', {})}
-        submitLabel={t('common.button.duplicate', {})}
-        initialName={duplicateName(apiKey.name, nameSchema.maxLength ?? undefined)}
-        schema={nameSchema}
-        onSubmit={async (name) => {
-          const { key } = await toastAction(duplicateApiKey(apiKey.uuid, name), {
-            success: t('pages.account.apiKeys.modal.duplicateApiKey.toast.duplicated', {}),
-            invalidate,
-          });
-          setShownToken({ token: key, recreated: false });
-        }}
-      />
+      <Modal.Stack>
+        <NameFormModal
+          {...stack.register('duplicate')}
+          title={t('pages.account.apiKeys.modal.duplicateApiKey.title', {})}
+          label={t('common.form.newName', {})}
+          submitLabel={t('common.button.duplicate', {})}
+          initialName={duplicateName(apiKey.name, nameSchema.maxLength ?? undefined)}
+          schema={nameSchema}
+          onSubmit={async (name) => {
+            const { key } = await toastAction(duplicateApiKey(apiKey.uuid, name), {
+              success: t('pages.account.apiKeys.modal.duplicateApiKey.toast.duplicated', {}),
+              invalidate,
+            });
+            setShownToken({ token: key, recreated: false });
+            stack.open('token');
+          }}
+        />
 
-      <ApiKeyTokenModal
-        token={shownToken?.token ?? null}
-        recreated={shownToken?.recreated}
-        onClose={() => setShownToken(null)}
-      />
+        <ApiKeyTokenModal
+          token={shownToken?.token ?? null}
+          recreated={shownToken?.recreated}
+          {...stack.register('token')}
+          onClose={() => {
+            stack.closeAll();
+            setShownToken(null);
+          }}
+        />
 
-      <ConfirmationModal
-        {...modals.bind('recreate')}
-        title={t('pages.account.apiKeys.modal.recreateApiKey.title', {})}
-        confirm={t('common.button.recreate', {})}
-        onConfirmed={async () => {
-          const token = await toastAction(recreateApiKey(apiKey.uuid), {
-            success: t('pages.account.apiKeys.modal.recreateApiKey.toast.recreated', {}),
-            invalidate,
-          });
-          modals.close();
-          setShownToken({ token, recreated: true });
-        }}
-      >
-        {t('pages.account.apiKeys.modal.recreateApiKey.content', { name: apiKey.name }).md()}
-      </ConfirmationModal>
+        <ConfirmationModal
+          {...stack.register('recreate')}
+          title={t('pages.account.apiKeys.modal.recreateApiKey.title', {})}
+          confirm={t('common.button.recreate', {})}
+          onConfirmed={async () => {
+            const token = await toastAction(recreateApiKey(apiKey.uuid), {
+              success: t('pages.account.apiKeys.modal.recreateApiKey.toast.recreated', {}),
+              invalidate,
+            });
+            setShownToken({ token, recreated: true });
+            stack.open('token');
+          }}
+        >
+          {t('pages.account.apiKeys.modal.recreateApiKey.content', { name: apiKey.name }).md()}
+        </ConfirmationModal>
+      </Modal.Stack>
 
       <ConfirmationModal
         {...modals.bind('delete')}
@@ -130,7 +140,7 @@ export default function ApiKeyRow({ apiKey, atLimit = false, ...rowProps }: ApiK
             type: 'action',
             icon: faClone,
             label: t('common.button.duplicate', {}),
-            onClick: () => modals.open('duplicate'),
+            onClick: () => stack.open('duplicate'),
             disabled: atLimit,
             color: 'gray',
           },
@@ -151,7 +161,7 @@ export default function ApiKeyRow({ apiKey, atLimit = false, ...rowProps }: ApiK
             type: 'action',
             icon: faRefresh,
             label: t('common.button.recreate', {}),
-            onClick: () => modals.open('recreate'),
+            onClick: () => stack.open('recreate'),
             color: 'red',
           },
           {

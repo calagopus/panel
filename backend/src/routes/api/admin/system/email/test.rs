@@ -33,7 +33,7 @@ mod post {
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
-        user: GetUser,
+        user: Option<GetUser>,
         activity_logger: GetAdminActivityLogger,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
@@ -61,7 +61,10 @@ mod post {
                 state.mail.send_template_foreground(
                     &state,
                     "connection_test",
-                    MailRecipient::new(data.email.clone(), user.language.clone()),
+                    MailRecipient {
+                        address: data.email.clone(),
+                        language: user.map(|user| user.language.clone()),
+                    },
                     minijinja::context! {},
                 ),
             )

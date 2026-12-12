@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { Registry } from 'shared';
 import { ActivityRegistry } from './activity.ts';
+import { AdminApiKeysRegistry } from './adminApiKeys/index.ts';
 import { AnnouncementsRegistry } from './announcements/index.ts';
 import { BackupConfigurationsRegistry } from './backupConfigurations/index.ts';
 import { DatabaseAgentHostsRegistry } from './databaseAgentHosts/index.ts';
@@ -35,6 +36,7 @@ export class AdminRegistry implements Registry {
     this.announcements.mergeFrom(other.announcements);
     this.databaseHosts.mergeFrom(other.databaseHosts);
     this.oauthProviders.mergeFrom(other.oauthProviders);
+    this.adminApiKeys.mergeFrom(other.adminApiKeys);
     this.databaseAgentHosts.mergeFrom(other.databaseAgentHosts);
     this.databaseAgentTemplates.mergeFrom(other.databaseAgentTemplates);
     this.backupConfigurations.mergeFrom(other.backupConfigurations);
@@ -74,6 +76,8 @@ export class AdminRegistry implements Registry {
   public databaseHosts: DatabaseHostsRegistry = new DatabaseHostsRegistry();
   /** @since 1.1.1 */
   public oauthProviders: OAuthProvidersRegistry = new OAuthProvidersRegistry();
+  /** @since 1.3.0 */
+  public adminApiKeys: AdminApiKeysRegistry = new AdminApiKeysRegistry();
   /** @since 1.1.1 */
   public databaseAgentHosts: DatabaseAgentHostsRegistry = new DatabaseAgentHostsRegistry();
   /** @since 1.1.1 */
@@ -157,6 +161,12 @@ export class AdminRegistry implements Registry {
   /** @since 1.1.1 */
   public enterOAuthProviders(callback: (registry: OAuthProvidersRegistry) => unknown): this {
     callback(this.oauthProviders);
+    return this;
+  }
+
+  /** @since 1.3.0 */
+  public enterAdminApiKeys(callback: (registry: AdminApiKeysRegistry) => unknown): this {
+    callback(this.adminApiKeys);
     return this;
   }
 

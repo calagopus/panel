@@ -5,12 +5,14 @@ interface UseModalFormOptions<T extends Record<string, unknown>> extends Omit<Us
   onClose: () => void;
   opened?: boolean;
   hydrate?: () => T | undefined;
+  closeOnSuccess?: boolean;
 }
 
 export function useModalForm<T extends Record<string, unknown>>({
   onClose,
   opened,
   hydrate,
+  closeOnSuccess = true,
   ...options
 }: UseModalFormOptions<T>) {
   const close = () => {
@@ -18,7 +20,10 @@ export function useModalForm<T extends Record<string, unknown>>({
     onClose();
   };
 
-  const { form, handleSubmit, loading, isDirty } = useAsyncForm<T>({ ...options, onSuccess: close });
+  const { form, handleSubmit, loading, isDirty } = useAsyncForm<T>({
+    ...options,
+    onSuccess: closeOnSuccess ? close : undefined,
+  });
 
   useEffect(() => {
     if (!opened) return;

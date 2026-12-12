@@ -1070,7 +1070,7 @@ impl ServerBackup {
         &self,
         state: &crate::State,
         request_host: Option<&str>,
-        user: &super::user::User,
+        subject: Option<uuid::Uuid>,
         credential: Option<uuid::Uuid>,
         node: &super::node::Node,
         archive_format: wings_api::StreamableArchiveFormat,
@@ -1145,7 +1145,7 @@ impl ServerBackup {
                     base: BasePayload {
                         scope: "backup-download".into(),
                         issuer: "panel".into(),
-                        subject: Some(user.uuid.to_compact_string()),
+                        subject: subject.map(|subject| subject.to_compact_string()),
                         audience: Vec::new(),
                         expiration_time: Some(chrono::Utc::now().timestamp() + 900),
                         not_before: None,

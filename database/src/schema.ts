@@ -211,6 +211,7 @@ export const adminActivitiesTable = pgTable(
     user_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
     impersonator_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
     api_key_uuid: uuid().references(() => userApiKeysTable.uuid, { onDelete: 'set null' }),
+    admin_api_key_uuid: uuid().references(() => adminApiKeysTable.uuid, { onDelete: 'set null' }),
     event: varchar({ length: 255 }).notNull(),
     ip: inet(),
     data: jsonb().notNull(),
@@ -219,8 +220,13 @@ export const adminActivitiesTable = pgTable(
   (cols) => [
     index('admin_activities_impersonator_uuid_idx').on(cols.impersonator_uuid),
     index('admin_activities_api_key_uuid_idx').on(cols.api_key_uuid),
+    index('admin_activities_admin_api_key_uuid_created_idx').on(cols.admin_api_key_uuid, cols.created),
     index('admin_activities_created_idx').on(cols.created),
     index('admin_activities_user_uuid_created_idx').on(cols.user_uuid, cols.created),
+    check(
+      'admin_activities_api_key_check',
+      sql`${cols.api_key_uuid} IS NULL OR ${cols.admin_api_key_uuid} IS NULL`,
+    ),
   ],
 );
 
@@ -422,15 +428,48 @@ export const userApiKeysTable = pgTable(
     unrestricted_admin: boolean().default(false).notNull(),
     last_used: timestamp(),
     expires: timestamp(),
+    deleted: timestamp(),
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [
     index('user_api_keys_user_uuid_idx').on(cols.user_uuid),
-    uniqueIndex('user_api_keys_user_uuid_name_idx').on(cols.user_uuid, cols.name),
-    uniqueIndex('user_api_keys_user_uuid_key_start_idx').on(cols.user_uuid, cols.key_start),
+    uniqueIndex('user_api_keys_user_uuid_name_idx')
+      .on(cols.user_uuid, cols.name)
+      .where(sql`${cols.deleted} IS NULL`),
+    uniqueIndex('user_api_keys_user_uuid_key_start_idx')
+      .on(cols.user_uuid, cols.key_start)
+      .where(sql`${cols.deleted} IS NULL`),
     index('user_api_keys_key_start_idx').on(cols.key_start),
     uniqueIndex('user_api_keys_key_idx').on(cols.key),
     index('user_api_keys_expires_idx').on(cols.expires),
+  ],
+);
+
+export const adminApiKeysTable = pgTable(
+  'admin_api_keys',
+  {
+    uuid: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    creator_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
+    name: varchar({ length: 31 * UTF8_MAX_SCALAR_SIZE }).notNull(),
+    key_start: char({ length: 16 }).notNull(),
+    key: text().notNull(),
+    allowed_ips: inet().array().default([]).notNull(),
+    enabled: boolean().default(true).notNull(),
+    admin_permissions: varchar({ length: 64 }).array().notNull(),
+    server_permissions: varchar({ length: 64 }).array().notNull(),
+    unrestricted_admin: boolean().default(false).notNull(),
+    last_used: timestamp(),
+    expires: timestamp(),
+    deleted: timestamp(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    uniqueIndex('admin_api_keys_name_idx').on(cols.name).where(sql`${cols.deleted} IS NULL`),
+    uniqueIndex('admin_api_keys_key_idx').on(cols.key),
+    index('admin_api_keys_expires_idx').on(cols.expires),
   ],
 );
 

@@ -413,6 +413,21 @@ export const oauthProviderTableColumns = (): string[] => {
   ];
 };
 
+export const adminApiKeyTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.apiKeys.table.columns.key', {}),
+    t('pages.admin.adminApiKeys.table.columns.permissions', {}),
+    t('common.table.columns.status', {}),
+    t('pages.admin.adminApiKeys.table.columns.creator', {}),
+    t('common.table.columns.lastUsed', {}),
+    t('pages.account.apiKeys.table.columns.expires', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
 export const roleTableColumns = (): string[] => {
   const { t } = getTranslations();
   return [

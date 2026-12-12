@@ -47,7 +47,7 @@ impl TeamActivityLogger {
 pub struct TeamActivity {
     pub user: Option<super::user::User>,
     pub impersonator: Option<Fetchable<super::user::User>>,
-    pub api_key: Option<Fetchable<super::user_api_key::UserApiKey>>,
+    pub api_key: Option<super::user_api_key::UserApiKeyRef>,
 
     pub event: compact_str::CompactString,
     pub ip: Option<sqlx::types::ipnetwork::IpNetwork>,
@@ -92,6 +92,10 @@ impl BaseModel for TeamActivity {
                 compact_str::format_compact!("{prefix}api_key_uuid"),
             ),
             (
+                "(SELECT user_api_keys.name FROM user_api_keys WHERE user_api_keys.uuid = team_activities.api_key_uuid)",
+                compact_str::format_compact!("{prefix}api_key_name"),
+            ),
+            (
                 "team_activities.event",
                 compact_str::format_compact!("{prefix}event"),
             ),
@@ -132,10 +136,16 @@ impl BaseModel for TeamActivity {
                 row,
                 compact_str::format_compact!("{prefix}impersonator_uuid"),
             ),
-            api_key: super::user_api_key::UserApiKey::get_fetchable_from_row(
-                row,
-                compact_str::format_compact!("{prefix}api_key_uuid"),
-            ),
+            api_key: match row.try_get::<Option<uuid::Uuid>, _>(
+                compact_str::format_compact!("{prefix}api_key_uuid").as_str(),
+            )? {
+                Some(uuid) => Some(super::user_api_key::UserApiKeyRef {
+                    uuid,
+                    name: row
+                        .try_get(compact_str::format_compact!("{prefix}api_key_name").as_str())?,
+                }),
+                None => None,
+            },
             event: row.try_get(compact_str::format_compact!("{prefix}event").as_str())?,
             ip: row.try_get(compact_str::format_compact!("{prefix}ip").as_str())?,
             data: row.try_get(compact_str::format_compact!("{prefix}data").as_str())?,
@@ -166,6 +176,34 @@ impl TeamActivity {
             "team_activities.created DESC, team_activities.ctid DESC",
         )
         .bind(team_uuid)
+        .bind(search)
+        .fetch(database, page, per_page)
+        .await
+    }
+
+    pub async fn by_team_uuid_api_key_uuid_with_pagination(
+        database: &crate::database::Database,
+        team_uuid: uuid::Uuid,
+        api_key_uuid: uuid::Uuid,
+        page: i64,
+        per_page: i64,
+        search: Option<&str>,
+    ) -> Result<super::Pagination<Self>, crate::database::DatabaseError> {
+        super::PaginatedQueryBuilder::new(
+            Self::columns_sql(None),
+            format!(
+                r#"
+                FROM team_activities
+                {joins}
+                WHERE team_activities.team_uuid = $1 AND team_activities.api_key_uuid = $2
+                    AND ($3 IS NULL OR team_activities.event ILIKE '%' || $3 || '%')
+                "#,
+                joins = Self::joins_sql(),
+            ),
+            "team_activities.created DESC, team_activities.ctid DESC",
+        )
+        .bind(team_uuid)
+        .bind(api_key_uuid)
         .bind(search)
         .fetch(database, page, per_page)
         .await
@@ -256,7 +294,7 @@ impl IntoApiObject for TeamActivity {
                     None
                 },
                 data: self.data,
-                is_api: self.api_key.is_some(),
+                api_key: self.api_key.map(Into::into),
                 created: self.created.and_utc(),
             },
             api_object,
@@ -348,7 +386,7 @@ pub struct ApiTeamActivity {
     pub ip: Option<compact_str::CompactString>,
     pub data: serde_json::Value,
 
-    pub is_api: bool,
+    pub api_key: Option<super::user_api_key::ApiUserApiKeyRef>,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

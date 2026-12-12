@@ -50,8 +50,8 @@ mod get {
         request_host: shared::GetRequestHost,
         permissions: GetPermissionManager,
         activity_logger: GetAdminActivityLogger,
-        auth: GetAuthMethod,
-        user: GetUser,
+        auth: Option<GetAuthMethod>,
+        user: Option<GetUser>,
         node: GetNode,
         backup: GetServerBackup,
         Query(params): Query<Params>,
@@ -80,8 +80,9 @@ mod get {
             .download_url(
                 &state,
                 request_host.as_deref(),
-                &user,
-                auth.api_key_uuid(),
+                user.map(|user| user.uuid),
+                auth.and_then(|auth| auth.api_key_uuid())
+                    .or(permissions.admin_api_key_uuid()),
                 &node,
                 params.archive_format,
             )

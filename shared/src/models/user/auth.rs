@@ -147,6 +147,7 @@ pub struct PermissionManager {
     server_subuser_permissions: Arc<Vec<compact_str::CompactString>>,
     scope: CredentialScope,
     impersonated: bool,
+    admin_api_key_uuid: Option<uuid::Uuid>,
 }
 
 impl PermissionManager {
@@ -166,6 +167,28 @@ impl PermissionManager {
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
             impersonated: false,
+            admin_api_key_uuid: None,
+        }
+    }
+
+    /// Admin api keys belong to no user, so the key's own permissions are its grants and its
+    /// scope at once, and an unrestricted key acts like an unrestricted key of a full administrator.
+    pub fn for_admin_api_key(api_key: &crate::models::admin_api_key::AdminApiKey) -> Self {
+        Self {
+            user_uuid: uuid::Uuid::nil(),
+            user_admin: api_key.unrestricted_admin,
+            role_admin_permissions: Arc::clone(&api_key.admin_permissions),
+            role_server_permissions: Arc::clone(&api_key.server_permissions),
+            server_owner: false,
+            server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
+            scope: CredentialScope::ApiKey {
+                user: Arc::clone(&NO_PERMISSIONS),
+                admin: Arc::clone(&api_key.admin_permissions),
+                server: Arc::clone(&api_key.server_permissions),
+                unrestricted_admin: api_key.unrestricted_admin,
+            },
+            impersonated: false,
+            admin_api_key_uuid: Some(api_key.uuid),
         }
     }
 
@@ -189,9 +212,15 @@ impl PermissionManager {
         }
     }
 
+    /// The nil uuid when authenticated through an admin api key.
     #[inline]
     pub fn user_uuid(&self) -> uuid::Uuid {
         self.user_uuid
+    }
+
+    #[inline]
+    pub fn admin_api_key_uuid(&self) -> Option<uuid::Uuid> {
+        self.admin_api_key_uuid
     }
 
     #[inline]
@@ -251,6 +280,20 @@ impl PermissionManager {
             ApiResponse::error("this cannot be modified while impersonating")
                 .with_status(StatusCode::CONFLICT),
         )
+    }
+
+    /// Admin api keys outlive the account that created them, so they may only be managed from a
+    /// session or an unrestricted api key of an account, never through an admin api key, which
+    /// could otherwise mint its own replacement before being revoked.
+    pub fn can_manage_admin_api_keys(&self) -> Result<(), ApiResponse> {
+        if self.admin_api_key_uuid.is_some() || !self.scope.is_unrestricted() {
+            return Err(ApiResponse::error(
+                "admin api keys can only be managed from a session or an unrestricted api key",
+            )
+            .with_status(StatusCode::FORBIDDEN));
+        }
+
+        self.deny_while_impersonating()
     }
 
     /// Administrators may only be impersonated by an administrator signed in with a session;
@@ -342,6 +385,7 @@ mod tests {
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
             impersonated: false,
+            admin_api_key_uuid: None,
         }
     }
 
@@ -813,5 +857,150 @@ mod tests {
 
         assert!(!flagless.can_link_identity(&target, false));
         assert!(!unscoped.can_link_identity(&target, true));
+    }
+
+    fn admin_api_key(
+        admin: &[&str],
+        server: &[&str],
+        unrestricted_admin: bool,
+    ) -> crate::models::admin_api_key::AdminApiKey {
+        serde_json::from_value(serde_json::json!({
+            "uuid": uuid::Uuid::new_v4(),
+            "creator": null,
+            "name": "key",
+            "key_start": "c7sa_0123456789a",
+            "allowed_ips": [],
+            "enabled": true,
+            "admin_permissions": admin,
+            "server_permissions": server,
+            "unrestricted_admin": unrestricted_admin,
+            "last_used": null,
+            "expires": null,
+            "created": chrono::NaiveDateTime::default(),
+            "extension_data": [],
+        }))
+        .unwrap()
+    }
+
+    // PermissionManager::for_admin_api_key
+    #[test]
+    fn an_admin_key_holds_only_its_listed_admin_permissions() {
+        for unrestricted in [false, true] {
+            let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+                &["users.update"],
+                &["files.read"],
+                unrestricted,
+            ));
+
+            assert!(manager.has_admin_permission("users.update").is_ok());
+            assert!(manager.has_admin_permission("roles.read").is_err());
+        }
+    }
+
+    #[test]
+    fn an_admin_key_holds_no_user_permissions() {
+        for unrestricted in [false, true] {
+            let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+                &["users.update"],
+                &["files.read"],
+                unrestricted,
+            ));
+
+            assert!(manager.has_user_permission("account.infos").is_err());
+            assert!(manager.has_user_permission("api-keys.create").is_err());
+        }
+    }
+
+    #[test]
+    fn an_admin_key_can_only_grant_what_it_lists() {
+        let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+            &["roles.read"],
+            &["files.read"],
+            true,
+        ));
+
+        assert!(manager.can_grant(&["roles.read".into()], &["files.read".into()]));
+        assert!(!manager.can_grant(&["users.update".into()], &[]));
+        assert!(!manager.can_grant(&[], &["files.delete".into()]));
+    }
+
+    #[test]
+    fn only_a_flagged_admin_key_may_touch_admins() {
+        let restricted =
+            PermissionManager::for_admin_api_key(&admin_api_key(&["users.update"], &[], false));
+        let unrestricted =
+            PermissionManager::for_admin_api_key(&admin_api_key(&["users.update"], &[], true));
+
+        assert!(!restricted.is_unrestricted_admin());
+        assert!(unrestricted.is_unrestricted_admin());
+        assert_eq!(
+            restricted
+                .can_modify_user(&user(true, None))
+                .unwrap_err()
+                .status,
+            StatusCode::FORBIDDEN
+        );
+        assert!(unrestricted.can_modify_user(&user(true, None)).is_ok());
+        assert!(!restricted.can_impersonate(&user(true, None)));
+        assert!(unrestricted.can_impersonate(&user(true, None)));
+    }
+
+    #[test]
+    fn an_admin_key_is_identified_by_its_own_uuid() {
+        let key = admin_api_key(&[], &[], false);
+        let manager = PermissionManager::for_admin_api_key(&key);
+
+        assert_eq!(manager.user_uuid(), uuid::Uuid::nil());
+        assert_eq!(manager.admin_api_key_uuid(), Some(key.uuid));
+        assert_eq!(
+            PermissionManager::new(&user(true, None), CredentialScope::Session)
+                .admin_api_key_uuid(),
+            None
+        );
+    }
+
+    // PermissionManager::can_manage_admin_api_keys
+    #[test]
+    fn admin_keys_cannot_manage_admin_keys() {
+        for unrestricted in [false, true] {
+            assert_eq!(
+                PermissionManager::for_admin_api_key(&admin_api_key(
+                    &["admin-api-keys.create"],
+                    &[],
+                    unrestricted,
+                ))
+                .can_manage_admin_api_keys()
+                .unwrap_err()
+                .status,
+                StatusCode::FORBIDDEN
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_session_or_unrestricted_account_key_manages_admin_keys() {
+        let mut session = manager(CredentialScope::Session);
+        session.user_admin = true;
+        let mut flagged = manager(unrestricted_api_key(&[], &[], &[]));
+        flagged.user_admin = true;
+        let mut key = manager(api_key(&[], &[], &[]));
+        key.user_admin = true;
+        let mut impersonating = manager(CredentialScope::Session);
+        impersonating.user_admin = true;
+        let impersonating = impersonating.for_impersonation();
+
+        assert!(session.can_manage_admin_api_keys().is_ok());
+        assert!(flagged.can_manage_admin_api_keys().is_ok());
+        assert_eq!(
+            key.can_manage_admin_api_keys().unwrap_err().status,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            impersonating
+                .can_manage_admin_api_keys()
+                .unwrap_err()
+                .status,
+            StatusCode::CONFLICT
+        );
     }
 }

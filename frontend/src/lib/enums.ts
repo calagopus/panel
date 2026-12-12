@@ -1092,6 +1092,7 @@ export const permissionCategoryIconMapping: Record<string, IconDefinition> = {
   'egg-configurations': faCogs,
   'egg-repositories': faDownload,
   'oauth-providers': faFingerprint,
+  'admin-api-keys': faKey,
   nodes: faServer,
   roles: faScroll,
   schedules: faStopwatch,

@@ -90,7 +90,7 @@ fn check_account_gates(
     None
 }
 
-fn bearer_api_token(headers: &axum::http::HeaderMap) -> Option<&str> {
+pub(super) fn bearer_api_token(headers: &axum::http::HeaderMap) -> Option<&str> {
     let api_token = headers.get("Authorization")?;
 
     if api_token.len() != UserApiKey::HEADER_LEN {

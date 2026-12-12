@@ -1,7 +1,7 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { ModalProps, useModalsStack } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import createApiKey from '@/api/me/api-keys/createApiKey.ts';
 import updateApiKey from '@/api/me/api-keys/updateApiKey.ts';
@@ -25,6 +25,7 @@ import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { PERMISSION_GROUPS, permissionGroupLabel } from '../redirectParams.ts';
+import ApiKeyTokenModal from './ApiKeyTokenModal.tsx';
 
 type ApiKeyFormValues = z.infer<typeof userApiKeyUpdateSchema>;
 
@@ -52,16 +53,16 @@ const toFormValues = (apiKey: z.infer<typeof userApiKeySchema>): ApiKeyFormValue
 
 type Props = ModalProps & {
   contextApiKey?: z.infer<typeof userApiKeySchema>;
-  onCreated?: (token: string) => void;
 };
 
-export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ...props }: Props) {
+export default function ApiKeyCreateOrUpdateModal({ contextApiKey, ...props }: Props) {
   const { t } = useTranslations();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const { availablePermissions } = useAvailablePermissions();
   const { user } = useAuth();
-  const stack = useModalsStack(['form', 'enableUnrestrictedAdmin']);
+  const stack = useModalsStack(['form', 'enableUnrestrictedAdmin', 'token']);
+  const [createdToken, setCreatedToken] = useState<string | null>(null);
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<ApiKeyFormValues>({
     initialValues: emptyFormValues,
@@ -69,6 +70,7 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
     opened: props.opened,
     hydrate: () => (contextApiKey ? toFormValues(contextApiKey) : undefined),
     onClose: props.onClose,
+    closeOnSuccess: !!contextApiKey,
     onSubmit: async (values) => {
       if (contextApiKey) {
         await updateApiKey(contextApiKey.uuid, values);
@@ -76,7 +78,8 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
       } else {
         const key = await createApiKey(values);
         addToast(t('pages.account.apiKeys.modal.createApiKey.toast.created', {}), 'success');
-        onCreated?.(key.key);
+        setCreatedToken(key.key);
+        stack.open('token');
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.user.apiKeys.all() });
     },
@@ -87,6 +90,7 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
       stack.open('form');
     } else {
       stack.closeAll();
+      setCreatedToken(null);
     }
   }, [props.opened]);
 
@@ -185,6 +189,8 @@ export default function ApiKeyCreateOrUpdateModal({ contextApiKey, onCreated, ..
           {t('pages.account.apiKeys.alert.unrestrictedAdmin', {}).md()}
         </Alert>
       </ConfirmationModal>
+
+      <ApiKeyTokenModal {...stack.register('token')} token={createdToken} onClose={handleClose} />
     </Modal.Stack>
   );
 }
