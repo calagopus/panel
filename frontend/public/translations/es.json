@@ -518,9 +518,7 @@
         "locked": "Bloqueada",
         "portRanges": "Rangos de puertos",
         "portRangesPlaceholder": "Rangos de puertos (p. ej. 3000-4000)",
-        "currentPassword": "Contraseña actual",
         "confirmPassword": "Confirmar contraseña",
-        "passwordRequired": "Se requiere una contraseña",
         "authenticationCode": "Código de autenticación",
         "restoreStartup": "Restaura el comando de inicio, la imagen y las variables de esta copia de seguridad.",
         "lineContains": "La línea contiene",
@@ -1291,8 +1289,7 @@
               "title": "Autenticar con passkey",
               "subtitle": "Encontramos una passkey asociada a {username}",
               "button": {
-                "usePasskey": "Usar passkey",
-                "usePassword": "Usar contraseña"
+                "usePasskey": "Usar passkey"
               }
             },
             "password": {
@@ -1309,22 +1306,12 @@
             "totp": {
               "title": "Autenticación en dos factores",
               "welcomeBack": "¡Te damos la bienvenida de nuevo, {username}!",
-              "enterCode": "Introduce el código de 6 dígitos de tu app de autenticación",
               "button": {
-                "verify": "Verificar código",
-                "useRecoveryCode": "Usar código de recuperación",
-                "useTotp": "Usar TOTP"
+                "verify": "Verificar código"
               }
             },
             "email": {
-              "subtitle": "Podemos enviarte por correo un código de un solo uso para completar el inicio de sesión.",
-              "enterCode": "Introduce el código de 6 dígitos que hemos enviado a tu dirección de correo electrónico",
-              "button": {
-                "useEmail": "Envíame un código",
-                "sendCode": "Enviar código",
-                "resend": "Reenviar el código",
-                "resendIn": "Reenviar el código ({seconds}s)"
-              }
+              "subtitle": "Podemos enviarte por correo un código de un solo uso para completar el inicio de sesión."
             },
             "totpRecovery": {
               "subtitle": "Introduce un código de recuperación",

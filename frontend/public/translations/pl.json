@@ -284,7 +284,6 @@
         "locked": "Zablokowane",
         "portRanges": "Zakresy portów",
         "portRangesPlaceholder": "Zakresy portów (np. 3000–4000)",
-        "currentPassword": "Aktualne hasło",
         "confirmPassword": "Potwierdź hasło",
         "authenticationCode": "Kod weryfikacyjny",
         "restoreStartup": "Przywróć polecenie startowe, obraz i zmienne z tej kopii zapasowej.",
@@ -815,8 +814,7 @@
               "title": "Uwierzytelnianie z Passkey",
               "subtitle": "Znaleziono passkey powiązany z {username}",
               "button": {
-                "usePasskey": "Użyj Passkey",
-                "usePassword": "Użyj hasła"
+                "usePasskey": "Użyj Passkey"
               }
             },
             "password": {
@@ -833,11 +831,8 @@
             "totp": {
               "title": "Weryfikacja dwuetapowa",
               "welcomeBack": "Witaj ponownie, {username}!",
-              "enterCode": "Wprowadź 6-cyfrowy kod z aplikacji uwierzytelniającej",
               "button": {
-                "verify": "Zweryfikuj kod",
-                "useRecoveryCode": "Użyj kodu odzyskiwania",
-                "useTotp": "Użyj TOTP"
+                "verify": "Zweryfikuj kod"
               }
             },
             "totpRecovery": {

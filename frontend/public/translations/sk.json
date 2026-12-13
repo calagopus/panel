@@ -213,7 +213,6 @@
         "locked": "Zamknuté",
         "portRanges": "Rozsahy portov",
         "portRangesPlaceholder": "Rozsahy portov (napr. 3000-4000)",
-        "currentPassword": "Aktuálne heslo",
         "confirmPassword": "Potvrdiť heslo",
         "authenticationCode": "Autentifikačný kód",
         "restoreStartup": "Obnoviť z tejto zálohy spúšťací príkaz, obraz Docker a premenné.",
@@ -708,8 +707,7 @@
               "title": "Overenie pomocou passkey",
               "subtitle": "Našli sme passkey priradený k používateľovi {username}",
               "button": {
-                "usePasskey": "Použiť passkey",
-                "usePassword": "Použiť heslo"
+                "usePasskey": "Použiť passkey"
               }
             },
             "password": {
@@ -726,11 +724,8 @@
             "totp": {
               "title": "Dvojfaktorové overenie",
               "welcomeBack": "Vitajte späť {username}!",
-              "enterCode": "Zadajte 6-miestny kód z autentifikačnej aplikácie",
               "button": {
-                "verify": "Overiť kód",
-                "useRecoveryCode": "Použiť kód obnovy",
-                "useTotp": "Použiť TOTP"
+                "verify": "Overiť kód"
               }
             },
             "totpRecovery": {

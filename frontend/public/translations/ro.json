@@ -65,7 +65,6 @@
         "databaseHost": "Gazdă bază de date",
         "timezone": "Fus orar",
         "locked": "Blocat",
-        "currentPassword": "Parolă actuală",
         "confirmPassword": "Confirmă parola",
         "authenticationCode": "Cod de autentificare",
         "ignoredFiles": "Fișiere ignorate"

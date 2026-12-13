@@ -62,6 +62,19 @@
     "intro": "Bạn nhận được email này vì bạn đã được thêm làm người dùng phụ trên <strong>{{ server.name }}</strong>.",
     "footer": "Bạn không cần thực hiện bất kỳ thao tác nào. Nếu bạn cho rằng đây là một sự nhầm lẫn, vui lòng liên hệ với quản trị viên máy chủ để biết thêm thông tin."
   },
+  "invited_to_team": {
+    "subject": "Lời mời tham gia nhóm",
+    "greeting": "Xin chào,",
+    "intro": "Bạn nhận được email này vì <strong>{{ team.owner.username }}</strong> đã mời bạn tham gia nhóm <strong>{{ team.name }}</strong>.",
+    "instruction": "Nhấn vào nút bên dưới để xem xét lời mời. Bạn chỉ có quyền truy cập vào các máy chủ của nhóm sau khi chấp nhận lời mời:",
+    "button": "Xem lời mời"
+  },
+  "removed_from_team": {
+    "subject": "Đã bị xóa khỏi nhóm",
+    "greeting": "Xin chào,",
+    "intro": "Bạn nhận được email này vì bạn đã bị xóa khỏi nhóm <strong>{{ team.name }}</strong>.",
+    "footer": "Bạn không cần thực hiện thêm hành động nào. Nếu bạn cho rằng đây là một nhầm lẫn, vui lòng liên hệ với chủ sở hữu nhóm để biết thêm thông tin."
+  },
   "server_installed": {
     "subject": "Máy chủ đã được cài đặt",
     "greeting": "Xin chào,",

@@ -62,6 +62,19 @@
     "intro": "<strong>{{ server.name }}</strong> のサブユーザーから削除されたため、このメールをお送りしています。",
     "footer": "ご自身での対応は不要です。誤りと思われる場合は、詳細についてサーバー管理者にお問い合わせください。"
   },
+  "invited_to_team": {
+    "subject": "チームに招待されました",
+    "greeting": "こんにちは、",
+    "intro": "<strong>{{ team.owner.username }}</strong> からチーム <strong>{{ team.name }}</strong> に招待されたため、このメールをお送りしています。",
+    "instruction": "招待を確認するには、下のボタンをクリックしてください。承認するとチームのサーバーにアクセスできます:",
+    "button": "招待を表示"
+  },
+  "removed_from_team": {
+    "subject": "チームから削除されました",
+    "greeting": "こんにちは、",
+    "intro": "チーム<strong>{{ team.name }}</strong> から削除されたため、このメールをお送りしています。",
+    "footer": "ご自身での対応は不要です。誤りと思われる場合は、詳細についてチームの所有者にお問い合わせください。"
+  },
   "server_installed": {
     "subject": "サーバーのインストールが完了しました",
     "greeting": "こんにちは、",

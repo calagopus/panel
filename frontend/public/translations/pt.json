@@ -509,9 +509,7 @@
         "locked": "Trancado",
         "portRanges": "Intervalos de Portas",
         "portRangesPlaceholder": "Intervalos de Portas (ex: 3000-4000)",
-        "currentPassword": "Senha Atual",
         "confirmPassword": "Confirmar Senha",
-        "passwordRequired": "A senha é obrigatória",
         "authenticationCode": "Código de Autenticação",
         "restoreStartup": "Restaurar o comando de inicialização, imagem e variáveis a partir deste backup.",
         "lineContains": "Linha contém",
@@ -1171,8 +1169,7 @@
               "title": "Autenticação com chave de aceso",
               "subtitle": "Encontramos uma chave de acesso associada ao {username}",
               "button": {
-                "usePasskey": "Usar chave de acesso",
-                "usePassword": "Usar senha"
+                "usePasskey": "Usar chave de acesso"
               }
             },
             "password": {
@@ -1189,22 +1186,12 @@
             "totp": {
               "title": "Autenticação em dois fatores",
               "welcomeBack": "Bem-vindo de volta, {username}!",
-              "enterCode": "Insira o código de 6 dígitos do aplicativo autenticador",
               "button": {
-                "verify": "Verificar código",
-                "useRecoveryCode": "Usar Código de Recuperação",
-                "useTotp": "Usar TOTP"
+                "verify": "Verificar código"
               }
             },
             "email": {
-              "subtitle": "Podemos enviar um e-mail para você com um código único para finalizar o login.",
-              "enterCode": "Digite o código de 6 dígitos que enviamos para o seu endereço de e-mail",
-              "button": {
-                "useEmail": "Enviar um código por e-mail",
-                "sendCode": "Enviar código",
-                "resend": "Reenviar Código",
-                "resendIn": "Reenviar Código ({seconds}s)"
-              }
+              "subtitle": "Podemos enviar um e-mail para você com um código único para finalizar o login."
             },
             "totpRecovery": {
               "subtitle": "Digite um código de recuperação",
