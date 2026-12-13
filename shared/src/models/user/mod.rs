@@ -1060,6 +1060,36 @@ impl User {
             .any(|method| self.has_two_factor_method(*method, settings))
     }
 
+    /// Every factor the user can prove at the login checkpoint, which excludes security keys: they
+    /// have no checkpoint step, only a login of their own.
+    pub fn checkpoint_two_factor_methods(
+        &self,
+        settings: &crate::settings::AppSettings,
+    ) -> Vec<crate::settings::app::TwoFactorMethod> {
+        let enforced = self.require_two_factor(settings) && self.satisfies_two_factor(settings);
+
+        self.two_factor_methods(settings)
+            .into_iter()
+            .filter(|method| {
+                matches!(
+                    method,
+                    crate::settings::app::TwoFactorMethod::Totp
+                        | crate::settings::app::TwoFactorMethod::Email
+                )
+            })
+            .filter(|method| !enforced || settings.app.two_factor_accepted_methods.contains(method))
+            .collect()
+    }
+
+    /// Whether the user meets an enforced two-factor requirement solely through factors that cannot
+    /// be proven at the login checkpoint, in which case handing them a session would let them past
+    /// `check_account_gates` without ever presenting a second factor.
+    pub fn two_factor_unprovable(&self, settings: &crate::settings::AppSettings) -> bool {
+        self.require_two_factor(settings)
+            && self.satisfies_two_factor(settings)
+            && self.checkpoint_two_factor_methods(settings).is_empty()
+    }
+
     /// Why the user may not reach any server through wings right now, whatever the credential.
     pub fn wings_access_denial(
         &self,

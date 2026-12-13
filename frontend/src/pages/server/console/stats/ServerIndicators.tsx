@@ -2,9 +2,9 @@ import { faClock, faEthernet } from '@fortawesome/free-solid-svg-icons';
 import Indicator from '@/elements/data-display/Indicator.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import ScrollingText from '@/elements/ScrollingText.tsx';
+import RollingDuration from '@/elements/time/RollingDuration.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
 import { formatAllocation } from '@/lib/domain/server.ts';
-import { formatMilliseconds } from '@/lib/format/time.ts';
 import { useServerStatusLabel } from '@/plugins/server/useServerStatusLabel.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -62,7 +62,7 @@ export default function ServerIndicators() {
       )}
       {uptime !== null && (
         <Indicator icon={faClock} label={t('common.stat.uptime', {})} className='tabular-nums'>
-          {formatMilliseconds(uptime)}
+          <RollingDuration milliseconds={uptime} />
         </Indicator>
       )}
 

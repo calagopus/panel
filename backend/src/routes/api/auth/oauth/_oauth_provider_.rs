@@ -1,5 +1,5 @@
-use crate::routes::api::auth::login::checkpoint::{
-    TwoFactorRequiredJwt, available_methods, two_factor_unprovable,
+use crate::routes::api::auth::{
+    login::checkpoint::TwoFactorRequiredJwt, oauth::OAuthReauthentication,
 };
 
 use super::State;
@@ -14,7 +14,8 @@ use base64::Engine;
 use compact_str::ToCompactString;
 use oauth2::{
     AuthUrl, AuthorizationCode, ClientId, ClientSecret, HttpRequest, HttpResponse,
-    PkceCodeVerifier, RedirectUrl, TokenResponse, TokenUrl, basic::BasicClient,
+    PkceCodeVerifier, RedirectUrl, TokenResponse, TokenUrl,
+    basic::{BasicClient, BasicTokenResponse},
 };
 use rand::distr::SampleString;
 use serde::Deserialize;
@@ -26,11 +27,14 @@ use shared::{
     models::{
         ByUuid, CreatableModel,
         oauth_provider::{OAuthProvider, OAuthProviderInfo},
-        user::User,
+        user::{CredentialScope, PermissionManager, User},
         user_activity::UserActivity,
         user_email_verification::UserEmailVerification,
         user_oauth_link::UserOAuthLink,
-        user_session::UserSession,
+        user_session::{
+            ReauthenticationFactors, ReauthenticationProof, UserSession,
+            UserSessionReauthenticationLevel,
+        },
     },
     response::ApiResponse,
 };
@@ -42,6 +46,21 @@ pub struct Params {
     state: String,
     error: Option<String>,
     error_description: Option<String>,
+}
+
+async fn session_by_cookie(
+    state: &shared::State,
+    session_id: &str,
+) -> Result<(User, UserSession), ApiResponse> {
+    if session_id.len() != UserSession::COOKIE_LEN {
+        return Err(ApiResponse::error("invalid authorization cookie")
+            .with_status(StatusCode::UNAUTHORIZED));
+    }
+
+    match User::by_session_cached(&state.database, session_id).await? {
+        Some(data) => Ok(data),
+        None => Err(ApiResponse::error("invalid session").with_status(StatusCode::UNAUTHORIZED)),
+    }
 }
 
 async fn apply_oauth_provider_mappings(
@@ -170,6 +189,13 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
 
             state.cache.invalidate(&cache_key).await?;
 
+            let reauthentication_key = format!("oauth_reauthentication::{}::{}", oauth_provider.uuid, params.state);
+            let reauthentication = state.cache.get::<OAuthReauthentication>(&reauthentication_key).await?;
+
+            if reauthentication.is_some() {
+                state.cache.invalidate(&reauthentication_key).await?;
+            }
+
             let settings = state.settings.get().await?;
             let app_url = settings
                 .app
@@ -198,7 +224,9 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         "authorization_failed"
                     };
 
-                    let location = if cookies.get(&settings.app.session_cookie).is_some() {
+                    let location = if let Some(reauthentication) = &reauthentication {
+                        format!("{app_url}{}", reauthentication.redirect)
+                    } else if cookies.get(&settings.app.session_cookie).is_some() {
                         format!("{app_url}/account/oauth-links")
                     } else {
                         format!("{app_url}/auth/login?error={error_code}")
@@ -261,6 +289,111 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 }
             };
 
+            let exchange_code = async |code: String, pkce_verifier: Option<String>, user_uuid: Option<uuid::Uuid>| -> Result<Option<(BasicTokenResponse, OAuthProviderInfo, String)>, anyhow::Error> {
+                let mut token_request = client.exchange_code(AuthorizationCode::new(code));
+                if let Some(pkce_verifier) = pkce_verifier {
+                    token_request = token_request.set_pkce_verifier(PkceCodeVerifier::new(pkce_verifier));
+                }
+
+                let token = match token_request.request_async(&http_client).await {
+                    Ok(token) => token,
+                    Err(err) => {
+                        tracing::warn!(
+                            user = ?user_uuid,
+                            oauth_provider = %oauth_provider.uuid,
+                            "failed to exchange oauth code: {:#?}",
+                            err
+                        );
+
+                        return Ok(None);
+                    }
+                };
+
+                let info = oauth_provider
+                    .fetch_info(&state, token.access_token().secret())
+                    .await?;
+
+                let identifier = oauth_provider.extract_identifier(&info.info)?;
+
+                Ok(Some((token, info, identifier)))
+            };
+
+            if let Some(reauthentication) = reauthentication {
+                let Some(session_id) = cookies.get(&session_cookie) else {
+                    return ApiResponse::error("invalid session")
+                        .with_status(StatusCode::UNAUTHORIZED)
+                        .with_cookie(state_removal.clone())
+                        .ok();
+                };
+
+                let (user, session) = match session_by_cookie(&state, session_id.value()).await {
+                    Ok((user, session)) if session.uuid == reauthentication.session_uuid => (user, session),
+                    Ok(_) => {
+                        return ApiResponse::error("invalid session")
+                            .with_status(StatusCode::UNAUTHORIZED)
+                            .with_cookie(state_removal.clone())
+                            .ok();
+                    }
+                    Err(response) => return response.with_cookie(state_removal.clone()).ok(),
+                };
+
+                let Some((_, _, identifier)) = exchange_code(code, pkce_verifier, Some(user.uuid)).await? else {
+                    return ApiResponse::error("failed to exchange oauth code")
+                        .with_status(StatusCode::BAD_REQUEST)
+                        .with_cookie(state_removal.clone())
+                        .ok();
+                };
+
+                let linked = UserOAuthLink::by_oauth_provider_uuid_identifier(&state.database, oauth_provider.uuid, &identifier)
+                    .await?
+                    .is_some_and(|oauth_link| oauth_link.user.uuid == user.uuid);
+
+                let settings = state.settings.get().await?;
+                let allowed = ReauthenticationFactors::new(&user, &settings).oauth();
+                let window_seconds = settings.app.reauthentication_window_seconds;
+                drop(settings);
+
+                if !linked || !allowed {
+                    return ApiResponse::error("failed to reauthenticate with this oauth provider")
+                        .with_status(StatusCode::FORBIDDEN)
+                        .with_cookie(state_removal.clone())
+                        .ok();
+                }
+
+                UserSession::reauthenticate(&state.database, session.uuid, UserSessionReauthenticationLevel::Full, window_seconds).await?;
+
+                if let Err(err) = UserActivity::create(
+                    &state,
+                    shared::models::user_activity::CreateUserActivityOptions {
+                        user_uuid: user.uuid,
+                        impersonator_uuid: None,
+                        api_key_uuid: None,
+                        event: "account:reauthentication.start".into(),
+                        ip: Some(ip.0.into()),
+                        data: serde_json::json!({
+                            "using": ["oauth2"],
+                            "level": UserSessionReauthenticationLevel::Full,
+                            "oauth_provider": oauth_provider.name,
+                        }),
+                        created: None,
+                    },
+                )
+                .await
+                {
+                    tracing::warn!(
+                        user = %user.uuid,
+                        "failed to log user activity: {:#?}",
+                        err
+                    );
+                }
+
+                return ApiResponse::new(Body::empty())
+                    .with_header("Location", format!("{app_url}{}", reauthentication.redirect))
+                    .with_status(StatusCode::TEMPORARY_REDIRECT)
+                    .with_cookie(state_removal.clone())
+                    .ok();
+            }
+
             if let Some(session_id) = cookies.get(&session_cookie) {
                 if !oauth_provider.user_manageable {
                     return ApiResponse::error("you cannot link with this oauth provider")
@@ -269,29 +402,24 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         .ok();
                 }
 
-                if session_id.value().len() != 81 {
-                    return ApiResponse::error("invalid authorization cookie")
-                        .with_status(StatusCode::UNAUTHORIZED)
-                        .with_cookie(state_removal.clone())
-                        .ok();
-                }
-
-                let (user, session) =
-                    match User::by_session_cached(&state.database, session_id.value()).await? {
-                        Some(data) => data,
-                        None => {
-                            return ApiResponse::error("invalid session")
-                                .with_status(StatusCode::UNAUTHORIZED)
-                                .with_cookie(state_removal.clone())
-                                .ok();
-                        }
-                    };
+                let (user, session) = match session_by_cookie(&state, session_id.value()).await {
+                    Ok(data) => data,
+                    Err(response) => return response.with_cookie(state_removal.clone()).ok(),
+                };
 
                 if !user.can_add_credentials(&*state.settings.get().await?) {
                     return ApiResponse::error("a verified email is required to add credentials")
                         .with_status(StatusCode::CONFLICT)
                         .with_cookie(state_removal.clone())
                         .ok();
+                }
+
+                if let Err(response) = PermissionManager::new(&user, CredentialScope::Session)
+                    .for_session(session.uuid)
+                    .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+                    .await
+                {
+                    return response.with_cookie(state_removal.clone()).ok();
                 }
 
                 session
@@ -307,33 +435,12 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
 
                 let cookie = UserSession::get_cookie(&state, request_host.as_deref(), session_id.value().to_owned()).await?;
 
-                let mut token_request = client.exchange_code(AuthorizationCode::new(code));
-                if let Some(pkce_verifier) = pkce_verifier {
-                    token_request = token_request.set_pkce_verifier(PkceCodeVerifier::new(pkce_verifier));
-                }
-
-                let token = match token_request.request_async(&http_client).await {
-                    Ok(token) => token,
-                    Err(err) => {
-                        tracing::warn!(
-                            user = %user.uuid,
-                            oauth_provider = %oauth_provider.uuid,
-                            "failed to exchange oauth code: {:#?}",
-                            err
-                        );
-
-                        return ApiResponse::error("failed to exchange oauth code")
-                            .with_status(StatusCode::BAD_REQUEST)
-                            .with_cookie(state_removal.clone())
-                            .ok();
-                    }
+                let Some((token, info, identifier)) = exchange_code(code, pkce_verifier, Some(user.uuid)).await? else {
+                    return ApiResponse::error("failed to exchange oauth code")
+                        .with_status(StatusCode::BAD_REQUEST)
+                        .with_cookie(state_removal.clone())
+                        .ok();
                 };
-
-                let info = oauth_provider
-                    .fetch_info(&state, token.access_token().secret())
-                    .await?;
-
-                let identifier = oauth_provider.extract_identifier(&info.info)?;
 
                 let options = shared::models::user_oauth_link::CreateUserOAuthLinkOptions {
                     user_uuid: user.uuid,
@@ -389,33 +496,13 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                     .with_cookie(cookie)
                     .ok()
             } else {
-                let mut token_request = client.exchange_code(AuthorizationCode::new(code));
-                if let Some(pkce_verifier) = pkce_verifier {
-                    token_request = token_request.set_pkce_verifier(PkceCodeVerifier::new(pkce_verifier));
-                }
-
-                let token = match token_request.request_async(&http_client).await {
-                    Ok(token) => token,
-                    Err(err) => {
-                        tracing::warn!(
-                            oauth_provider = %oauth_provider.uuid,
-                            "failed to exchange oauth code: {:#?}",
-                            err
-                        );
-
-                        return ApiResponse::new(Body::empty())
-                            .with_header("Location", format!("{app_url}/auth/login?error=token_exchange_failed"))
-                            .with_status(StatusCode::TEMPORARY_REDIRECT)
-                            .with_cookie(state_removal.clone())
-                            .ok();
-                    }
+                let Some((token, info, identifier)) = exchange_code(code, pkce_verifier, None).await? else {
+                    return ApiResponse::new(Body::empty())
+                        .with_header("Location", format!("{app_url}/auth/login?error=token_exchange_failed"))
+                        .with_status(StatusCode::TEMPORARY_REDIRECT)
+                        .with_cookie(state_removal.clone())
+                        .ok();
                 };
-
-                let info = oauth_provider
-                    .fetch_info(&state, token.access_token().secret())
-                    .await?;
-
-                let identifier = oauth_provider.extract_identifier(&info.info)?;
 
                 match UserOAuthLink::by_oauth_provider_uuid_identifier(&state.database, oauth_provider.uuid, &identifier).await? {
                     Some(oauth_link) => {
@@ -425,9 +512,11 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                         import_oauth_avatar(&state, &oauth_provider, &user, &info.info);
 
                         let settings = state.settings.get().await?;
-                        let methods = available_methods(&user, &settings);
+                        let methods = user.checkpoint_two_factor_methods(&settings);
+                        let reauthentication_level = ReauthenticationFactors::new(&user, &settings)
+                            .level(&ReauthenticationProof { oauth: true, ..Default::default() });
 
-                        if two_factor_unprovable(&user, &settings) && !oauth_provider.login_bypass_two_factor {
+                        if user.two_factor_unprovable(&settings) && !oauth_provider.login_bypass_two_factor {
                             drop(settings);
 
                             return ApiResponse::new(Body::empty())
@@ -481,6 +570,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                     jwt_id: user.uuid.to_compact_string(),
                                 },
                                 user_uuid: user.uuid,
+                                password_verified: false,
                             })?;
 
                             let auth_info = serde_json::json!({
@@ -508,6 +598,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                                     .unwrap_or("unknown")
                                     .into(),
+                                reauthentication_level,
                             },
                         )
                         .await?;
@@ -701,6 +792,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                                     .unwrap_or("unknown")
                                     .into(),
+                                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
                             },
                         )
                         .await?;

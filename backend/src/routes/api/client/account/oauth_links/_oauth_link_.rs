@@ -65,6 +65,7 @@ mod delete {
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
             user_oauth_link::UserOAuthLink,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -75,6 +76,7 @@ mod delete {
 
     #[utoipa::path(delete, path = "/", responses(
         (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
         (status = NOT_FOUND, body = ApiError),
         (status = CONFLICT, body = ApiError),
     ), params(
@@ -113,6 +115,10 @@ mod delete {
                 .with_status(StatusCode::CONFLICT)
                 .ok();
         }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         oauth_link.delete(&state, ()).await?;
 

@@ -35,3 +35,7 @@ export const authPasswordSchema = z.object({
 export const authTotpSchema = z.object({
   code: z.string().min(6).max(10),
 });
+
+export const authReauthenticationPasswordSchema = z.object({
+  password: z.string().nonempty().max(512),
+});

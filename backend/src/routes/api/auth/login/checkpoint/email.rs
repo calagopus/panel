@@ -2,6 +2,7 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod post {
+    use crate::routes::api::auth::login::checkpoint::TwoFactorRequiredJwt;
     use axum::http::{HeaderMap, StatusCode};
     use garde::Validate;
     use serde::{Deserialize, Serialize};
@@ -15,8 +16,6 @@ mod post {
         settings::app::TwoFactorMethod,
     };
     use utoipa::ToSchema;
-
-    use crate::routes::api::auth::login::checkpoint::{TwoFactorRequiredJwt, available_methods};
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
@@ -78,7 +77,9 @@ mod post {
         let user = User::by_uuid(&state.database, payload.user_uuid).await?;
 
         let settings = state.settings.get().await?;
-        let email_available = available_methods(&user, &settings).contains(&TwoFactorMethod::Email);
+        let email_available = user
+            .checkpoint_two_factor_methods(&settings)
+            .contains(&TwoFactorMethod::Email);
         drop(settings);
 
         if !email_available {

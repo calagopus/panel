@@ -44,6 +44,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     emailVerificationRequiredForCredentials: false,
     sessionCookie: '',
     sessionDurationSeconds: 3600,
+    reauthenticationWindowSeconds: 600,
     telemetryEnabled: true,
     registrationEnabled: true,
     passwordLoginEnabled: true,
@@ -165,6 +166,18 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       windowSeconds: 0,
     },
     clientAccountEmailResendVerification: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientAccountReauthentication: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientAccountReauthenticationEmail: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientAccountReauthenticationSecurityKey: {
       hits: 0,
       windowSeconds: 0,
     },

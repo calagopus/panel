@@ -8,9 +8,8 @@ import rebuildExtensions from '@/api/admin/extensions/manage/rebuildExtensions.t
 import removeExtension from '@/api/admin/extensions/manage/removeExtension.ts';
 import restartPanel from '@/api/admin/extensions/manage/restartPanel.ts';
 import setExtensionEnabled from '@/api/admin/extensions/setExtensionEnabled.ts';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { computePendingRestart, getBuildPhase, removeByPackageName, upsertByPackageName } from '@/lib/extensions.ts';
-import { isCancelledError } from '@/lib/files/uploadManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { AdminBackendExtension } from '@/lib/schemas/admin/backendExtension.ts';
 import { useImportDragAndDrop } from '@/plugins/import/useImportDragAndDrop.ts';

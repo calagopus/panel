@@ -2,7 +2,7 @@ import { UseFormInput, useForm } from '@mantine/form';
 import { deepmerge } from 'deepmerge-ts';
 import { useMemo, useState } from 'react';
 import type { ExtendableSchema, FormId } from '@/elements/form-engine/index.ts';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { resolveFormValidation, schemaFormOptions, tagFormId } from '@/elements/form-engine/useFormEngine.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -51,7 +51,7 @@ export function useAsyncForm<T extends Record<string, unknown>>({
     } catch (e) {
       if (onError) {
         onError(e);
-      } else {
+      } else if (!isCancelledError(e)) {
         addToast(httpErrorToHuman(e), 'error');
       }
     }

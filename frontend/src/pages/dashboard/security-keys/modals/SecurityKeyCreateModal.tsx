@@ -4,7 +4,7 @@ import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { AnimatePresence, LazyMotion, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import createSecurityKey from '@/api/me/security-keys/createSecurityKey.ts';
 import deleteSecurityKey from '@/api/me/security-keys/deleteSecurityKey.ts';
 import postSecurityKeyChallenge from '@/api/me/security-keys/postSecurityKeyChallenge.ts';
@@ -14,18 +14,15 @@ import PasskeyAnimation, {
   PasskeyAnimationState,
   waitForPasskeyAnimation,
 } from '@/elements/feedback/PasskeyAnimation.tsx';
-import ReauthFields from '@/elements/input/ReauthFields.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
 import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
-import { reauthPassword } from '@/lib/auth/reauth.ts';
 import { withTwoFactorMethod } from '@/lib/auth/twoFactor.ts';
 import { webauthnErrorMessage } from '@/lib/auth/webauthn.ts';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { reauthPasswordSchema } from '@/lib/schemas/dashboard.ts';
 import { userSecurityKeyCreateSchema } from '@/lib/schemas/user/securityKeys.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
@@ -82,17 +79,16 @@ export default function SecurityKeyCreateModal(props: ModalProps) {
     initialValues: {
       name: '',
       allowUsernamelessLogin: allowDiscoverable,
-      password: '',
     },
-    validate: zod4Resolver(userSecurityKeyCreateSchema.extend({ password: reauthPasswordSchema(user?.hasPassword) })),
+    validate: zod4Resolver(userSecurityKeyCreateSchema),
     onClose: props.onClose,
     onError: (error) => {
-      if (!(error instanceof HandledSetupError)) {
+      if (!(error instanceof HandledSetupError) && !isCancelledError(error)) {
         addToast(httpErrorToHuman(error), 'error');
       }
     },
     onSubmit: async (values) => {
-      const [key, options] = await createSecurityKey({ ...values, password: reauthPassword(user, values.password) });
+      const [key, options] = await createSecurityKey(values);
 
       setPhase('waiting');
       const credential = await createCredential(key.uuid, options);
@@ -176,8 +172,6 @@ export default function SecurityKeyCreateModal(props: ModalProps) {
                     {...form.getInputProps('allowUsernamelessLogin', { type: 'checkbox' })}
                   />
                 )}
-
-                <ReauthFields inputProps={form.getInputProps('password')} />
 
                 <FormModalFooter
                   submitLabel={t('common.button.create', {})}

@@ -105,6 +105,7 @@ export default function OobeConfiguration({ onNext }: OobeComponentProps) {
       emailVerificationRequiredForCredentials: false,
       sessionCookie: 'calagopus_session',
       sessionDurationSeconds: 7 * 24 * 3600,
+      reauthenticationWindowSeconds: 600,
       telemetryEnabled: true,
       registrationEnabled: form.values.applicationRegistration,
       passwordLoginEnabled: true,

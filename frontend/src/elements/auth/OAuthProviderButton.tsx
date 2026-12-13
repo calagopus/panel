@@ -6,7 +6,13 @@ import { useCustomIcon } from '@/lib/icons.ts';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-export default function OAuthProviderButton({ oAuthProvider }: { oAuthProvider: z.infer<typeof oAuthProviderSchema> }) {
+interface OAuthProviderButtonProps {
+  oAuthProvider: z.infer<typeof oAuthProviderSchema>;
+  href?: string;
+  label?: string;
+}
+
+export default function OAuthProviderButton({ oAuthProvider, href, label }: OAuthProviderButtonProps) {
   const { t } = useTranslations();
   const icon = useCustomIcon(oAuthProvider.icon, faFingerprint);
 
@@ -16,10 +22,10 @@ export default function OAuthProviderButton({ oAuthProvider }: { oAuthProvider: 
       size='md'
       fullWidth
       onClick={() => {
-        window.location.href = `/api/auth/oauth/redirect/${oAuthProvider.uuid}`;
+        window.location.href = href ?? `/api/auth/oauth/redirect/${oAuthProvider.uuid}`;
       }}
     >
-      {t('pages.auth.button.loginWith', { name: oAuthProvider.name })}
+      {label ?? t('pages.auth.button.loginWith', { name: oAuthProvider.name })}
     </Button>
   );
 }

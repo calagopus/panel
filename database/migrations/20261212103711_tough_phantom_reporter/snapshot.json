@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "683fe60f-7254-45bd-bb68-bccad80d50a1",
+  "prevIds": [
+    "b882f7e3-a350-47ef-aa64-f10003c2f231"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_session_reauthentication_level"
+      ],
+      "writes": [
+        "s|enum|public.user_session_reauthentication_level",
+        "n|enum|public.user_session_reauthentication_level",
+        "e|enum|public.user_session_reauthentication_level",
+        "n|type|public.user_session_reauthentication_level"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_sessions",
+        "reauthenticated"
+      ],
+      "writes": [
+        "s|col|public.user_sessions.reauthenticated",
+        "n|col|public.user_sessions.reauthenticated",
+        "e|col|public.user_sessions.reauthenticated"
+      ],
+      "reads": [
+        "n|tbl|public.user_sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_sessions",
+        "reauthentication_level"
+      ],
+      "writes": [
+        "s|col|public.user_sessions.reauthentication_level",
+        "n|col|public.user_sessions.reauthentication_level",
+        "e|col|public.user_sessions.reauthentication_level"
+      ],
+      "reads": [
+        "n|tbl|public.user_sessions",
+        "n|sch|public",
+        "n|enum|public.user_session_reauthentication_level"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_session_reauthentication_level",
+        "values": [
+          "ANY",
+          "FULL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sessions",
+        "name": "reauthenticated",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sessions",
+        "name": "reauthentication_level",
+        "type": "user_session_reauthentication_level",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

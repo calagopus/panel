@@ -83,6 +83,7 @@ mod post {
             CreatableModel, IntoApiObject,
             user::{GetPermissionManager, GetUser},
             user_security_key::UserSecurityKey,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -98,10 +99,6 @@ mod post {
         #[garde(skip)]
         #[serde(default)]
         allow_usernameless_login: bool,
-
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -148,14 +145,9 @@ mod post {
         let registration_timeout_seconds = settings.webauthn.registration_timeout_seconds;
         drop(settings);
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         let webauthn = state.settings.get_webauthn().await?;
 

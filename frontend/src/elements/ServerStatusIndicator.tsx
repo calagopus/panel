@@ -9,7 +9,7 @@ import Card from '@/elements/data-display/Card.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import ScrollingText from '@/elements/ScrollingText.tsx';
-import { formatMilliseconds } from '@/lib/format/time.ts';
+import RollingDuration from '@/elements/time/RollingDuration.tsx';
 import { serverPowerAction } from '@/lib/schemas/server/server.ts';
 import { useServerStatusLabel } from '@/plugins/server/useServerStatusLabel.tsx';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -46,7 +46,7 @@ export default function ServerStatusIndicator() {
 
   const { indicator, label } = useServerStatusLabel();
 
-  const uptime = state === 'running' && stats?.uptime ? formatMilliseconds(stats.uptime, true, false) : null;
+  const uptime = state === 'running' && stats?.uptime ? stats.uptime : null;
 
   const onPowerAction = (action: z.infer<typeof serverPowerAction> | 'kill-confirmed') => {
     if (action === 'kill') {
@@ -85,7 +85,9 @@ export default function ServerStatusIndicator() {
             <span className='size-3 shrink-0 flex items-center justify-center'>{indicator}</span>
             <span className='text-xs leading-4 truncate text-(--mantine-color-dimmed)'>{label}</span>
             {uptime && (
-              <span className='text-xs leading-4 ml-auto shrink-0 text-(--mantine-color-dimmed)'>{uptime}</span>
+              <span className='text-xs leading-4 ml-auto shrink-0 text-(--mantine-color-dimmed)'>
+                <RollingDuration milliseconds={uptime} withSeconds={false} />
+              </span>
             )}
           </div>
 

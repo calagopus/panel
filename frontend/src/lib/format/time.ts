@@ -34,7 +34,7 @@ export function formatNanoseconds(nanoseconds: number, decimals = 2): string {
   }).format(value);
 }
 
-export function formatMilliseconds(uptime: number, short = true, withSeconds = true) {
+function millisecondsDuration(uptime: number, short: boolean, withSeconds: boolean) {
   const uptimeSeconds = Math.floor(uptime / 1000);
 
   const days = Math.floor(uptimeSeconds / 86400);
@@ -45,18 +45,32 @@ export function formatMilliseconds(uptime: number, short = true, withSeconds = t
   const style = short ? 'narrow' : 'long';
 
   if (withSeconds && uptimeSeconds === 0 && uptime >= 1) {
-    return new Intl.DurationFormat(getTranslations().language, { style }).format({
-      milliseconds: Math.floor(uptime),
-    });
+    return {
+      formatter: new Intl.DurationFormat(getTranslations().language, { style }),
+      duration: { milliseconds: Math.floor(uptime) },
+    };
   }
 
-  const formatter = new Intl.DurationFormat(getTranslations().language, {
-    style,
-    secondsDisplay: withSeconds ? 'always' : 'auto',
-    minutesDisplay: withSeconds ? 'auto' : 'always',
-  });
+  return {
+    formatter: new Intl.DurationFormat(getTranslations().language, {
+      style,
+      secondsDisplay: withSeconds ? 'always' : 'auto',
+      minutesDisplay: withSeconds ? 'auto' : 'always',
+    }),
+    duration: withSeconds ? { days, hours, minutes, seconds } : { days, hours, minutes },
+  };
+}
 
-  return formatter.format(withSeconds ? { days, hours, minutes, seconds } : { days, hours, minutes });
+export function formatMilliseconds(uptime: number, short = true, withSeconds = true) {
+  const { formatter, duration } = millisecondsDuration(uptime, short, withSeconds);
+
+  return formatter.format(duration);
+}
+
+export function formatMillisecondsToParts(uptime: number, short = true, withSeconds = true) {
+  const { formatter, duration } = millisecondsDuration(uptime, short, withSeconds);
+
+  return formatter.formatToParts(duration);
 }
 
 export function formatSeconds(seconds: number) {

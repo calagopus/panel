@@ -53,6 +53,7 @@ pub struct AppSettingsApp {
 
     pub session_cookie: compact_str::CompactString,
     pub session_duration_seconds: u64,
+    pub reauthentication_window_seconds: u64,
 
     pub telemetry_enabled: bool,
     pub registration_enabled: bool,
@@ -158,6 +159,10 @@ impl SettingsSerializeExt for AppSettingsApp {
                 self.session_duration_seconds.to_compact_string(),
             )
             .write_raw_setting(
+                "reauthentication_window_seconds",
+                self.reauthentication_window_seconds.to_compact_string(),
+            )
+            .write_raw_setting(
                 "telemetry_enabled",
                 self.telemetry_enabled.to_compact_string(),
             )
@@ -191,6 +196,7 @@ impl AppSettingsApp {
             email_verification_required_for_credentials: false,
             session_cookie: "calagopus_session".into(),
             session_duration_seconds: 7 * 24 * 3600,
+            reauthentication_window_seconds: 600,
             telemetry_enabled: true,
             registration_enabled: true,
             password_login_enabled: true,
@@ -261,6 +267,10 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
                 .take_raw_setting("session_duration_seconds")
                 .and_then(|s| s.parse::<u64>().ok())
                 .unwrap_or(7 * 24 * 3600),
+            reauthentication_window_seconds: deserializer
+                .take_raw_setting("reauthentication_window_seconds")
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(600),
             telemetry_enabled: deserializer
                 .take_raw_setting("telemetry_enabled")
                 .map(|s| s == "true")
@@ -298,6 +308,7 @@ mod tests {
             email_verification_required_for_credentials: false,
             session_cookie: "session".into(),
             session_duration_seconds: 3600,
+            reauthentication_window_seconds: 600,
             telemetry_enabled: false,
             registration_enabled: true,
             password_login_enabled: true,

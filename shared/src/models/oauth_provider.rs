@@ -480,6 +480,29 @@ impl OAuthProvider {
             .try_collect_vec()
     }
 
+    pub async fn all_by_usable_user_uuid(
+        database: &crate::database::Database,
+        user_uuid: uuid::Uuid,
+    ) -> Result<Vec<Self>, crate::database::DatabaseError> {
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+            r#"
+            SELECT {}
+            FROM oauth_providers
+            JOIN user_oauth_links ON user_oauth_links.oauth_provider_uuid = oauth_providers.uuid
+            WHERE oauth_providers.enabled = true AND user_oauth_links.user_uuid = $1
+            ORDER BY oauth_providers.created, oauth_providers.uuid
+            "#,
+            Self::columns_sql(None)
+        )))
+        .bind(user_uuid)
+        .fetch_all(database.read())
+        .await?;
+
+        rows.into_iter()
+            .map(|row| Self::map(None, &row))
+            .try_collect_vec()
+    }
+
     /// Looks up a required field in the info url response. The response never ends up in the
     /// returned error, as that is shown to whoever is logging in, so it is logged instead.
     fn extract_required<'a>(

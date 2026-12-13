@@ -1,8 +1,15 @@
 use super::State;
+use serde::{Deserialize, Serialize};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod _oauth_provider_;
 mod redirect;
+
+#[derive(Serialize, Deserialize)]
+pub struct OAuthReauthentication {
+    pub session_uuid: uuid::Uuid,
+    pub redirect: String,
+}
 
 mod get {
     use serde::Serialize;

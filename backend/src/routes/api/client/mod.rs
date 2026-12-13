@@ -9,7 +9,7 @@ use axum_extra::extract::cookie::{Cookie, CookieJar};
 use shared::{
     models::{
         ByUuid,
-        user::{AuthMethod, CredentialScope, PermissionManager, User, UserImpersonator},
+        user::{AuthMethod, PermissionManager, User, UserImpersonator},
         user_activity::UserActivityLogger,
         user_api_key::UserApiKey,
         user_session::UserSession,
@@ -41,6 +41,10 @@ fn check_account_gates(
         "/api/client/account/logout",
         "/api/client/account/email",
         "/api/client/account/email/resend-verification",
+        "/api/client/account/reauthentication",
+        "/api/client/account/reauthentication/email",
+        "/api/client/account/reauthentication/security-key",
+        "/api/client/account/reauthentication/oauth/{oauth_provider}",
         "/api/client/account/two-factor",
         "/api/client/account/two-factor/email",
         "/api/client/account/security-keys",
@@ -115,8 +119,7 @@ async fn finalize(
     auth_user: User,
     auth_method: AuthMethod,
 ) -> Option<Response> {
-    let auth_permission_manager =
-        PermissionManager::new(&auth_user, CredentialScope::from(&auth_method));
+    let auth_permission_manager = PermissionManager::from_auth_method(&auth_user, &auth_method);
     let api_key_uuid = auth_method.api_key_uuid();
 
     if auth_permission_manager
@@ -148,9 +151,8 @@ async fn finalize(
             );
         }
 
-        req.extensions_mut().insert(
-            PermissionManager::new(&user, CredentialScope::from(&auth_method)).for_impersonation(),
-        );
+        req.extensions_mut()
+            .insert(PermissionManager::from_auth_method(&user, &auth_method).for_impersonation());
         req.extensions_mut().insert(UserActivityLogger {
             state: Arc::clone(state),
             user_uuid: user.uuid,

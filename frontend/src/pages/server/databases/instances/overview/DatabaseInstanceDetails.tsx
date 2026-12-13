@@ -1,8 +1,8 @@
 import { faClock, faEthernet, faHardDrive, faMemory, faMicrochip } from '@fortawesome/free-solid-svg-icons';
 import { z } from 'zod';
 import StatCard from '@/elements/data-display/StatCard.tsx';
+import RollingDuration from '@/elements/time/RollingDuration.tsx';
 import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
-import { formatMilliseconds } from '@/lib/format/time.ts';
 import { serverDatabaseInstanceSchema } from '@/lib/schemas/server/databaseInstances.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -32,7 +32,7 @@ export default function DatabaseInstanceDetails({
         icon={faClock}
         label={t('common.stat.uptime', {})}
         loading={statsPending}
-        value={offline ? t('common.enum.serverState.offline', {}) : formatMilliseconds(usage.uptime)}
+        value={offline ? t('common.enum.serverState.offline', {}) : <RollingDuration milliseconds={usage.uptime} />}
       />
       <StatCard
         icon={faMicrochip}

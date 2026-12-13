@@ -1,4 +1,7 @@
-use crate::response::ApiResponse;
+use crate::{
+    models::user_session::{UserSession, UserSessionReauthenticationLevel},
+    response::ApiResponse,
+};
 use axum::http::StatusCode;
 use std::{
     ops::{Deref, DerefMut},
@@ -146,6 +149,7 @@ pub struct PermissionManager {
     server_owner: bool,
     server_subuser_permissions: Arc<Vec<compact_str::CompactString>>,
     scope: CredentialScope,
+    session_uuid: Option<uuid::Uuid>,
     impersonated: bool,
     admin_api_key_uuid: Option<uuid::Uuid>,
 }
@@ -166,8 +170,18 @@ impl PermissionManager {
             server_owner: false,
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
+            session_uuid: None,
             impersonated: false,
             admin_api_key_uuid: None,
+        }
+    }
+
+    pub fn from_auth_method(user: &super::User, auth_method: &AuthMethod) -> Self {
+        let permissions = Self::new(user, CredentialScope::from(auth_method));
+
+        match auth_method {
+            AuthMethod::Session(session) => permissions.for_session(session.uuid),
+            AuthMethod::ApiKey(_) => permissions,
         }
     }
 
@@ -187,8 +201,16 @@ impl PermissionManager {
                 server: Arc::clone(&api_key.server_permissions),
                 unrestricted_admin: api_key.unrestricted_admin,
             },
+            session_uuid: None,
             impersonated: false,
             admin_api_key_uuid: Some(api_key.uuid),
+        }
+    }
+
+    pub fn for_session(self, session_uuid: uuid::Uuid) -> Self {
+        Self {
+            session_uuid: Some(session_uuid),
+            ..self
         }
     }
 
@@ -280,6 +302,125 @@ impl PermissionManager {
             ApiResponse::error("this cannot be modified while impersonating")
                 .with_status(StatusCode::CONFLICT),
         )
+    }
+
+    fn reauthentication_required(level: UserSessionReauthenticationLevel) -> ApiResponse {
+        ApiResponse::error("reauthentication required")
+            .with_status(StatusCode::FORBIDDEN)
+            .with_header(
+                "Calagopus-Reauthentication",
+                match level {
+                    UserSessionReauthenticationLevel::Any => "any",
+                    UserSessionReauthenticationLevel::Full => "full",
+                },
+            )
+    }
+
+    fn reauthentication_session(
+        &self,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<Option<uuid::Uuid>, ApiResponse> {
+        self.deny_while_impersonating()?;
+
+        match self.session_uuid {
+            Some(session_uuid) => Ok(Some(session_uuid)),
+            None if !self.scope.is_session() && level == UserSessionReauthenticationLevel::Any => {
+                Ok(None)
+            }
+            None => Err(
+                ApiResponse::error("this action can only be performed from a session")
+                    .with_status(StatusCode::FORBIDDEN),
+            ),
+        }
+    }
+
+    async fn reauthentication_window(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<Option<(uuid::Uuid, u64)>, ApiResponse> {
+        let Some(session_uuid) = self.reauthentication_session(level)? else {
+            return Ok(None);
+        };
+
+        let window_seconds = state
+            .settings
+            .get_as(|s| s.app.reauthentication_window_seconds)
+            .await?;
+
+        Ok(Some((session_uuid, window_seconds)))
+    }
+
+    pub async fn require_reauthentication(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::reauthentication_level(&state.database, session_uuid, window_seconds)
+            .await?
+            .is_some_and(|current| current >= level)
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
+    }
+
+    pub async fn consume_reauthentication(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::consume_reauthentication(
+            &state.database,
+            session_uuid,
+            level,
+            window_seconds,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
+    }
+
+    pub async fn consume_reauthentication_with_transaction(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::consume_reauthentication_with_transaction(
+            transaction,
+            session_uuid,
+            level,
+            window_seconds,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
     }
 
     /// Admin api keys outlive the account that created them, so they may only be managed from a
@@ -384,6 +525,7 @@ mod tests {
             server_owner: false,
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
+            session_uuid: None,
             impersonated: false,
             admin_api_key_uuid: None,
         }
@@ -1002,5 +1144,72 @@ mod tests {
                 .status,
             StatusCode::CONFLICT
         );
+    }
+
+    // PermissionManager::reauthentication_session
+    #[test]
+    fn reauthentication_is_denied_while_impersonating() {
+        let manager = manager(CredentialScope::Session)
+            .for_session(uuid::Uuid::new_v4())
+            .for_impersonation();
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert_eq!(
+                manager.reauthentication_session(level).unwrap_err().status,
+                StatusCode::CONFLICT
+            );
+        }
+    }
+
+    #[test]
+    fn reauthentication_checks_the_session() {
+        let session_uuid = uuid::Uuid::new_v4();
+        let manager = manager(CredentialScope::Session).for_session(session_uuid);
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert_eq!(
+                manager.reauthentication_session(level).unwrap(),
+                Some(session_uuid)
+            );
+        }
+    }
+
+    #[test]
+    fn an_api_key_passes_single_factor_reauthentication() {
+        assert_eq!(
+            manager(api_key(&["account.infos"], &[], &[]))
+                .reauthentication_session(UserSessionReauthenticationLevel::Any)
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn an_api_key_is_denied_full_reauthentication() {
+        assert_eq!(
+            manager(api_key(&["account.infos"], &[], &[]))
+                .reauthentication_session(UserSessionReauthenticationLevel::Full)
+                .unwrap_err()
+                .status,
+            StatusCode::FORBIDDEN
+        );
+    }
+
+    #[test]
+    fn a_session_scope_without_a_session_is_denied_reauthentication() {
+        let manager = manager(CredentialScope::Session);
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert!(manager.reauthentication_session(level).is_err());
+        }
     }
 }

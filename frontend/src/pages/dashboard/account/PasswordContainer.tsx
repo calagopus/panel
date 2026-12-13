@@ -1,17 +1,15 @@
 import { faUserLock } from '@fortawesome/free-solid-svg-icons';
-import { useMemo } from 'react';
 import { z } from 'zod';
 import updatePassword from '@/api/me/account/updatePassword.ts';
 import deleteSessions from '@/api/me/sessions/deleteSessions.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import AccountCard, { ACCOUNT_CARD_ORDER, AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
+import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
 import PasswordInput from '@/elements/input/PasswordInput.tsx';
-import ReauthFields from '@/elements/input/ReauthFields.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import { reauthPassword } from '@/lib/auth/reauth.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardPasswordSchema } from '@/lib/schemas/dashboard.ts';
 import { useAsyncForm } from '@/plugins/form/useAsyncForm.ts';
@@ -26,26 +24,16 @@ export default function PasswordContainer({ requireTwoFactorActivation }: Accoun
   const { user, setUser } = useAuth();
   const modals = useModalState<'logOutOtherSessions'>();
 
-  const schema = useMemo(
-    () =>
-      dashboardPasswordSchema.refine((data) => !user?.hasPassword || data.currentPassword.length > 0, {
-        message: t('common.form.passwordRequired', {}),
-        path: ['currentPassword'],
-      }),
-    [user?.hasPassword],
-  );
-
   const { form, handleSubmit, loading } = useAsyncForm<z.infer<typeof dashboardPasswordSchema>>({
     initialValues: {
-      currentPassword: '',
       newPassword: '',
       confirmNewPassword: '',
     },
-    schema,
-    onSubmit: async ({ currentPassword, newPassword }) => {
+    schema: dashboardPasswordSchema,
+    onSubmit: async ({ newPassword }) => {
       if (!user) return;
 
-      await toastAction(updatePassword({ password: reauthPassword(user, currentPassword), newPassword }), {
+      await toastAction(updatePassword({ newPassword }), {
         success: t('pages.account.account.containers.password.toast.updated', {}),
       });
 
@@ -88,10 +76,7 @@ export default function PasswordContainer({ requireTwoFactorActivation }: Accoun
 
       <form onSubmit={handleSubmit} className='h-full'>
         <Stack h='100%'>
-          <ReauthFields
-            label={t('common.form.currentPassword', {})}
-            inputProps={form.getInputProps('currentPassword')}
-          />
+          <HiddenUsernameInput username={user.username} />
           <PasswordInput
             withAsterisk
             label={t('pages.account.account.containers.password.form.newPassword', {})}

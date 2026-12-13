@@ -88,6 +88,7 @@ mod post {
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
             user_recovery_code::UserRecoveryCode,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -98,9 +99,6 @@ mod post {
         #[garde(length(equal = 6))]
         #[schema(min_length = 6, max_length = 6)]
         code: String,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: String,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -113,6 +111,7 @@ mod post {
         (status = BAD_REQUEST, body = ApiError),
         (status = CONFLICT, body = ApiError),
         (status = UNAUTHORIZED, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
     ), request_body = inline(Payload))]
     pub async fn route(
         state: GetState,
@@ -154,14 +153,9 @@ mod post {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         let Some(matched_step) = totp.check_current(&data.code) else {
             return ApiResponse::error("invalid confirmation code")
@@ -194,8 +188,7 @@ mod post {
 
 mod delete {
     use axum::http::StatusCode;
-    use garde::Validate;
-    use serde::{Deserialize, Serialize};
+    use serde::Serialize;
     use shared::{
         ApiError, GetState,
         models::{
@@ -204,36 +197,25 @@ mod delete {
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
             user_recovery_code::UserRecoveryCode,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
-
-    #[derive(ToSchema, Validate, Deserialize)]
-    pub struct Payload {
-        #[garde(length(chars, min = 6, max = 10))]
-        #[schema(min_length = 6, max_length = 10)]
-        code: String,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: String,
-    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {}
 
     #[utoipa::path(delete, path = "/", responses(
         (status = OK, body = inline(Response)),
-        (status = BAD_REQUEST, body = ApiError),
         (status = CONFLICT, body = ApiError),
-        (status = UNAUTHORIZED, body = ApiError),
-    ), request_body = inline(Payload))]
+        (status = FORBIDDEN, body = ApiError),
+    ))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         user: GetUser,
         activity_logger: GetUserActivityLogger,
-        shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_user_permission("account.two-factor")?;
         permissions.deny_while_impersonating()?;
@@ -244,64 +226,9 @@ mod delete {
                 .ok();
         }
 
-        if let Err(errors) = shared::utils::validate_data(&data) {
-            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
-                .with_status(StatusCode::BAD_REQUEST)
-                .ok();
-        }
-
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
-
-        match data.code.len() {
-            6 => {
-                let Some(totp) = user.totp(&state.database).await? else {
-                    return ApiResponse::error("two-factor authentication is not enabled")
-                        .with_status(StatusCode::CONFLICT)
-                        .ok();
-                };
-
-                let Some(matched_step) = totp.check_current(&data.code) else {
-                    return ApiResponse::error("invalid confirmation code")
-                        .with_status(StatusCode::BAD_REQUEST)
-                        .ok();
-                };
-
-                if !user
-                    .consume_totp_step(&state.database, matched_step)
-                    .await?
-                {
-                    return ApiResponse::error("this code has already been used")
-                        .with_status(StatusCode::BAD_REQUEST)
-                        .ok();
-                }
-            }
-            10 => {
-                if UserRecoveryCode::delete_by_user_uuid_code(
-                    &state.database,
-                    user.uuid,
-                    &data.code,
-                )
-                .await?
-                .is_none()
-                {
-                    return ApiResponse::error("invalid recovery code")
-                        .with_status(StatusCode::BAD_REQUEST)
-                        .ok();
-                }
-            }
-            _ => {
-                return ApiResponse::error("invalid confirmation code length")
-                    .with_status(StatusCode::BAD_REQUEST)
-                    .ok();
-            }
-        }
+        permissions
+            .consume_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         if !user.email_two_factor_enabled {
             UserRecoveryCode::delete_by_user_uuid(&state.database, user.uuid).await?;

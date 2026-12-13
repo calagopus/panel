@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 
 interface ToastActionOptions<T> {
@@ -31,7 +31,7 @@ export function useToastAction() {
   const safe = useCallback(
     <T>(request: Promise<T> | (() => Promise<T>), options?: ToastActionOptions<T>) =>
       run(request, options).catch((error) => {
-        addToast(httpErrorToHuman(error), 'error');
+        if (!isCancelledError(error)) addToast(httpErrorToHuman(error), 'error');
         return undefined;
       }),
     [run, addToast],

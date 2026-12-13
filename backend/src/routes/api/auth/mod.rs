@@ -3,7 +3,7 @@ use utoipa_axum::router::OpenApiRouter;
 
 mod email;
 mod login;
-mod oauth;
+pub mod oauth;
 mod password;
 mod register;
 

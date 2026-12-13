@@ -15,6 +15,7 @@ mod put {
             user_activity::GetUserActivityLogger,
             user_email_verification::UserEmailVerification,
             user_password_reset::UserPasswordReset,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -25,9 +26,6 @@ mod put {
         #[garde(email, custom(shared::utils::validate_not_internal_email))]
         #[schema(format = "email")]
         email: compact_str::CompactString,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -64,14 +62,9 @@ mod put {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         tokio::spawn(async move {
             if user.email != data.email {

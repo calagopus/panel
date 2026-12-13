@@ -4,6 +4,7 @@ import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import { ContextMenuProvider } from '@/elements/overlays/ContextMenu.tsx';
 import OobeGuard from '@/routers/guards/OobeGuard.tsx';
+import ReauthenticationHost from './elements/auth/ReauthenticationHost.tsx';
 import ContentContainer from './elements/containers/ContentContainer.tsx';
 import ExtensionSlot from './elements/ExtensionSlot.tsx';
 import UploadConflictHost from './elements/files/UploadConflictHost.tsx';
@@ -127,6 +128,7 @@ export default function RouterRoutes({ isNormal }: { isNormal: boolean }) {
               {isNormal && <UploadsCard />}
               {isNormal && <UploadConflictHost />}
               {isNormal && <QuickActionsPalette />}
+              {isNormal && <ReauthenticationHost />}
 
               <ExtensionSlot
                 components={window.extensionContext.extensionRegistry.pages.global.appendedComponents}

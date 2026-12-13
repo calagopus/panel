@@ -8,8 +8,10 @@ mod post {
     use shared::{
         ApiError, GetState,
         models::{
-            ByUuid, CreatableModel, user::User, user_email_verification::UserEmailVerification,
-            user_session::UserSession,
+            ByUuid, CreatableModel,
+            user::User,
+            user_email_verification::UserEmailVerification,
+            user_session::{UserSession, UserSessionReauthenticationLevel},
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -185,6 +187,7 @@ mod post {
                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                     .unwrap_or("unknown")
                     .into(),
+                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
             },
         )
         .await?;

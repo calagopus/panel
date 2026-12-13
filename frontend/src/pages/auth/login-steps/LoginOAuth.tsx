@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import getOAuthProviders from '@/api/auth/getOAuthProviders.ts';
+import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
+import { StepItem } from '@/elements/motion/StepMotion.tsx';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { authRouteState, StepCard, StepHeader, StepItem, useRouteDirection } from '../AuthMotion.tsx';
+import { authRouteState, StepCard, StepHeader, useRouteDirection } from '../AuthMotion.tsx';
 import AuthWrapper from '../AuthWrapper.tsx';
-import OAuthProviderButton from '../OAuthProviderButton.tsx';
 
 export default function LoginOAuth() {
   const { t } = useTranslations();

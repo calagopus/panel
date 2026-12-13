@@ -1,5 +1,3 @@
-import { faKey } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,21 +6,22 @@ import { z } from 'zod';
 import checkpointLogin from '@/api/auth/checkpointLogin.ts';
 import sendCheckpointEmailCode from '@/api/auth/sendCheckpointEmailCode.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
+import ResendCodeButton, { RESEND_CODE_COOLDOWN } from '@/elements/auth/ResendCodeButton.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Avatar from '@/elements/data-display/Avatar.tsx';
 import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
-import PinInput from '@/elements/input/PinInput.tsx';
-import TextInput from '@/elements/input/TextInput.tsx';
-import Center from '@/elements/layout/Center.tsx';
+import RecoveryCodeInput from '@/elements/input/RecoveryCodeInput.tsx';
+import TwoFactorCodeInput from '@/elements/input/TwoFactorCodeInput.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
+import { StepItem, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { authTotpSchema } from '@/lib/schemas/auth.ts';
 import { type twoFactorMethod, userSchema } from '@/lib/schemas/user.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { AuthAlerts, StepCard, StepHeader, StepItem, useShake, useStepDirection } from '../AuthMotion.tsx';
+import { AuthAlerts, StepCard, StepHeader, useRouteDirection } from '../AuthMotion.tsx';
 import AuthWrapper from '../AuthWrapper.tsx';
 
 interface TwoFactorInformation {
@@ -63,7 +62,7 @@ export default function LoginCheckpoint() {
   );
   const [sendingCode, setSendingCode] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendAt, setResendAt] = useState<number>();
   const [attempt, setAttempt] = useState(0);
   const [cardRef, shakeCard] = useShake();
   const submitting = useRef(false);
@@ -73,18 +72,12 @@ export default function LoginCheckpoint() {
   const hasEmail = methods.includes('email');
 
   const view = step === 'email' && codeSent ? 'email-sent' : step;
-  const direction = useStepDirection(viewOrder, view);
+  const routeDirection = useRouteDirection();
+  const direction = useStepDirection(viewOrder, view, routeDirection);
 
   useEffect(() => {
     if (parsedInformation === 'invalid') navigate('/auth/login');
   }, [parsedInformation, navigate]);
-
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-
-    const timer = setTimeout(() => setResendCooldown((seconds) => seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendCooldown]);
 
   const form = useForm({
     initialValues: {
@@ -107,7 +100,7 @@ export default function LoginCheckpoint() {
     sendCheckpointEmailCode({ confirmation_token: twoFactorInformation?.token ?? '' })
       .then(() => {
         setCodeSent(true);
-        setResendCooldown(60);
+        setResendAt(Date.now() + RESEND_CODE_COOLDOWN);
       })
       .catch((msg) => {
         setError(httpErrorToHuman(msg));
@@ -155,19 +148,7 @@ export default function LoginCheckpoint() {
 
   const pinInput = (
     <StepItem>
-      <Center>
-        <PinInput
-          key={attempt}
-          length={6}
-          placeholder='0'
-          size='md'
-          type='number'
-          oneTimeCode
-          autoFocus
-          disabled={loading}
-          {...form.getInputProps('code')}
-        />
-      </Center>
+      <TwoFactorCodeInput key={attempt} disabled={loading} {...form.getInputProps('code')} />
     </StepItem>
   );
 
@@ -188,7 +169,7 @@ export default function LoginCheckpoint() {
   const totpButton = hasTotp && (
     <StepItem>
       <Button variant='light' onClick={() => goToStep('totp')} size='md' fullWidth>
-        {t('pages.auth.login.step.totp.button.useTotp', {})}
+        {t('common.button.useTotp', {})}
       </Button>
     </StepItem>
   );
@@ -196,7 +177,7 @@ export default function LoginCheckpoint() {
   const emailButton = hasEmail && (
     <StepItem>
       <Button variant='light' onClick={() => goToStep('email')} size='md' fullWidth>
-        {t('pages.auth.login.step.email.button.useEmail', {})}
+        {t('common.button.useEmail', {})}
       </Button>
     </StepItem>
   );
@@ -204,7 +185,7 @@ export default function LoginCheckpoint() {
   const recoveryButton = (
     <StepItem>
       <Button variant='light' onClick={() => goToStep('totp-recovery')} size='md' fullWidth>
-        {t('pages.auth.login.step.totp.button.useRecoveryCode', {})}
+        {t('common.button.useRecoveryCode', {})}
       </Button>
     </StepItem>
   );
@@ -237,7 +218,7 @@ export default function LoginCheckpoint() {
               {view === 'totp' ? (
                 <div className={stepClassName}>
                   <StepItem>
-                    <Text c='dimmed'>{t('pages.auth.login.step.totp.enterCode', {})}</Text>
+                    <Text c='dimmed'>{t('common.twoFactor.enterTotpCode', {})}</Text>
                   </StepItem>
                   {pinInput}
                   {verifyButton}
@@ -248,14 +229,10 @@ export default function LoginCheckpoint() {
               ) : view === 'totp-recovery' ? (
                 <div className={stepClassName}>
                   <StepItem>
-                    <TextInput
+                    <RecoveryCodeInput
                       key={attempt}
                       label={t('pages.auth.login.step.totpRecovery.form.label', {})}
                       placeholder={t('pages.auth.login.step.totpRecovery.form.placeholder', {})}
-                      autoComplete='off'
-                      leftSection={<FontAwesomeIcon icon={faKey} />}
-                      size='md'
-                      autoFocus
                       {...form.getInputProps('code')}
                     />
                   </StepItem>
@@ -266,25 +243,12 @@ export default function LoginCheckpoint() {
               ) : view === 'email-sent' ? (
                 <div className={stepClassName}>
                   <StepItem>
-                    <Text c='dimmed'>{t('pages.auth.login.step.email.enterCode', {})}</Text>
+                    <Text c='dimmed'>{t('common.twoFactor.enterEmailCode', {})}</Text>
                   </StepItem>
                   {pinInput}
                   {verifyButton}
                   <StepItem>
-                    <Button
-                      variant='subtle'
-                      onClick={doSendCode}
-                      loading={sendingCode}
-                      disabled={resendCooldown > 0}
-                      size='md'
-                      fullWidth
-                    >
-                      {resendCooldown > 0
-                        ? t('pages.auth.login.step.email.button.resendIn', {
-                            seconds: String(resendCooldown),
-                          })
-                        : t('pages.auth.login.step.email.button.resend', {})}
-                    </Button>
+                    <ResendCodeButton resendAt={resendAt} loading={sendingCode} onClick={doSendCode} />
                   </StepItem>
                   {divider}
                   {totpButton}
@@ -297,7 +261,7 @@ export default function LoginCheckpoint() {
                   </StepItem>
                   <StepItem>
                     <Button onClick={doSendCode} loading={sendingCode} size='md' fullWidth>
-                      {t('pages.auth.login.step.email.button.sendCode', {})}
+                      {t('common.button.sendCode', {})}
                     </Button>
                   </StepItem>
                   {divider}

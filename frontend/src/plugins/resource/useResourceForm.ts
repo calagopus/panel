@@ -2,7 +2,7 @@ import { UseFormReturnType } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { QueryKey } from '@/lib/queryKeys.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -56,7 +56,9 @@ export const useResourceForm = <T, U extends HasUuid>(options: UseResourceFormOp
           addToast(t('elements.resource.tooltip.updated', { resource: resourceName }), 'success');
           doBustCache();
         })
-        .catch((msg) => addToast(httpErrorToHuman(msg), 'error'))
+        .catch((msg) => {
+          if (!isCancelledError(msg)) addToast(httpErrorToHuman(msg), 'error');
+        })
         .finally(() => setLoading(false));
     } else if (createFn) {
       createFn()
@@ -69,7 +71,9 @@ export const useResourceForm = <T, U extends HasUuid>(options: UseResourceFormOp
             navigate(`${basePath}/${result.uuid}`);
           }
         })
-        .catch((msg) => addToast(httpErrorToHuman(msg), 'error'))
+        .catch((msg) => {
+          if (!isCancelledError(msg)) addToast(httpErrorToHuman(msg), 'error');
+        })
         .finally(() => setLoading(false));
     }
   };
@@ -85,7 +89,7 @@ export const useResourceForm = <T, U extends HasUuid>(options: UseResourceFormOp
         navigate(basePath);
       })
       .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
+        if (!isCancelledError(msg)) addToast(httpErrorToHuman(msg), 'error');
       });
   };
 

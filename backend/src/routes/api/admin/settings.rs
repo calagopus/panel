@@ -105,6 +105,8 @@ mod put {
         session_cookie: Option<compact_str::CompactString>,
         #[garde(range(min = 60, max = 31536000))]
         session_duration_seconds: Option<u64>,
+        #[garde(range(min = 60, max = 86400))]
+        reauthentication_window_seconds: Option<u64>,
         #[garde(skip)]
         telemetry_enabled: Option<bool>,
         #[garde(skip)]
@@ -321,6 +323,15 @@ mod put {
         client_account_email_resend_verification:
             Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
+        client_account_reauthentication:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
+        client_account_reauthentication_email:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
+        client_account_reauthentication_security_key:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
         client_servers_backups_create: Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
         client_servers_files_pull: Option<shared::settings::ratelimits::RatelimitConfiguration>,
@@ -490,6 +501,9 @@ mod put {
             }
             if let Some(session_duration_seconds) = app.session_duration_seconds {
                 settings.app.session_duration_seconds = session_duration_seconds;
+            }
+            if let Some(reauthentication_window_seconds) = app.reauthentication_window_seconds {
+                settings.app.reauthentication_window_seconds = reauthentication_window_seconds;
             }
             if let Some(telemetry_enabled) = app.telemetry_enabled {
                 settings.app.telemetry_enabled = telemetry_enabled;
@@ -755,6 +769,26 @@ mod put {
             {
                 settings.ratelimits.client_account_email_resend_verification =
                     client_account_email_resend_verification;
+            }
+            if let Some(client_account_reauthentication) =
+                ratelimits.client_account_reauthentication
+            {
+                settings.ratelimits.client_account_reauthentication =
+                    client_account_reauthentication;
+            }
+            if let Some(client_account_reauthentication_email) =
+                ratelimits.client_account_reauthentication_email
+            {
+                settings.ratelimits.client_account_reauthentication_email =
+                    client_account_reauthentication_email;
+            }
+            if let Some(client_account_reauthentication_security_key) =
+                ratelimits.client_account_reauthentication_security_key
+            {
+                settings
+                    .ratelimits
+                    .client_account_reauthentication_security_key =
+                    client_account_reauthentication_security_key;
             }
             if let Some(client_servers_backups_create) = ratelimits.client_servers_backups_create {
                 settings.ratelimits.client_servers_backups_create = client_servers_backups_create;

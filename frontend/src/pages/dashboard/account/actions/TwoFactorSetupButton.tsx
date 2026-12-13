@@ -1,6 +1,6 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { QRCode, useModalsStack } from '@mantine/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import enableTwoFactor from '@/api/me/account/enableTwoFactor.ts';
 import getTwoFactor, { TwoFactorSetupResponse } from '@/api/me/account/getTwoFactor.ts';
@@ -8,7 +8,6 @@ import Button from '@/elements/buttons/Button.tsx';
 import CopyOnClick from '@/elements/CopyOnClick.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
-import ReauthFields from '@/elements/input/ReauthFields.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
@@ -17,9 +16,9 @@ import { Modal } from '@/elements/modals/Modal.tsx';
 import RecoveryCodesModal from '@/elements/modals/RecoveryCodesModal.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import { reauthPassword } from '@/lib/auth/reauth.ts';
+import { ensureReauthentication } from '@/lib/auth/ensureReauthentication.ts';
 import { withTwoFactorMethod } from '@/lib/auth/twoFactor.ts';
-import { dashboardTwoFactorEnableSchema, reauthPasswordSchema } from '@/lib/schemas/dashboard.ts';
+import { dashboardTwoFactorEnableSchema } from '@/lib/schemas/dashboard.ts';
 import { useAsyncForm } from '@/plugins/form/useAsyncForm.ts';
 import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
@@ -42,19 +41,13 @@ export default function TwoFactorSetupButton() {
   const [token, setToken] = useState<TwoFactorSetupResponse | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
-  const schema = useMemo(
-    () => dashboardTwoFactorEnableSchema.extend({ password: reauthPasswordSchema(user?.hasPassword) }),
-    [user?.hasPassword],
-  );
-
   const { form, handleSubmit, loading } = useAsyncForm<z.infer<typeof dashboardTwoFactorEnableSchema>>({
     initialValues: {
       code: '',
-      password: '',
     },
-    schema,
+    schema: dashboardTwoFactorEnableSchema,
     onSubmit: async (values) => {
-      const { recoveryCodes } = await enableTwoFactor({ ...values, password: reauthPassword(user, values.password) });
+      const { recoveryCodes } = await enableTwoFactor(values);
 
       setRecoveryCodes(recoveryCodes);
       addToast(t('pages.account.account.containers.twoFactor.toast.enabled', {}), 'warning');
@@ -117,8 +110,6 @@ export default function TwoFactorSetupButton() {
               {...form.getInputProps('code')}
             />
 
-            <ReauthFields inputProps={form.getInputProps('password')} />
-
             <FormModalFooter
               submitLabel={t('common.button.enable', {})}
               loading={loading}
@@ -131,7 +122,13 @@ export default function TwoFactorSetupButton() {
         <RecoveryCodesModal {...stageStack.register('recovery')} codes={recoveryCodes} onClose={finishEnabling} />
       </Modal.Stack>
 
-      <Button onClick={() => stageStack.open('setup')}>
+      <Button
+        onClick={() =>
+          toastAction.safe(ensureReauthentication('full')).then((confirmed) => {
+            if (confirmed) stageStack.open('setup');
+          })
+        }
+      >
         {t('pages.account.account.containers.twoFactor.button.setupTwoFactor', {})}
       </Button>
     </>

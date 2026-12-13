@@ -1,15 +1,8 @@
-import { useMemo, useState } from 'react';
-import { z } from 'zod';
+import { useState } from 'react';
 import deleteAccount from '@/api/me/account/deleteAccount.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import ReauthFields from '@/elements/input/ReauthFields.tsx';
-import Stack from '@/elements/layout/Stack.tsx';
-import FormModal from '@/elements/modals/FormModal.tsx';
-import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
+import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
-import Text from '@/elements/typography/Text.tsx';
-import { dashboardDeleteAccountSchema, reauthPasswordSchema } from '@/lib/schemas/dashboard.ts';
-import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -19,50 +12,21 @@ export default function DeleteAccountButton() {
 
   const [opened, setOpened] = useState(false);
 
-  const schema = useMemo(
-    () => dashboardDeleteAccountSchema.extend({ password: reauthPasswordSchema(user!.hasPassword) }),
-    [user!.hasPassword],
-  );
-
-  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<
-    z.infer<typeof dashboardDeleteAccountSchema>
-  >({
-    initialValues: {
-      password: '',
-    },
-    schema,
-    onClose: () => setOpened(false),
-    onSubmit: async (values) => {
-      await deleteAccount(values);
-
-      window.location.href = '/';
-    },
-  });
-
   return (
     <>
-      <FormModal
+      <ConfirmationModal
         title={t('pages.account.account.containers.deleteAccount.modal.title', {})}
         opened={opened}
-        onClose={handleClose}
-        isDirty={isDirty}
-        loading={loading}
-        onSubmit={handleSubmit}
+        onClose={() => setOpened(false)}
+        confirm={t('common.button.delete', {})}
+        onConfirmed={() =>
+          deleteAccount().then(() => {
+            window.location.href = '/';
+          })
+        }
       >
-        <Stack>
-          <Text>{t('pages.account.account.containers.deleteAccount.modal.description', {}).md()}</Text>
-
-          <ReauthFields inputProps={form.getInputProps('password')} />
-
-          <FormModalFooter
-            submitLabel={t('common.button.delete', {})}
-            submitColor='red'
-            loading={loading}
-            disabled={!form.isValid()}
-            onClose={handleClose}
-          />
-        </Stack>
-      </FormModal>
+        {t('pages.account.account.containers.deleteAccount.modal.description', {}).md()}
+      </ConfirmationModal>
 
       <ConditionalTooltip
         enabled={user!.admin}

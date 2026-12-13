@@ -16,8 +16,8 @@ use shared::{
         server::{GetServerActivityLogger, Server, ServerActivityLogger},
         server_database_instance::{ServerDatabaseInstance, ServerDatabaseInstanceStatus},
         user::{
-            AuthMethod, CredentialScope, GetAuthMethod, GetPermissionManager, GetUser,
-            GetUserImpersonator, PermissionManager, User,
+            AuthMethod, GetAuthMethod, GetPermissionManager, GetUser, GetUserImpersonator,
+            PermissionManager, User,
         },
         user_api_key::UserApiKey,
         user_session::UserSession,
@@ -113,9 +113,8 @@ impl InstanceWebsocketHandler {
             return Ok(None);
         }
 
-        let scope = CredentialScope::from(&auth);
         let permissions = if self.impersonated {
-            let auth_permissions = PermissionManager::new(&auth_user, scope.clone());
+            let auth_permissions = PermissionManager::from_auth_method(&auth_user, &auth);
             let Some(user) = User::by_uuid_optional_cached(database, self.user_uuid).await? else {
                 return Ok(None);
             };
@@ -128,9 +127,9 @@ impl InstanceWebsocketHandler {
                 return Ok(None);
             }
 
-            PermissionManager::new(&user, scope).for_impersonation()
+            PermissionManager::from_auth_method(&user, &auth).for_impersonation()
         } else if auth_user.uuid == self.user_uuid {
-            PermissionManager::new(&auth_user, scope)
+            PermissionManager::from_auth_method(&auth_user, &auth)
         } else {
             return Ok(None);
         };

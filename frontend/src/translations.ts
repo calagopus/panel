@@ -111,6 +111,13 @@ const baseTranslations = defineTranslations({
         deleteFailedBackups: 'Delete {count} Failed',
         retryFailedDeletions: 'Retry Failed Deletions ({count})',
         verifyConnection: 'Verify Connection',
+        usePassword: 'Use Password',
+        useRecoveryCode: 'Use Recovery Code',
+        useEmail: 'Email Me a Code',
+        useTotp: 'Use Authenticator App',
+        sendCode: 'Send Code',
+        resendCode: 'Resend Code',
+        resendCodeIn: 'Resend Code ({seconds}s)',
       },
       alert: {
         error: 'Error',
@@ -123,6 +130,10 @@ const baseTranslations = defineTranslations({
       },
       divider: {
         or: 'OR',
+      },
+      twoFactor: {
+        enterTotpCode: 'Enter the 6-digit code from your authenticator app.',
+        enterEmailCode: 'Enter the 6-digit code we sent to your email address.',
       },
       input: {
         search: 'Search...',
@@ -333,6 +344,7 @@ const baseTranslations = defineTranslations({
         failedBackupDeletionStarted: 'Deleting {items} that failed in the background.',
         failedDeletionRetryStarted: 'Retrying the deletion of {items} in the background.',
         requestBlockedByExtension: 'This request was blocked by an extension.',
+        reauthenticationCancelled: 'The identity confirmation was cancelled.',
         downloadStarted: 'Download started.',
         invalidYaml: 'Invalid YAML: {error}',
       },
@@ -450,9 +462,7 @@ const baseTranslations = defineTranslations({
         locked: 'Locked',
         portRanges: 'Port Ranges',
         portRangesPlaceholder: 'Port Ranges (eg. 3000-4000)',
-        currentPassword: 'Current Password',
         confirmPassword: 'Confirm Password',
-        passwordRequired: 'Password is required',
         authenticationCode: 'Authentication Code',
         restoreStartup: 'Restore the startup command, image, and variables from this backup.',
         lineContains: 'Line Contains',
@@ -1030,6 +1040,41 @@ const baseTranslations = defineTranslations({
         loadFailed:
           'The captcha failed to load. A browser extension such as an ad blocker may be blocking it, disable it for this site and retry.',
       },
+      reauthentication: {
+        title: "Confirm It's You",
+        step: {
+          password: {
+            any: 'Enter your password to continue.',
+            full: 'Enter your password, then confirm with your second factor.',
+          },
+          email: "We can email you a one-time code to confirm it's you.",
+          recovery: 'Enter one of your recovery codes.',
+          securityKey: 'Use one of your security keys to continue.',
+          oauth: 'Sign in again with your provider to continue.',
+        },
+        button: {
+          useSecurityKey: 'Use Security Key',
+          continueWith: 'Continue with {name}',
+          confirm: 'Confirm',
+        },
+        form: {
+          passwordPlaceholder: 'Your password',
+          recoveryCodePlaceholder: 'Recovery code',
+        },
+        error: {
+          notSupported: 'Your browser does not support security keys.',
+          cancelled: 'The security key request was cancelled.',
+          insufficient:
+            'This action needs a stronger confirmation. Use a security key, or enter both your password and a code.',
+          noMethods: 'Your account has no sign-in method that can confirm your identity.',
+        },
+        alert: {
+          label: 'Confirmed for {time}',
+          end: 'End Identity Confirmation',
+          any: "You confirmed your identity with one factor. Actions that need one factor won't ask again until the timer runs out.",
+          full: "You fully confirmed your identity. Sensitive account changes won't ask again until the timer runs out.",
+        },
+      },
       screenBlock: {
         permissionDenied: {
           title: 'Permission Denied',
@@ -1484,7 +1529,6 @@ const baseTranslations = defineTranslations({
               subtitle: 'We found a passkey associated with {username}',
               button: {
                 usePasskey: 'Use Passkey',
-                usePassword: 'Use Password',
               },
             },
             password: {
@@ -1502,22 +1546,12 @@ const baseTranslations = defineTranslations({
             totp: {
               title: 'Two-Factor Authentication',
               welcomeBack: 'Welcome back {username}!',
-              enterCode: 'Enter the 6-digit code from your authenticator app',
               button: {
                 verify: 'Verify Code',
-                useRecoveryCode: 'Use Recovery Code',
-                useTotp: 'Use TOTP',
               },
             },
             email: {
               subtitle: 'We can email you a one-time code to finish signing in.',
-              enterCode: 'Enter the 6-digit code we sent to your email address',
-              button: {
-                useEmail: 'Email me a code',
-                sendCode: 'Send Code',
-                resend: 'Resend Code',
-                resendIn: 'Resend Code ({seconds}s)',
-              },
             },
             totpRecovery: {
               subtitle: 'Enter a recovery code',
@@ -2699,6 +2733,9 @@ const baseTranslations = defineTranslations({
                   bannerLight: 'Banner (Light Mode)',
                   sessionCookie: 'Session Cookie',
                   sessionDurationSeconds: 'Session Duration (seconds)',
+                  reauthenticationWindowSeconds: 'Reauthentication Window (seconds)',
+                  reauthenticationWindowSecondsDescription:
+                    'How long a confirmed identity stays valid for sensitive account changes before the user has to confirm again. Deleting the account, disabling two-factor authentication or removing a security key always needs a fresh confirmation.',
                   twoFactorRequirement: 'Two-Factor Authentication Requirement',
                   emailTwoFactorEnabled: 'Email Two-Factor',
                   emailTwoFactorEnabledDescription:

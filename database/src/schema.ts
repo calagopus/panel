@@ -94,6 +94,7 @@ export const serverDatabaseInstanceStatusEnum = pgEnum('server_database_instance
 export const announcementTypeEnum = pgEnum('announcement_type', ['INFO', 'SUCCESS', 'WARNING', 'ERROR']);
 export const tunnelProtocolEnum = pgEnum('tunnel_protocol', ['TCP', 'UDP']);
 export const teamMemberManagementEnum = pgEnum('team_member_management', ['MEMBERS', 'PRESETS']);
+export const userSessionReauthenticationLevelEnum = pgEnum('user_session_reauthentication_level', ['ANY', 'FULL']);
 
 // Tables
 export const settingsTable = pgTable('settings', {
@@ -266,6 +267,8 @@ export const userSessionsTable = pgTable(
     ip: inet().notNull(),
     user_agent: varchar({ length: 255 }).notNull(),
     last_used: timestamp().defaultNow().notNull(),
+    reauthenticated: timestamp(),
+    reauthentication_level: userSessionReauthenticationLevelEnum(),
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [

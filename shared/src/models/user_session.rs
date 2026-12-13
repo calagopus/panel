@@ -11,13 +11,92 @@ use garde::Validate;
 use rand::{RngExt, distr::SampleString};
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
-use sqlx::{Row, postgres::PgRow};
+use sqlx::{Row, postgres::PgRow, prelude::Type};
 use std::{
     borrow::Cow,
     collections::BTreeMap,
     sync::{Arc, LazyLock},
 };
 use utoipa::ToSchema;
+
+#[derive(
+    Debug, ToSchema, Serialize, Deserialize, Type, PartialEq, Eq, PartialOrd, Ord, Clone, Copy,
+)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(
+    type_name = "user_session_reauthentication_level",
+    rename_all = "SCREAMING_SNAKE_CASE"
+)]
+pub enum UserSessionReauthenticationLevel {
+    /// Any single factor the user can prove.
+    Any,
+    /// Every factor the user has enrolled, or a security key, which is multi-factor on its own.
+    Full,
+}
+
+/// What a single request (or sign-in) proved.
+#[derive(Default)]
+pub struct ReauthenticationProof {
+    pub password: bool,
+    pub two_factor: bool,
+    pub recovery_code: bool,
+    pub security_key: bool,
+    pub oauth: bool,
+}
+
+pub struct ReauthenticationFactors {
+    pub password: bool,
+    pub two_factor: Vec<crate::settings::app::TwoFactorMethod>,
+    pub security_key: bool,
+}
+
+impl ReauthenticationFactors {
+    pub fn new(user: &User, settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            password: user.has_password && user.can_login_with_password(settings),
+            two_factor: user.checkpoint_two_factor_methods(settings),
+            security_key: user.has_two_factor_method(
+                crate::settings::app::TwoFactorMethod::SecurityKey,
+                settings,
+            ),
+        }
+    }
+
+    /// The provider round trip proves nothing the panel can verify itself, so it is only offered
+    /// to users who have no other factor.
+    pub fn oauth(&self) -> bool {
+        !self.password && self.two_factor.is_empty() && !self.security_key
+    }
+
+    pub fn level(&self, proof: &ReauthenticationProof) -> Option<UserSessionReauthenticationLevel> {
+        if proof.security_key {
+            return Some(UserSessionReauthenticationLevel::Full);
+        }
+
+        if proof.oauth {
+            return self
+                .oauth()
+                .then_some(UserSessionReauthenticationLevel::Full);
+        }
+
+        if !proof.password && !proof.two_factor {
+            return None;
+        }
+
+        let password_met = !self.password || proof.password;
+        let second_factor_met = if self.two_factor.is_empty() && !self.security_key {
+            true
+        } else {
+            proof.two_factor || (proof.recovery_code && proof.password)
+        };
+
+        if password_met && second_factor_met {
+            Some(UserSessionReauthenticationLevel::Full)
+        } else {
+            Some(UserSessionReauthenticationLevel::Any)
+        }
+    }
+}
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct UserSession {
@@ -312,6 +391,139 @@ impl UserSession {
         .rows_affected())
     }
 
+    /// Never lowers a level that is still within the window, so proving a single factor cannot
+    /// trade a full reauthentication for a fresh but weaker one.
+    pub async fn reauthenticate(
+        database: &crate::database::Database,
+        uuid: uuid::Uuid,
+        level: UserSessionReauthenticationLevel,
+        window_seconds: u64,
+    ) -> Result<(), crate::database::DatabaseError> {
+        sqlx::query(
+            r#"
+            UPDATE user_sessions
+            SET reauthenticated = NOW(), reauthentication_level = $2
+            WHERE user_sessions.uuid = $1 AND NOT COALESCE(
+                user_sessions.reauthentication_level > $2
+                AND user_sessions.reauthenticated > NOW() - make_interval(secs => $3),
+                false
+            )
+            "#,
+        )
+        .bind(uuid)
+        .bind(level)
+        .bind(window_seconds as f64)
+        .execute(database.write())
+        .await?;
+
+        Ok(())
+    }
+
+    /// The current reauthentication level and when it lapses, if the session has one.
+    pub async fn reauthentication(
+        database: &crate::database::Database,
+        uuid: uuid::Uuid,
+        window_seconds: u64,
+    ) -> Result<
+        Option<(UserSessionReauthenticationLevel, chrono::NaiveDateTime)>,
+        crate::database::DatabaseError,
+    > {
+        let row: Option<(
+            Option<UserSessionReauthenticationLevel>,
+            Option<chrono::NaiveDateTime>,
+        )> = sqlx::query_as(
+            r#"
+            SELECT user_sessions.reauthentication_level,
+                user_sessions.reauthenticated + make_interval(secs => $2)
+            FROM user_sessions
+            WHERE user_sessions.uuid = $1
+                AND user_sessions.reauthenticated > NOW() - make_interval(secs => $2)
+            "#,
+        )
+        .bind(uuid)
+        .bind(window_seconds as f64)
+        .fetch_optional(database.write())
+        .await?;
+
+        Ok(match row {
+            Some((Some(level), Some(expires))) => Some((level, expires)),
+            _ => None,
+        })
+    }
+
+    pub async fn reauthentication_level(
+        database: &crate::database::Database,
+        uuid: uuid::Uuid,
+        window_seconds: u64,
+    ) -> Result<Option<UserSessionReauthenticationLevel>, crate::database::DatabaseError> {
+        Ok(Self::reauthentication(database, uuid, window_seconds)
+            .await?
+            .map(|(level, _)| level))
+    }
+
+    /// Drops the session's reauthentication early. Returns whether it had one.
+    pub async fn end_reauthentication(
+        database: &crate::database::Database,
+        uuid: uuid::Uuid,
+    ) -> Result<bool, crate::database::DatabaseError> {
+        let result = sqlx::query(
+            r#"
+            UPDATE user_sessions
+            SET reauthenticated = NULL, reauthentication_level = NULL
+            WHERE user_sessions.uuid = $1 AND user_sessions.reauthenticated IS NOT NULL
+            "#,
+        )
+        .bind(uuid)
+        .execute(database.write())
+        .await?;
+
+        Ok(result.rows_affected() == 1)
+    }
+
+    /// Atomically uses up a reauthentication of at least `level`, so it authorizes one action.
+    pub async fn consume_reauthentication(
+        database: &crate::database::Database,
+        uuid: uuid::Uuid,
+        level: UserSessionReauthenticationLevel,
+        window_seconds: u64,
+    ) -> Result<bool, crate::database::DatabaseError> {
+        let mut transaction = database.write().begin().await?;
+        let consumed = Self::consume_reauthentication_with_transaction(
+            &mut transaction,
+            uuid,
+            level,
+            window_seconds,
+        )
+        .await?;
+        transaction.commit().await?;
+
+        Ok(consumed)
+    }
+
+    pub async fn consume_reauthentication_with_transaction(
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        uuid: uuid::Uuid,
+        level: UserSessionReauthenticationLevel,
+        window_seconds: u64,
+    ) -> Result<bool, crate::database::DatabaseError> {
+        let result = sqlx::query(
+            r#"
+            UPDATE user_sessions
+            SET reauthenticated = NULL, reauthentication_level = NULL
+            WHERE user_sessions.uuid = $1
+                AND user_sessions.reauthentication_level >= $2
+                AND user_sessions.reauthenticated > NOW() - make_interval(secs => $3)
+            "#,
+        )
+        .bind(uuid)
+        .bind(level)
+        .bind(window_seconds as f64)
+        .execute(&mut **transaction)
+        .await?;
+
+        Ok(result.rows_affected() == 1)
+    }
+
     pub async fn update_last_used(
         &self,
         database: &Arc<crate::database::Database>,
@@ -413,6 +625,8 @@ pub struct CreateUserSessionOptions {
     #[garde(length(chars, min = 1, max = 1024))]
     #[schema(min_length = 1, max_length = 1024)]
     pub user_agent: compact_str::CompactString,
+    #[garde(skip)]
+    pub reauthentication_level: Option<UserSessionReauthenticationLevel>,
 }
 
 #[async_trait::async_trait]
@@ -452,6 +666,12 @@ impl CreatableModel for UserSession {
             .set("key", crate::crypt::token_digest(&hash))
             .set("ip", options.ip)
             .set("user_agent", &options.user_agent);
+
+        if let Some(reauthentication_level) = options.reauthentication_level {
+            query_builder
+                .set("reauthenticated", chrono::Utc::now().naive_utc())
+                .set("reauthentication_level", reauthentication_level);
+        }
 
         query_builder.execute(&mut **transaction).await?;
 
@@ -543,4 +763,182 @@ pub struct ApiUserSession {
 
     pub last_used: chrono::DateTime<chrono::Utc>,
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::app::TwoFactorMethod;
+
+    const ANY: Option<UserSessionReauthenticationLevel> =
+        Some(UserSessionReauthenticationLevel::Any);
+    const FULL: Option<UserSessionReauthenticationLevel> =
+        Some(UserSessionReauthenticationLevel::Full);
+
+    fn factors(
+        password: bool,
+        two_factor: &[TwoFactorMethod],
+        security_key: bool,
+    ) -> ReauthenticationFactors {
+        ReauthenticationFactors {
+            password,
+            two_factor: two_factor.to_vec(),
+            security_key,
+        }
+    }
+
+    // ReauthenticationFactors::oauth
+    #[test]
+    fn oauth_is_only_offered_without_any_other_factor() {
+        assert!(factors(false, &[], false).oauth());
+        assert!(!factors(true, &[], false).oauth());
+        assert!(!factors(false, &[TwoFactorMethod::Totp], false).oauth());
+        assert!(!factors(false, &[TwoFactorMethod::Email], false).oauth());
+        assert!(!factors(false, &[], true).oauth());
+    }
+
+    // ReauthenticationFactors::level
+    #[test]
+    fn a_security_key_is_always_full() {
+        let proof = ReauthenticationProof {
+            security_key: true,
+            ..Default::default()
+        };
+
+        assert_eq!(factors(false, &[], true).level(&proof), FULL);
+        assert_eq!(factors(true, &[], true).level(&proof), FULL);
+        assert_eq!(
+            factors(true, &[TwoFactorMethod::Totp], true).level(&proof),
+            FULL
+        );
+    }
+
+    #[test]
+    fn oauth_is_full_only_without_any_other_factor() {
+        let proof = ReauthenticationProof {
+            oauth: true,
+            ..Default::default()
+        };
+
+        assert_eq!(factors(false, &[], false).level(&proof), FULL);
+        assert_eq!(factors(true, &[], false).level(&proof), None);
+        assert_eq!(
+            factors(false, &[TwoFactorMethod::Totp], false).level(&proof),
+            None
+        );
+        assert_eq!(factors(false, &[], true).level(&proof), None);
+    }
+
+    #[test]
+    fn nothing_proven_is_no_level() {
+        let proof = ReauthenticationProof::default();
+
+        assert_eq!(factors(true, &[], false).level(&proof), None);
+        assert_eq!(
+            factors(true, &[TwoFactorMethod::Totp], false).level(&proof),
+            None
+        );
+    }
+
+    #[test]
+    fn a_recovery_code_alone_is_no_level() {
+        let proof = ReauthenticationProof {
+            recovery_code: true,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            factors(true, &[TwoFactorMethod::Totp], false).level(&proof),
+            None
+        );
+    }
+
+    #[test]
+    fn a_password_is_full_for_a_password_only_user() {
+        let proof = ReauthenticationProof {
+            password: true,
+            ..Default::default()
+        };
+
+        assert_eq!(factors(true, &[], false).level(&proof), FULL);
+    }
+
+    #[test]
+    fn a_single_factor_is_any_when_two_are_enrolled() {
+        let factors = factors(true, &[TwoFactorMethod::Totp], false);
+
+        assert_eq!(
+            factors.level(&ReauthenticationProof {
+                password: true,
+                ..Default::default()
+            }),
+            ANY
+        );
+        assert_eq!(
+            factors.level(&ReauthenticationProof {
+                two_factor: true,
+                ..Default::default()
+            }),
+            ANY
+        );
+    }
+
+    #[test]
+    fn a_password_and_second_factor_are_full() {
+        let factors = factors(true, &[TwoFactorMethod::Totp], false);
+
+        assert_eq!(
+            factors.level(&ReauthenticationProof {
+                password: true,
+                two_factor: true,
+                ..Default::default()
+            }),
+            FULL
+        );
+        assert_eq!(
+            factors.level(&ReauthenticationProof {
+                password: true,
+                recovery_code: true,
+                ..Default::default()
+            }),
+            FULL
+        );
+    }
+
+    #[test]
+    fn a_password_is_any_for_a_security_key_holder() {
+        let proof = ReauthenticationProof {
+            password: true,
+            ..Default::default()
+        };
+
+        assert_eq!(factors(true, &[], true).level(&proof), ANY);
+    }
+
+    #[test]
+    fn a_code_is_full_without_a_password() {
+        let proof = ReauthenticationProof {
+            two_factor: true,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            factors(false, &[TwoFactorMethod::Totp], false).level(&proof),
+            FULL
+        );
+    }
+
+    #[test]
+    fn a_password_and_emailed_code_are_full() {
+        let proof = ReauthenticationProof {
+            password: true,
+            two_factor: true,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            factors(true, &[TwoFactorMethod::Email], false).level(&proof),
+            FULL
+        );
+    }
 }

@@ -10,11 +10,13 @@ import Alert from '@/elements/feedback/Alert.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import ContextMenu, { ContextMenuItem } from '@/elements/overlays/ContextMenu.tsx';
 import Anchor from '@/elements/typography/Anchor.tsx';
+import { ensureReauthentication } from '@/lib/auth/ensureReauthentication.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardOAuthLinkTableColumns } from '@/lib/tableColumns.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
+import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import OAuthLinkActionBar from './OAuthLinkActionBar.tsx';
 import OAuthLinkRow from './OAuthLinkRow.tsx';
@@ -23,6 +25,7 @@ import { useOAuthLinkRemoval } from './useOAuthLinkRemoval.ts';
 export default function DashboardOAuthLinks() {
   const { t, tReact } = useTranslations();
   const navigate = useNavigate();
+  const toastAction = useToastAction();
 
   const { data: oAuthProviders = [] } = useResource({
     queryKey: queryKeys.user.oauthLinks.providers(),
@@ -50,7 +53,10 @@ export default function DashboardOAuthLinks() {
     type: 'action',
     icon: faFingerprint,
     label: t('pages.account.oauthLinks.button.connectTo', { provider: provider.name }),
-    onClick: () => window.location.replace(`/api/auth/oauth/redirect/${provider.uuid}`),
+    onClick: () =>
+      toastAction.safe(ensureReauthentication('full')).then((confirmed) => {
+        if (confirmed) window.location.replace(`/api/auth/oauth/redirect/${provider.uuid}`);
+      }),
     disabled: !provider.linkViewable,
     tooltip: !provider.linkViewable ? t('pages.account.oauthLinks.tooltip.notLinkable', {}) : undefined,
     color: 'gray',

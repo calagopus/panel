@@ -5,9 +5,7 @@ pub mod checkpoint;
 mod security_key;
 
 mod post {
-    use crate::routes::api::auth::login::checkpoint::{
-        TwoFactorRequiredJwt, available_methods, two_factor_unprovable,
-    };
+    use crate::routes::api::auth::login::checkpoint::TwoFactorRequiredJwt;
     use axum::http::StatusCode;
     use compact_str::ToCompactString;
     use garde::Validate;
@@ -16,8 +14,10 @@ mod post {
         ApiError, GetState,
         jwt::BasePayload,
         models::{
-            CreatableModel, IntoApiObject, user::User, user_activity::UserActivity,
-            user_session::UserSession,
+            CreatableModel, IntoApiObject,
+            user::User,
+            user_activity::UserActivity,
+            user_session::{ReauthenticationFactors, ReauthenticationProof, UserSession},
         },
         response::{ApiResponse, ApiResponseResult},
         settings::app::TwoFactorMethod,
@@ -115,15 +115,21 @@ mod post {
         }
 
         let settings = state.settings.get().await?;
-        let methods = available_methods(&user, &settings);
+        let methods = user.checkpoint_two_factor_methods(&settings);
 
-        if two_factor_unprovable(&user, &settings) {
+        if user.two_factor_unprovable(&settings) {
             return ApiResponse::error(
                 "two-factor authentication is required for this account, sign in with a security key",
             )
             .with_status(StatusCode::BAD_REQUEST)
             .ok();
         }
+
+        let reauthentication_level =
+            ReauthenticationFactors::new(&user, &settings).level(&ReauthenticationProof {
+                password: true,
+                ..Default::default()
+            });
 
         drop(settings);
 
@@ -140,6 +146,7 @@ mod post {
                     jwt_id: user.uuid.to_compact_string(),
                 },
                 user_uuid: user.uuid,
+                password_verified: true,
             })?;
 
             if let Err(err) = UserActivity::create(
@@ -190,6 +197,7 @@ mod post {
                         .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                         .unwrap_or("unknown")
                         .into(),
+                    reauthentication_level,
                 },
             )
             .await?;

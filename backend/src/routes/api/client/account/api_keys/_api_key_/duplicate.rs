@@ -12,6 +12,7 @@ mod post {
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
             user_api_key::{DuplicateUserApiKeyOptions, UserApiKey},
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -90,6 +91,10 @@ mod post {
             .with_status(StatusCode::FORBIDDEN)
             .ok();
         }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let api_keys_lock = state
             .cache

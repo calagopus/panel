@@ -3,7 +3,6 @@ import { axiosInstance } from '@/api/axios.ts';
 import { serializeForApi } from '@/lib/serialization/api-transform.ts';
 
 const updatePasswordSchema = z.object({
-  password: z.string(),
   newPassword: z.string(),
 });
 

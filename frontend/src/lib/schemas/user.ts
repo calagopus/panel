@@ -30,6 +30,8 @@ export const userSchema = z.looseObject({
 
 export const twoFactorMethod = z.enum(['totp', 'security_key', 'email']);
 
+export const reauthenticationLevel = z.enum(['any', 'full']);
+
 export const fullUserSchema = z.lazy(() =>
   userSchema.extend({
     email: z.string(),

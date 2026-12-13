@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'pathe';
 import { ReactNode } from 'react';
 import { z } from 'zod';
 import uploadAssets from '@/api/admin/assets/uploadAssets.ts';
-import { axiosInstance, httpErrorToHuman } from '@/api/axios.ts';
+import { axiosInstance, httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import getFileUploadUrl from '@/api/server/files/getFileUploadUrl.ts';
 import {
   conflictOffset,
@@ -479,12 +479,6 @@ function settleBatches(): void {
     handlerFor(destination).onBatchComplete(destination);
     if (fileCount > 0) externals?.onUploadsComplete(destination, fileCount);
   });
-}
-
-export function isCancelledError(error: unknown): boolean {
-  return error instanceof AxiosError
-    ? error.code === 'ERR_CANCELED' || error.code === 'CanceledError'
-    : error instanceof Error && (error as Error & { code?: string }).code === 'ERR_CANCELED';
 }
 
 function handleUploadError(error: unknown, batchId: string, markError: () => void): void {

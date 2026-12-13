@@ -27,6 +27,9 @@ pub struct AppSettingsRatelimits {
 
     pub client: RatelimitConfiguration,
     pub client_account_email_resend_verification: RatelimitConfiguration,
+    pub client_account_reauthentication: RatelimitConfiguration,
+    pub client_account_reauthentication_email: RatelimitConfiguration,
+    pub client_account_reauthentication_security_key: RatelimitConfiguration,
     pub client_servers_backups_create: RatelimitConfiguration,
     pub client_servers_files_pull: RatelimitConfiguration,
     pub client_servers_files_pull_query: RatelimitConfiguration,
@@ -74,6 +77,18 @@ impl SettingsSerializeExt for AppSettingsRatelimits {
             .write_serde_setting(
                 "client_account_email_resend_verification",
                 &self.client_account_email_resend_verification,
+            )?
+            .write_serde_setting(
+                "client_account_reauthentication",
+                &self.client_account_reauthentication,
+            )?
+            .write_serde_setting(
+                "client_account_reauthentication_email",
+                &self.client_account_reauthentication_email,
+            )?
+            .write_serde_setting(
+                "client_account_reauthentication_security_key",
+                &self.client_account_reauthentication_security_key,
             )?
             .write_serde_setting(
                 "client_servers_backups_create",
@@ -143,6 +158,18 @@ impl AppSettingsRatelimits {
             client_account_email_resend_verification: RatelimitConfiguration {
                 hits: 10,
                 window_seconds: 3600,
+            },
+            client_account_reauthentication: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            client_account_reauthentication_email: RatelimitConfiguration {
+                hits: 5,
+                window_seconds: 900,
+            },
+            client_account_reauthentication_security_key: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
             },
             client_servers_backups_create: RatelimitConfiguration {
                 hits: 4,
@@ -250,6 +277,24 @@ impl SettingsDeserializeExt for AppSettingsRatelimitsDeserializer {
                 .unwrap_or(RatelimitConfiguration {
                     hits: 10,
                     window_seconds: 3600,
+                }),
+            client_account_reauthentication: deserializer
+                .read_serde_setting("client_account_reauthentication")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 10,
+                    window_seconds: 300,
+                }),
+            client_account_reauthentication_email: deserializer
+                .read_serde_setting("client_account_reauthentication_email")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 5,
+                    window_seconds: 900,
+                }),
+            client_account_reauthentication_security_key: deserializer
+                .read_serde_setting("client_account_reauthentication_security_key")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 10,
+                    window_seconds: 300,
                 }),
             client_servers_backups_create: deserializer
                 .read_serde_setting("client_servers_backups_create")

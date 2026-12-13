@@ -10,6 +10,7 @@ mod logout;
 mod oauth_links;
 mod password;
 mod password_login;
+mod reauthentication;
 mod security_keys;
 mod sessions;
 mod settings;
@@ -160,8 +161,7 @@ mod patch {
 mod delete {
     use axum::http::StatusCode;
     use axum_extra::extract::cookie::{Cookie, SameSite};
-    use garde::Validate;
-    use serde::{Deserialize, Serialize};
+    use serde::Serialize;
     use shared::{
         ApiError, GetState,
         models::{
@@ -169,41 +169,27 @@ mod delete {
             admin_activity::{AdminActivity, CreateAdminActivityOptions},
             server::Server,
             user::{GetPermissionManager, GetUser},
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
-
-    #[derive(ToSchema, Validate, Deserialize)]
-    pub struct Payload {
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
-    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {}
 
     #[utoipa::path(delete, path = "/", responses(
         (status = OK, body = inline(Response)),
-        (status = BAD_REQUEST, body = ApiError),
         (status = FORBIDDEN, body = ApiError),
         (status = CONFLICT, body = ApiError),
-    ), request_body = inline(Payload))]
+    ))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         user: GetUser,
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
-        shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
-        if let Err(errors) = shared::utils::validate_data(&data) {
-            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
-                .with_status(StatusCode::BAD_REQUEST)
-                .ok();
-        }
-
         if !permissions.scope().is_session() {
             return ApiResponse::error("accounts can only be deleted from a session")
                 .with_status(StatusCode::FORBIDDEN)
@@ -243,14 +229,9 @@ mod delete {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .consume_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         user.delete(&state, ()).await?;
 
@@ -325,6 +306,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest("/email", email::router(state))
         .nest("/password", password::router(state))
         .nest("/password-login", password_login::router(state))
+        .nest("/reauthentication", reauthentication::router(state))
         .nest("/two-factor", two_factor::router(state))
         .nest("/security-keys", security_keys::router(state))
         .nest("/oauth-links", oauth_links::router(state))

@@ -12,6 +12,7 @@ mod put {
             node::{Node, PermissionsInvalidation},
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -21,9 +22,6 @@ mod put {
     pub struct Payload {
         #[garde(skip)]
         disabled: bool,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -77,14 +75,9 @@ mod put {
             }
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         sqlx::query!(
             "UPDATE users

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_security_keys\n                    SET passkey = $2, last_used = NOW()\n                    WHERE user_security_keys.uuid = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb0bb7276d06d3973d00f04b526725b62919772fd8054fe750b9043dbb127fad"
+}

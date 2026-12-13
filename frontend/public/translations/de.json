@@ -387,7 +387,14 @@
         "clearUserFilter": "Benutzerfilter löschen",
         "deleteFailedBackups": "{count} fehlgeschlagene löschen",
         "retryFailedDeletions": "Fehlgeschlagene Löschungen wiederholen ({count})",
-        "verifyConnection": "Verbindung verifizieren"
+        "verifyConnection": "Verbindung verifizieren",
+        "usePassword": "Passwort verwenden",
+        "useRecoveryCode": "Wiederherstellungscode verwenden",
+        "useEmail": "Code per E-Mail senden",
+        "useTotp": "Authenticator-App verwenden",
+        "sendCode": "Code senden",
+        "resendCode": "Code erneut senden",
+        "resendCodeIn": "Code erneut senden ({seconds}s)"
       },
       "alert": {
         "error": "Fehler",
@@ -398,6 +405,10 @@
       },
       "divider": {
         "or": "ODER"
+      },
+      "twoFactor": {
+        "enterTotpCode": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+        "enterEmailCode": "Gib den 6-stelligen Code ein, den wir an deine E-Mail-Adresse gesendet haben."
       },
       "input": {
         "search": "Suchen..."
@@ -599,6 +610,7 @@
         "failedBackupDeletionStarted": "Lösche {items} mit fehlgeschlagenem Status im Hintergrund.",
         "failedDeletionRetryStarted": "Wiederhole die Löschung für {items} im Hintergrund.",
         "requestBlockedByExtension": "Diese Anfrage wurde von einer Erweiterung blockiert.",
+        "reauthenticationCancelled": "Die Identitätsbestätigung wurde abgebrochen.",
         "downloadStarted": "Download gestartet.",
         "invalidYaml": "Ungültiges YAML: {error}"
       },
@@ -714,9 +726,7 @@
         "locked": "Gesperrt",
         "portRanges": "Port-Bereiche",
         "portRangesPlaceholder": "Port-Bereiche (z.B. 3000-4000)",
-        "currentPassword": "Aktuelles Passwort",
         "confirmPassword": "Passwort bestätigen",
-        "passwordRequired": "Passwort ist erforderlich",
         "authenticationCode": "Authentifizierungs-Code",
         "restoreStartup": "Den Startbefehl, das Image und die Variablen aus diesem Backup wiederherstellen.",
         "lineContains": "Zeile enthält",
@@ -1283,6 +1293,40 @@
       "captcha": {
         "loadFailed": "Das Captcha konnte nicht geladen werden. Eine Browser-Erweiterung wie ein Werbeblocker blockiert es möglicherweise, deaktiviere sie für diese Seite und versuche es erneut."
       },
+      "reauthentication": {
+        "title": "Bestätige deine Identität",
+        "step": {
+          "password": {
+            "any": "Gib dein Passwort ein, um fortzufahren.",
+            "full": "Gib dein Passwort ein und bestätige danach mit deinem zweiten Faktor."
+          },
+          "email": "Wir können dir einen Einmalcode per E-Mail senden, um deine Identität zu bestätigen.",
+          "recovery": "Gib einen deiner Wiederherstellungscodes ein.",
+          "securityKey": "Verwende einen deiner Sicherheitsschlüssel, um fortzufahren.",
+          "oauth": "Melde dich erneut bei deinem Anbieter an, um fortzufahren."
+        },
+        "button": {
+          "useSecurityKey": "Sicherheitsschlüssel verwenden",
+          "continueWith": "Weiter mit {name}",
+          "confirm": "Bestätigen"
+        },
+        "form": {
+          "passwordPlaceholder": "Dein Passwort",
+          "recoveryCodePlaceholder": "Wiederherstellungscode"
+        },
+        "error": {
+          "notSupported": "Dein Browser unterstützt keine Sicherheitsschlüssel.",
+          "cancelled": "Die Anfrage an den Sicherheitsschlüssel wurde abgebrochen.",
+          "insufficient": "Diese Aktion erfordert eine stärkere Bestätigung. Verwende einen Sicherheitsschlüssel oder gib dein Passwort und einen Code ein.",
+          "noMethods": "Dein Konto hat keine Anmeldemethode, mit der du deine Identität bestätigen kannst."
+        },
+        "alert": {
+          "label": "Noch {time} bestätigt",
+          "end": "Identitätsbestätigung beenden",
+          "any": "Du hast deine Identität mit einem Faktor bestätigt. Aktionen, die einen Faktor erfordern, fragen nicht erneut, bis der Timer abläuft.",
+          "full": "Du hast deine Identität vollständig bestätigt. Sensible Kontoänderungen fragen nicht erneut, bis der Timer abläuft."
+        }
+      },
       "screenBlock": {
         "permissionDenied": {
           "title": "Zugriff verweigert",
@@ -1694,8 +1738,7 @@
               "title": "Mit Passkey authentifizieren",
               "subtitle": "Wir haben einen Passkey für {username} gefunden",
               "button": {
-                "usePasskey": "Passkey verwenden",
-                "usePassword": "Passwort verwenden"
+                "usePasskey": "Passkey verwenden"
               }
             },
             "password": {
@@ -1713,22 +1756,12 @@
             "totp": {
               "title": "Zwei-Faktor-Authentifizierung",
               "welcomeBack": "Willkommen zurück, {username}!",
-              "enterCode": "Gib den 6-stelligen Code aus deiner Authenticator-App ein",
               "button": {
-                "verify": "Code überprüfen",
-                "useRecoveryCode": "Wiederherstellungscode verwenden",
-                "useTotp": "TOTP verwenden"
+                "verify": "Code überprüfen"
               }
             },
             "email": {
-              "subtitle": "Wir können dir einen Einmalcode per E-Mail senden, um die Anmeldung abzuschließen.",
-              "enterCode": "Gib den 6-stelligen Code ein, den wir an deine E-Mail-Adresse gesendet haben",
-              "button": {
-                "useEmail": "Code per E-Mail senden",
-                "sendCode": "Code senden",
-                "resend": "Code erneut senden",
-                "resendIn": "Code erneut senden ({seconds}s)"
-              }
+              "subtitle": "Wir können dir einen Einmalcode per E-Mail senden, um die Anmeldung abzuschließen."
             },
             "totpRecovery": {
               "subtitle": "Gib einen Wiederherstellungscode ein",
@@ -2839,6 +2872,8 @@
                   "bannerLight": "Banner (Helles Design)",
                   "sessionCookie": "Session-Cookie",
                   "sessionDurationSeconds": "Sitzungsdauer (Sekunden)",
+                  "reauthenticationWindowSeconds": "Zeitfenster für erneute Bestätigung (Sekunden)",
+                  "reauthenticationWindowSecondsDescription": "Wie lange eine bestätigte Identität für sensible Kontoänderungen gültig bleibt, bevor der Benutzer sie erneut bestätigen muss. Das Löschen des Kontos, das Deaktivieren der Zwei-Faktor-Authentifizierung oder das Entfernen eines Sicherheitsschlüssels erfordert immer eine neue Bestätigung.",
                   "twoFactorRequirement": "Zwei-Faktor-Authentifizierung-Anforderung",
                   "emailTwoFactorEnabled": "E-Mail-Zwei-Faktor",
                   "emailTwoFactorEnabledDescription": "Erlaubt Benutzern, einen einmaligen Anmeldecode per E-Mail zu erhalten. Erfordert einen konfigurierten Mail-Transport.",

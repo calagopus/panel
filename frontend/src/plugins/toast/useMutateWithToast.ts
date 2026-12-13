@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 
 export function useMutateWithToast() {
@@ -10,7 +10,7 @@ export function useMutateWithToast() {
       promise
         .then((result) => onSuccess?.(result))
         .catch((error) => {
-          addToast(httpErrorToHuman(error), 'error');
+          if (!isCancelledError(error)) addToast(httpErrorToHuman(error), 'error');
           onError?.(error);
         });
     },

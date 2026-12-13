@@ -8,11 +8,12 @@ import ContentContainer from '@/elements/containers/ContentContainer.tsx';
 import Copyright from '@/elements/Copyright.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import Select from '@/elements/input/Select.tsx';
+import { stepEase, StepMotionProvider } from '@/elements/motion/StepMotion.tsx';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
-import { authEase, AuthMotionProvider, useRouteDirection } from './AuthMotion.tsx';
+import { useRouteDirection } from './AuthMotion.tsx';
 
 let introPlayed = false;
 
@@ -62,7 +63,7 @@ function AuthWrapper(props: Props) {
 
   return (
     <ContentContainer title={settings.app.name}>
-      <AuthMotionProvider>
+      <StepMotionProvider>
         <div ref={containerRef} className='flex flex-col overflow-auto h-(--auth-page-height)'>
           <div className='m-auto flex flex-col items-center px-2 md:px-0 max-w-100 w-full'>
             <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
@@ -72,7 +73,7 @@ function AuthWrapper(props: Props) {
               className='mb-5 w-full sm:w-fit'
               initial={playIntro ? { opacity: 0, scale: 0.85, y: 8 } : false}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: authEase }}
+              transition={{ duration: 0.5, ease: stepEase }}
             >
               <AppIcon className='w-full sm:w-fit' />
             </m.div>
@@ -81,7 +82,7 @@ function AuthWrapper(props: Props) {
               className='flex flex-col items-center w-full'
               initial={playIntro || routeDirection === 0 ? { opacity: 0, y: 14 } : false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: playIntro ? 0.12 : 0, ease: authEase }}
+              transition={{ duration: 0.4, delay: playIntro ? 0.12 : 0, ease: stepEase }}
             >
               {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
 
@@ -120,7 +121,7 @@ function AuthWrapper(props: Props) {
             <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
           </div>
         </div>
-      </AuthMotionProvider>
+      </StepMotionProvider>
     </ContentContainer>
   );
 }

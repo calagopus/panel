@@ -12,6 +12,7 @@ mod post {
             CreatableModel, IntoApiObject,
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
+            user_session::UserSessionReauthenticationLevel,
             user_ssh_key::UserSshKey,
         },
         prelude::AsyncIteratorExt,
@@ -52,6 +53,7 @@ mod post {
     #[utoipa::path(post, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
         (status = NOT_FOUND, body = ApiError),
         (status = CONFLICT, body = ApiError),
         (status = EXPECTATION_FAILED, body = ApiError),
@@ -77,6 +79,10 @@ mod post {
                 .with_status(StatusCode::CONFLICT)
                 .ok();
         }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let ssh_keys_lock = state
             .cache

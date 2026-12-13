@@ -1,7 +1,7 @@
 import { DefaultMantineColor, ModalProps } from '@mantine/core';
 import { MouseEvent as ReactMouseEvent, ReactNode, useCallback, useState } from 'react';
 import { makeComponentHookable } from 'shared';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -28,7 +28,9 @@ function ConfirmationModal({ confirm, confirmColor = 'red', onConfirmed, childre
         setLoading(true);
 
         Promise.resolve(res)
-          .catch((error) => addToast(httpErrorToHuman(error), 'error'))
+          .catch((error) => {
+            if (!isCancelledError(error)) addToast(httpErrorToHuman(error), 'error');
+          })
           .finally(() => setLoading(false));
       }
     },

@@ -12,6 +12,7 @@ import login from '@/api/auth/login.ts';
 import postDiscoverableSecurityKeyChallenge from '@/api/auth/postDiscoverableSecurityKeyChallenge.ts';
 import postSecurityKeyChallenge from '@/api/auth/postSecurityKeyChallenge.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
+import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Captcha, { useCaptcha } from '@/elements/captcha/Captcha.tsx';
 import PasskeyAnimation, {
@@ -25,6 +26,7 @@ import PasswordInput from '@/elements/input/PasswordInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
+import { StepItem, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { webauthnErrorMessage } from '@/lib/auth/webauthn.ts';
 import { authPasswordSchema, authUsernameSchema } from '@/lib/schemas/auth.ts';
@@ -33,17 +35,8 @@ import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
-import {
-  AuthAlerts,
-  authRouteState,
-  StepCard,
-  StepHeader,
-  StepItem,
-  useShake,
-  useStepDirection,
-} from './AuthMotion.tsx';
+import { AuthAlerts, authRouteState, StepCard, StepHeader, useRouteDirection } from './AuthMotion.tsx';
 import AuthWrapper from './AuthWrapper.tsx';
-import OAuthProviderButton from './OAuthProviderButton.tsx';
 
 type LoginUser = Parameters<ReturnType<typeof useAuth>['doLogin']>[0];
 
@@ -72,7 +65,8 @@ export default function Login() {
 
   const passkeyCeremonyActive = passkeyState !== 'idle';
   const view = step === 'username' && passkeyCeremonyActive ? 'username-passkey' : step;
-  const direction = useStepDirection(viewOrder, view);
+  const routeDirection = useRouteDirection();
+  const direction = useStepDirection(viewOrder, view, routeDirection);
 
   const usernameForm = useForm({
     initialValues: {
@@ -471,7 +465,7 @@ export default function Login() {
                       size='md'
                       fullWidth
                     >
-                      {t('pages.auth.login.step.passkey.button.usePassword', {})}
+                      {t('common.button.usePassword', {})}
                     </Button>
                   </StepItem>
                 )}
