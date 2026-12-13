@@ -433,9 +433,7 @@
         "locked": "Låst",
         "portRanges": "Portintervaller",
         "portRangesPlaceholder": "Portintervaller (f.eks. 3000-4000)",
-        "currentPassword": "Nuværende adgangskode",
         "confirmPassword": "Bekræft adgangskode",
-        "passwordRequired": "Adgangskode er påkrævet",
         "authenticationCode": "Godkendelseskode",
         "restoreStartup": "Gendan opstartskommandoen, imaget og variablerne fra denne backup.",
         "lineContains": "Linje indeholder",
@@ -1131,8 +1129,7 @@
               "title": "Log ind med passkey",
               "subtitle": "Vi fandt en passkey tilknyttet {username}",
               "button": {
-                "usePasskey": "Brug passkey",
-                "usePassword": "Brug adgangskode"
+                "usePasskey": "Brug passkey"
               }
             },
             "password": {
@@ -1149,22 +1146,12 @@
             "totp": {
               "title": "Tofaktorgodkendelse",
               "welcomeBack": "Velkommen tilbage, {username}!",
-              "enterCode": "Indtast den 6-cifrede kode fra din authenticator-app",
               "button": {
-                "verify": "Verificér kode",
-                "useRecoveryCode": "Brug gendannelseskode",
-                "useTotp": "Brug TOTP"
+                "verify": "Verificér kode"
               }
             },
             "email": {
-              "subtitle": "Vi kan sende dig en engangskode på e-mail for at fuldføre login.",
-              "enterCode": "Indtast den 6-cifrede kode, vi har sendt til din e-mailadresse",
-              "button": {
-                "useEmail": "Send mig en kode på e-mail",
-                "sendCode": "Send kode",
-                "resend": "Send kode igen",
-                "resendIn": "Send kode igen ({seconds}s)"
-              }
+              "subtitle": "Vi kan sende dig en engangskode på e-mail for at fuldføre login."
             },
             "totpRecovery": {
               "subtitle": "Indtast en gendannelseskode",

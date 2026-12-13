@@ -191,6 +191,22 @@
       "many": "{count} サブユーザー",
       "other": "{count} サブユーザー"
     },
+    "teamMember": {
+      "zero": "{count} メンバー",
+      "one": "{count} メンバー",
+      "two": "{count} メンバー",
+      "few": "{count} メンバー",
+      "many": "{count} メンバー",
+      "other": "{count} メンバー"
+    },
+    "teamPreset": {
+      "zero": "{count} プリセット",
+      "one": "{count} プリセット",
+      "two": "{count} プリセット",
+      "few": "{count} プリセット",
+      "many": "{count} プリセット",
+      "other": "{count} プリセット"
+    },
     "mount": {
       "zero": "{count} マウント",
       "one": "{count} マウント",
@@ -230,6 +246,46 @@
       "few": "{count} コマンドスニペット",
       "many": "{count} コマンドスニペット",
       "other": "{count} コマンドスニペット"
+    },
+    "serverGroup": {
+      "zero": "{count} サーバーグループ",
+      "one": "{count} サーバーグループ",
+      "two": "{count} サーバーグループ",
+      "few": "{count} サーバーグループ",
+      "many": "{count} サーバーグループ",
+      "other": "{count} サーバーグループ"
+    },
+    "securityKey": {
+      "zero": "{count} セキュリティキー",
+      "one": "{count} セキュリティキー",
+      "two": "{count} セキュリティキー",
+      "few": "{count} セキュリティキー",
+      "many": "{count} セキュリティキー",
+      "other": "{count} セキュリティキー"
+    },
+    "scheduleStep": {
+      "zero": "{count} ステップ",
+      "one": "{count} ステップ",
+      "two": "{count} ステップ",
+      "few": "{count} ステップ",
+      "many": "{count} ステップ",
+      "other": "{count} ステップ"
+    },
+    "backupGroup": {
+      "zero": "{count} バックアップグループ",
+      "one": "{count} バックアップグループ",
+      "two": "{count} バックアップグループ",
+      "few": "{count} バックアップグループ",
+      "many": "{count} バックアップグループ",
+      "other": "{count} バックアップグループ"
+    },
+    "firewallRule": {
+      "zero": "{count} ファイアウォールルール",
+      "one": "{count} ファイアウォールルール",
+      "two": "{count} ファイアウォールルール",
+      "few": "{count} ファイアウォールルール",
+      "many": "{count} ファイアウォールルール",
+      "other": "{count} ファイアウォールルール"
     }
   },
   "translations": {
@@ -524,9 +580,7 @@
         "locked": "ロック済み",
         "portRanges": "ポート範囲",
         "portRangesPlaceholder": "ポート範囲（例: 3000-4000）",
-        "currentPassword": "現在のパスワード",
         "confirmPassword": "パスワードの確認",
-        "passwordRequired": "パスワードは必須です",
         "authenticationCode": "認証コード",
         "restoreStartup": "このバックアップから起動コマンド、イメージ、環境変数を復元する。",
         "lineContains": "行に含まれる文字列",
@@ -1343,8 +1397,7 @@
               "title": "パスキーで認証",
               "subtitle": "{username} に関連付けられたパスキーが見つかりました",
               "button": {
-                "usePasskey": "パスキーを使用",
-                "usePassword": "パスワードを使用"
+                "usePasskey": "パスキーを使用"
               }
             },
             "password": {
@@ -1361,22 +1414,12 @@
             "totp": {
               "title": "二要素認証",
               "welcomeBack": "おかえりなさい、{username}！",
-              "enterCode": "認証アプリに表示されている6桁のコードを入力してください",
               "button": {
-                "verify": "コードを検証",
-                "useRecoveryCode": "リカバリーコードを使用",
-                "useTotp": "TOTPを使用"
+                "verify": "コードを検証"
               }
             },
             "email": {
-              "subtitle": "サインインを完了するためのワンタイムコードをメールで送信できます。",
-              "enterCode": "メールアドレスに送信された6桁のコードを入力してください",
-              "button": {
-                "useEmail": "コードをメールで送信",
-                "sendCode": "コードを送信",
-                "resend": "コードを再送信",
-                "resendIn": "コードを再送信 ({seconds}秒)"
-              }
+              "subtitle": "サインインを完了するためのワンタイムコードをメールで送信できます。"
             },
             "totpRecovery": {
               "subtitle": "リカバリーコードを入力",

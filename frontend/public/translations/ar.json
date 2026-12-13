@@ -126,7 +126,6 @@
         "locked": "مقفل",
         "portRanges": "نطاقات المنافذ",
         "portRangesPlaceholder": "نطاقات المنافذ (مثلاً 3000-4000)",
-        "currentPassword": "كلمة المرور الحالية",
         "confirmPassword": "تأكيد كلمة المرور",
         "authenticationCode": "رمز المصادقة",
         "lineContains": "السطر يحتوي",
@@ -549,8 +548,7 @@
               "title": "المصادقة بمفتاح المرور",
               "subtitle": "وجدنا مفتاح مرور مرتبط بـ {username}",
               "button": {
-                "usePasskey": "استخدام مفتاح المرور",
-                "usePassword": "استخدام كلمة المرور"
+                "usePasskey": "استخدام مفتاح المرور"
               }
             },
             "password": {
@@ -567,11 +565,8 @@
             "totp": {
               "title": "المصادقة الثنائية",
               "welcomeBack": "مرحباً بعودتك {username}!",
-              "enterCode": "أدخل الرقم المكون من 6 أرقام من تطبيق المصادقة الخاص بك",
               "button": {
-                "verify": "التحقق من الرمز",
-                "useRecoveryCode": "استخدام رمز الاستعادة",
-                "useTotp": "استخدام TOTP"
+                "verify": "التحقق من الرمز"
               }
             },
             "totpRecovery": {

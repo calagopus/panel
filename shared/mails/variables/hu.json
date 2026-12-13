@@ -3,8 +3,8 @@
     "subject": "Felhasználó Létrehozva",
     "greeting": "Hello",
     "intro": "Ezt az e-mailt azért kapja, mert létrehoztak Önnek egy fiókot a<strong>{{ settings.app.name }}</strong>.",
-    "instruction": "Kérlek kattints lent a gombra hogy biztonságosan beállíts egy jelszót és hozzáférj a fiókodhoz:",
-    "button": "Jelszó beállítása",
+    "instruction": "Kérlek, kattints lent a gombra, hogy biztonságosan beállíts egy jelszót és hozzáférj a fiókodhoz:",
+    "button": "Jelszó Beállítása",
     "note": "<strong>Megjegyzés:</strong> Biztonsági okokból ez a link <strong>20 perc múlva</strong> lejár.",
     "footer": "Ha Ön nem kért ilyen fiókot, nyugodtan figyelmen kívül hagyhatja ezt az e-mailt."
   },
@@ -17,20 +17,20 @@
     "footer": "Ha nem kért jelszó-visszaállítást, kérjük, hagyja figyelmen kívül ezt az e-mailt. A jelszava változatlan marad, és fiókja biztonságban van."
   },
   "email_verification": {
-    "subject": "Hitelesítsd az email címed",
+    "subject": "Hitelesítsd Az Email Címed",
     "intro": "Kérlek erősítsd meg <strong>{{ email }}</strong> hogy az ön tulajdonában van mielőtt befejezhetné a fiókja beállítását <strong>{{ settings.app.name }}</strong>.",
-    "button": "Email hitelesítése",
+    "button": "Email Hitelesítése",
     "note": "<strong>Megjegyzés:</strong> Ez a link <strong>24 óra múlva</strong> lejár.",
     "footer": "Ha nem Ön hozta létre ezt a fiókot, illetve nem Ön kérte ezt a módosítást, kérjük, hagyja figyelmen kívül ezt az e-mailt. Semmi sem fog változni."
   },
   "two_factor_code": {
-    "subject": "A bejelentkezési kódod",
+    "subject": "A Bejelentkezési Kódod",
     "intro": "Használd ezt a kódot hogy befejezd a belépést <strong>{{ settings.app.name }}</strong>.",
     "note": "<strong>Megjegyzés:</strong> Ez a kód <strong>10 perc múlva</strong> lejár, és csak egyszer használható fel.",
     "footer": "Ha nem próbált bejelentkezni, lehetséges, hogy valaki más is ismeri a jelszavát. Javasoljuk, hogy a lehető leghamarabb változtassa meg."
   },
   "session_created": {
-    "subject": "Új munkamenet létrehozva",
+    "subject": "Új Munkamenet Létrehozva",
     "intro": "Az öm fiókja bejelentkezett innen <strong>{{ settings.app.name }}</strong>.",
     "ip_label": "IP Cím",
     "device_label": "Eszköz",
@@ -54,6 +54,17 @@
     "subject": "Eltávolítva a Szerverről",
     "intro": "Ezt az e-mailt azért kapja, mert eltávolították Önt alfelhasználóként a <strong>{{ server.name }}</strong> webhelyről.",
     "footer": "Önnek nem kell semmit tennie. Ha úgy gondolja, hogy ez tévedés volt, kérjük, forduljon a szerver rendszergazdájához további információkért."
+  },
+  "invited_to_team": {
+    "subject": "Meghívtak Egy Csapatba",
+    "intro": "Ezt az e-mailt azért kapja, <strong>{{ team.owner.username }}</strong> meghívott a csapatába <strong>{{ team.name }}</strong>.",
+    "instruction": "Kattints az alábbi gombra a meghívó megtekintéséhez. Csak akkor kapsz hozzáférést a csapat szervereihez, ha elfogadod a meghívót:",
+    "button": "Meghívó Megtekintése"
+  },
+  "removed_from_team": {
+    "subject": "Csapatból Eltávolítottak",
+    "intro": "Ezt az e-mailt azért kapod, mert kizártak a csapatból <strong>{{ team.name }}</strong>.",
+    "footer": "Önnek nem kell semmit tennie. Ha úgy gondolja, hogy ez tévedés volt, kérjük, forduljon a csapat tulajdonosához további információkért."
   },
   "server_installed": {
     "subject": "Szerver Telepítve",
