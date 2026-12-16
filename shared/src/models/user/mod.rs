@@ -875,10 +875,6 @@ impl User {
         database: &crate::database::Database,
         password: &str,
     ) -> Result<bool, crate::database::DatabaseError> {
-        if !self.has_password {
-            return Ok(true);
-        }
-
         let row = sqlx::query(
             r#"
             SELECT users.password
@@ -910,7 +906,7 @@ impl User {
         Ok(true)
     }
 
-    /// Update the User password, `None` will disallow password login and not require one when changing
+    /// Update the User password, `None` will disallow password login
     pub async fn update_password(
         &mut self,
         database: &Arc<crate::database::Database>,
@@ -961,7 +957,7 @@ impl User {
         Ok(())
     }
 
-    /// Update the User password, `None` will disallow password login and not require one when changing
+    /// Update the User password, `None` will disallow password login
     pub async fn update_password_with_transaction(
         &mut self,
         database: &crate::database::Database,
