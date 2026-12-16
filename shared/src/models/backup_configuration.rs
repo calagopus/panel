@@ -3,8 +3,8 @@ use crate::{
     prelude::*,
     response::ApiResponse,
     secret::{
-        Plain, PlainSecrets, ResolveSecrets, Secret, SecretMode, Stored, StoredSecrets,
-        ViewSecrets, same_url_origin, secrets,
+        OptionalSecret, Plain, PlainSecrets, ResolveSecrets, Secret, SecretMode, Stored,
+        StoredSecrets, ViewSecrets, same_url_origin, secrets,
     },
 };
 use aws_sdk_s3::{
@@ -196,6 +196,14 @@ pub struct BackupConfigsPbs<M: SecretMode = Stored> {
     #[schema(min_length = 64, max_length = 95)]
     #[serde(default)]
     pub fingerprint: Option<compact_str::CompactString>,
+    #[garde(length(chars, min = 1, max = 4096))]
+    #[schema(min_length = 1, max_length = 4096)]
+    #[secrets(keep_on_endpoint_change)]
+    pub encryption_key: OptionalSecret<M>,
+    #[garde(length(chars, min = 1, max = 255))]
+    #[schema(min_length = 1, max_length = 255)]
+    #[secrets(keep_on_endpoint_change)]
+    pub encryption_password: OptionalSecret<M>,
     #[garde(inner(length(chars, min = 1, max = 255)))]
     #[schema(min_length = 1, max_length = 255)]
     pub backup_id_prefix: Option<compact_str::CompactString>,
@@ -347,6 +355,8 @@ impl BackupConfigs<Plain> {
                         token_id: pbs.token_id,
                         token_secret: pbs.token_secret.into_exposed(),
                         fingerprint: pbs.fingerprint,
+                        encryption_key: pbs.encryption_key.into_exposed(),
+                        encryption_password: pbs.encryption_password.into_exposed(),
                     },
                 }
             }

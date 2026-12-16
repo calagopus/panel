@@ -21,6 +21,8 @@ mod get {
         token_id: compact_str::CompactString,
         token_secret: compact_str::CompactString,
         fingerprint: Option<compact_str::CompactString>,
+        encryption_key: Option<compact_str::CompactString>,
+        encryption_password: Option<compact_str::CompactString>,
         backup_id_prefix: Option<compact_str::CompactString>,
 
         server_uuid: Option<uuid::Uuid>,
@@ -73,6 +75,8 @@ mod get {
             token_id: pbs_configuration.token_id,
             token_secret: pbs_configuration.token_secret.into_exposed(),
             fingerprint: pbs_configuration.fingerprint,
+            encryption_key: pbs_configuration.encryption_key.into_exposed(),
+            encryption_password: pbs_configuration.encryption_password.into_exposed(),
             backup_id_prefix: pbs_configuration.backup_id_prefix,
             server_uuid: backup.0.server.map(|server| server.uuid),
             kind: backup.0.kind,

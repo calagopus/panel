@@ -28,6 +28,10 @@ import {
 } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { oobeLocationSchema } from '@/lib/schemas/oobe.ts';
 import { blankSecrets, storedSecretsKept } from '@/lib/secrets.ts';
+import {
+  backupConfigurationPbsEmptyFormValues,
+  backupConfigurationPbsFormValuesToPayload,
+} from '@/pages/admin/backup-configurations/backupConfigurationFormValues.tsx';
 import BackupKopia from '@/pages/admin/backup-configurations/forms/BackupKopia.tsx';
 import BackupPBS from '@/pages/admin/backup-configurations/forms/BackupPBS.tsx';
 import BackupRestic from '@/pages/admin/backup-configurations/forms/BackupRestic.tsx';
@@ -98,16 +102,12 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
           fingerprint: existingBackupConfig.backupConfigs.pbs.fingerprint ?? '',
           backupIdPrefix: existingBackupConfig.backupConfigs.pbs.backupIdPrefix ?? '',
           tokenSecret: null,
+          encryptionKey: null,
+          clearEncryptionKey: false,
+          encryptionPassword: null,
+          clearEncryptionPassword: false,
         }
-      : {
-          url: '',
-          datastore: '',
-          namespace: '',
-          tokenId: '',
-          tokenSecret: null,
-          fingerprint: '',
-          backupIdPrefix: '',
-        },
+      : backupConfigurationPbsEmptyFormValues,
     ...liveValidation,
     validate: zod4Resolver(adminBackupConfigurationPbsUpdateSchema),
   });
@@ -146,7 +146,9 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
             : null,
         pbs:
           form.values.backupDisk === 'proxmox-backup-server'
-            ? adminBackupConfigurationPbsUpdateSchema.parse(backupConfigPbsForm.values)
+            ? backupConfigurationPbsFormValuesToPayload(
+                adminBackupConfigurationPbsUpdateSchema.parse(backupConfigPbsForm.values),
+              )
             : null,
         kopia:
           form.values.backupDisk === 'kopia'
@@ -302,6 +304,8 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
                 secretKept={storedSecretsKept(existingBackupConfig?.backupConfigs?.pbs, backupConfigPbsForm.values, {
                   url: sameUrlOrigin,
                 })}
+                encryptionKeyKept={!!existingBackupConfig?.backupConfigs?.pbs?.encryptionKey}
+                encryptionPasswordKept={!!existingBackupConfig?.backupConfigs?.pbs?.encryptionPassword}
               />
             ) : null}
             {form.values.backupDisk === 'kopia' ? (

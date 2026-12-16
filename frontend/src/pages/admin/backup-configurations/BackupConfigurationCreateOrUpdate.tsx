@@ -37,6 +37,7 @@ import {
   backupConfigurationEmptyFormValues,
   backupConfigurationKopiaEmptyFormValues,
   backupConfigurationPbsEmptyFormValues,
+  backupConfigurationPbsFormValuesToPayload,
   backupConfigurationResticEmptyFormValues,
   backupConfigurationS3EmptyFormValues,
   backupConfigurationToFormValues,
@@ -162,7 +163,7 @@ export default function BackupConfigurationCreateOrUpdate({
   const buildBackupConfigs = () => ({
     s3: s3Form.isDirty() ? s3Form.getTransformedValues() : null,
     restic: resticForm.isDirty() ? resticForm.getTransformedValues() : null,
-    pbs: pbsForm.isDirty() ? pbsForm.getTransformedValues() : null,
+    pbs: pbsForm.isDirty() ? backupConfigurationPbsFormValuesToPayload(pbsForm.getTransformedValues()) : null,
     kopia: kopiaForm.isDirty() ? kopiaForm.getTransformedValues() : null,
   });
 
@@ -214,6 +215,10 @@ export default function BackupConfigurationCreateOrUpdate({
       pbsForm.setValues({
         ...blankNulls(configs.pbs, ['namespace', 'fingerprint', 'backupIdPrefix']),
         tokenSecret: null,
+        encryptionKey: null,
+        clearEncryptionKey: false,
+        encryptionPassword: null,
+        clearEncryptionPassword: false,
       });
     }
     if (configs?.kopia) {
@@ -364,6 +369,8 @@ export default function BackupConfigurationCreateOrUpdate({
             secretKept={storedSecretsKept(contextBackupConfiguration?.backupConfigs?.pbs, pbsForm.values, {
               url: sameUrlOrigin,
             })}
+            encryptionKeyKept={!!contextBackupConfiguration?.backupConfigs?.pbs?.encryptionKey}
+            encryptionPasswordKept={!!contextBackupConfiguration?.backupConfigs?.pbs?.encryptionPassword}
             onRemove={backupDisk !== PROVIDER_DISKS.pbs ? () => setRemoveProvider('proxmox-backup-server') : undefined}
           />
         )}

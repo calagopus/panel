@@ -6101,7 +6101,11 @@
                     "tokenSecret": "Token Secret",
                     "fingerprint": "TLS Certificate Fingerprint",
                     "fingerprintDescription": "Pins the connection to this certificate. Leave empty to validate the certificate against the system trust store instead.",
-                    "backupIdPrefix": "Backup ID Prefix"
+                    "backupIdPrefix": "Backup ID Prefix",
+                    "encryptionKey": "Encryption Key",
+                    "encryptionKeyDescription": "Proxmox Backup Server key file (JSON). Backups are encrypted on the node before upload. Keep a copy somewhere safe, encrypted backups cannot be restored without it.",
+                    "encryptionPassword": "Encryption Key Password",
+                    "encryptionPasswordDescription": "Only needed if the key file is password protected."
                   }
                 },
                 "kopia": {

@@ -11,10 +11,14 @@ type PbsFormValues = z.infer<typeof adminBackupConfigurationPbsUpdateSchema>;
 export default function BackupPBS({
   form,
   secretKept = false,
+  encryptionKeyKept = false,
+  encryptionPasswordKept = false,
   onRemove,
 }: {
   form: UseFormReturnType<PbsFormValues>;
   secretKept?: boolean;
+  encryptionKeyKept?: boolean;
+  encryptionPasswordKept?: boolean;
   onRemove?: () => void;
 }) {
   const { t } = useTranslations();
@@ -63,6 +67,25 @@ export default function BackupPBS({
       name: 'backupIdPrefix',
       label: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.backupIdPrefix', {}),
       props: { placeholder: 'calagopus' },
+    },
+    {
+      type: 'secret',
+      name: 'encryptionPassword',
+      label: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.encryptionPassword', {}),
+      description: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.encryptionPasswordDescription', {}),
+      stored: encryptionPasswordKept,
+      clearName: 'clearEncryptionPassword',
+    },
+    {
+      type: 'secret',
+      kind: 'textarea',
+      name: 'encryptionKey',
+      label: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.encryptionKey', {}),
+      description: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.encryptionKeyDescription', {}),
+      stored: encryptionKeyKept,
+      clearName: 'clearEncryptionKey',
+      rows: 6,
+      colSpan: 'full',
     },
   ];
 

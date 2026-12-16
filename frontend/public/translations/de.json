@@ -6056,7 +6056,11 @@
                     "tokenSecret": "Token-Geheimnis",
                     "fingerprint": "TLS-Zertifikat-Fingerabdruck",
                     "fingerprintDescription": "Bindet die Verbindung an dieses Zertifikat. Leer lassen, um das Zertifikat stattdessen gegen den System-Zertifikatsspeicher zu prüfen.",
-                    "backupIdPrefix": "Backup-ID-Präfix"
+                    "backupIdPrefix": "Backup-ID-Präfix",
+                    "encryptionKey": "Verschlüsselungsschlüssel",
+                    "encryptionKeyDescription": "Proxmox Backup Server-Schlüsseldatei (JSON). Backups werden vor dem Upload auf dem Node verschlüsselt. Bewahre eine Kopie sicher auf, verschlüsselte Backups können ohne sie nicht wiederhergestellt werden.",
+                    "encryptionPassword": "Passwort des Verschlüsselungsschlüssels",
+                    "encryptionPasswordDescription": "Nur nötig, wenn die Schlüsseldatei passwortgeschützt ist."
                   }
                 },
                 "kopia": {

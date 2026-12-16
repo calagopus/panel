@@ -50,6 +50,8 @@ export const adminBackupConfigurationPbsSchema = z.object({
     ),
   tokenSecret: secretSet,
   fingerprint: optionalFingerprint,
+  encryptionKey: secretSet.nullable(),
+  encryptionPassword: secretSet.nullable(),
   backupIdPrefix: z.preprocess(nullableString, z.string().max(255).nullable()),
 });
 
@@ -76,6 +78,10 @@ export const adminBackupConfigurationS3UpdateSchema = adminBackupConfigurationS3
 
 export const adminBackupConfigurationPbsUpdateSchema = adminBackupConfigurationPbsSchema.extend({
   tokenSecret: secretInput(),
+  encryptionKey: secretInput(4096).optional(),
+  clearEncryptionKey: z.boolean().optional(),
+  encryptionPassword: secretInput().optional(),
+  clearEncryptionPassword: z.boolean().optional(),
 });
 
 export const adminBackupConfigurationKopiaUpdateSchema = adminBackupConfigurationKopiaSchema.extend({

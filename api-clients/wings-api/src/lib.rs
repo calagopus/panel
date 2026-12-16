@@ -482,6 +482,10 @@ nestify::nest! {
         pub token_secret: compact_str::CompactString,
         #[schema(inline)]
         pub fingerprint: Option<compact_str::CompactString>,
+        #[schema(inline)]
+        pub encryption_key: Option<compact_str::CompactString>,
+        #[schema(inline)]
+        pub encryption_password: Option<compact_str::CompactString>,
     }
 }
 

@@ -13,7 +13,9 @@ use syn::{
 ///
 /// - `{Name}View` and `{Name}Input` aliases, the names to use in other schema-visible types.
 /// - `MapSecrets` for every mode, `ViewSecrets` for the modes it exists from and `ResolveSecrets`
-///   for `{Name}<Input>`, honoring `#[secrets(endpoint)]` fields (see `ResolveSecrets`).
+///   for `{Name}<Input>`, honoring `#[secrets(endpoint)]` fields (see `ResolveSecrets`). A secret
+///   marked `#[secrets(keep_on_endpoint_change)]` is never sent to the endpoint, so it is kept
+///   when the endpoint moves.
 /// - In place of a derived `ToSchema`, one schema per API facing mode (`{Name}` for `View`,
 ///   `{Name}Input` for `Input`), since utoipa names every instantiation of a generic alike.
 /// - `#[serde(bound = "")]`, so serde does not demand the mode markers implement its traits.
@@ -412,16 +414,26 @@ fn expand_schema(
     })
 }
 
-/// `Some(None)` for `#[secrets(endpoint)]`, `Some(Some(path))` for `#[secrets(endpoint = path)]`.
-fn endpoint(field: &Field) -> syn::Result<Option<Option<Path>>> {
-    let mut endpoint = None;
+#[derive(Default)]
+struct FieldOptions {
+    /// `Some(None)` for `#[secrets(endpoint)]`, `Some(Some(path))` for `#[secrets(endpoint = path)]`.
+    endpoint: Option<Option<Path>>,
+    keep_on_endpoint_change: bool,
+}
+
+fn field_options(field: &Field) -> syn::Result<FieldOptions> {
+    let mut options = FieldOptions::default();
     for attr in field.attrs.iter().filter(|a| a.path().is_ident("secrets")) {
         attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("keep_on_endpoint_change") {
+                options.keep_on_endpoint_change = true;
+                return Ok(());
+            }
             if !meta.path.is_ident("endpoint") {
-                return Err(meta.error("expected `endpoint`"));
+                return Err(meta.error("expected `endpoint` or `keep_on_endpoint_change`"));
             }
 
-            endpoint = Some(if meta.input.peek(Token![=]) {
+            options.endpoint = Some(if meta.input.peek(Token![=]) {
                 Some(meta.value()?.parse()?)
             } else {
                 None
@@ -430,7 +442,7 @@ fn endpoint(field: &Field) -> syn::Result<Option<Option<Path>>> {
         })?;
     }
 
-    Ok(endpoint)
+    Ok(options)
 }
 
 struct FieldParts {
@@ -624,8 +636,18 @@ fn expand_resolve_secrets(input: &DeriveInput, mode: &Ident) -> syn::Result<Toke
         let mut endpoint_members = Vec::new();
         let mut endpoint_stored = Vec::new();
         let mut comparisons = Vec::new();
+        let mut guarded = Vec::new();
         for (i, field) in fields.iter().enumerate() {
-            let Some(compare) = endpoint(field)? else {
+            let options = field_options(field)?;
+            if options.keep_on_endpoint_change && (!parts.secret[i] || options.endpoint.is_some()) {
+                return Err(syn::Error::new_spanned(
+                    field,
+                    "`keep_on_endpoint_change` only applies to secrets",
+                ));
+            }
+            guarded.push(!options.keep_on_endpoint_change);
+
+            let Some(compare) = options.endpoint else {
                 continue;
             };
             if parts.secret[i] {
@@ -643,9 +665,9 @@ fn expand_resolve_secrets(input: &DeriveInput, mode: &Ident) -> syn::Result<Toke
                 None => quote!(#binding == #stored),
             });
         }
-        let guard = comparisons
+        let same_endpoint = comparisons
             .split_first()
-            .map(|(first, rest)| quote!(if #first #(&& #rest)*));
+            .map(|(first, rest)| quote!(let __same_endpoint = #first #(&& #rest)*;));
 
         let secret_members: Vec<&TokenStream2> = parts
             .members
@@ -654,22 +676,28 @@ fn expand_resolve_secrets(input: &DeriveInput, mode: &Ident) -> syn::Result<Toke
             .filter(|(_, s)| **s)
             .map(|(m, _)| m)
             .collect();
-        let secret_stored: Vec<&Ident> = stored
+        let secret_stored: Vec<(&Ident, bool)> = stored
             .iter()
             .zip(&parts.secret)
-            .filter(|(_, s)| **s)
-            .map(|(s, _)| s)
+            .zip(&guarded)
+            .filter(|((_, s), _)| **s)
+            .map(|((s, _), g)| (s, *g))
             .collect();
 
         let take_stored = if secret_members.is_empty() {
             quote!(let _ = stored;)
         } else {
-            let somes = secret_stored
-                .iter()
-                .map(|s| quote!(::std::option::Option::Some(#s)));
+            let somes = secret_stored.iter().map(|(s, guarded)| {
+                if *guarded && same_endpoint.is_some() {
+                    quote!(__same_endpoint.then_some(#s))
+                } else {
+                    quote!(::std::option::Option::Some(#s))
+                }
+            });
             let nones = secret_stored
                 .iter()
                 .map(|_| quote!(::std::option::Option::None));
+            let secret_stored = secret_stored.iter().map(|(s, _)| s).collect::<Vec<_>>();
             quote! {
                 #[allow(unreachable_patterns)]
                 let (#(#secret_stored,)*) = match stored {
@@ -677,7 +705,10 @@ fn expand_resolve_secrets(input: &DeriveInput, mode: &Ident) -> syn::Result<Toke
                         #(#secret_members: #secret_stored,)*
                         #(#endpoint_members: #endpoint_stored,)*
                         ..
-                    }) #guard => (#(#somes,)*),
+                    }) => {
+                        #same_endpoint
+                        (#(#somes,)*)
+                    }
                     _ => (#(#nones,)*),
                 };
             }

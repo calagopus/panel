@@ -781,6 +781,16 @@ mod tests {
 
     #[secrets]
     #[derive(Serialize, Deserialize, Clone)]
+    struct Pinned<M: SecretMode> {
+        #[secrets(endpoint = same_url_origin)]
+        url: CompactString,
+        key: Secret<M>,
+        #[secrets(keep_on_endpoint_change)]
+        fingerprint: OptionalSecret<M>,
+    }
+
+    #[secrets]
+    #[derive(Serialize, Deserialize, Clone)]
     struct Parent<M: SecretMode> {
         remote: Option<Remote<M>>,
     }
@@ -799,6 +809,14 @@ mod tests {
             "port": 22,
             "key": "k",
             "token": "t",
+        }))
+    }
+
+    fn stored_pinned() -> Pinned<Plain> {
+        from_json(json!({
+            "url": "https://example.com",
+            "key": "k",
+            "fingerprint": "f",
         }))
     }
 
@@ -1286,6 +1304,45 @@ mod tests {
             input.resolve(Some(stored)).err().unwrap().to_string(),
             "remote.key: secret required"
         );
+    }
+
+    // #[secrets(keep_on_endpoint_change)]
+    #[test]
+    fn keep_on_endpoint_change_survives_while_unmarked_secrets_drop() {
+        let input: PinnedInput = from_json(json!({ "url": "https://other.com" }));
+        assert_eq!(
+            input
+                .resolve(Some(stored_pinned()))
+                .err()
+                .unwrap()
+                .to_string(),
+            "key: secret required"
+        );
+
+        let input: PinnedInput = from_json(json!({ "url": "https://other.com", "key": "new" }));
+        let resolved = input.resolve(Some(stored_pinned())).unwrap();
+        assert_eq!(resolved.key.expose(), "new");
+        assert_eq!(resolved.fingerprint.expose(), Some("f"));
+    }
+
+    #[test]
+    fn keep_on_endpoint_change_still_honours_explicit_input() {
+        let input: PinnedInput =
+            from_json(json!({ "url": "https://other.com", "key": "new", "fingerprint": null }));
+        let resolved = input.resolve(Some(stored_pinned())).unwrap();
+        assert_eq!(resolved.fingerprint.expose(), None);
+
+        let input: PinnedInput =
+            from_json(json!({ "url": "https://other.com", "key": "new", "fingerprint": "g" }));
+        let resolved = input.resolve(Some(stored_pinned())).unwrap();
+        assert_eq!(resolved.fingerprint.expose(), Some("g"));
+    }
+
+    #[test]
+    fn keep_on_endpoint_change_without_stored_value_stays_absent() {
+        let input: PinnedInput = from_json(json!({ "url": "https://other.com", "key": "new" }));
+        let resolved = input.resolve(None).unwrap();
+        assert_eq!(resolved.fingerprint.expose(), None);
     }
 
     // same_url_origin

@@ -9,6 +9,7 @@ import {
   adminBackupConfigurationSchema,
   adminBackupConfigurationUpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type BackupConfigFormValues = Partial<z.infer<typeof adminBackupConfigurationUpdateSchema>>;
@@ -46,8 +47,24 @@ export const backupConfigurationPbsEmptyFormValues: z.infer<typeof adminBackupCo
   tokenId: '',
   tokenSecret: null,
   fingerprint: '',
+  encryptionKey: null,
+  clearEncryptionKey: false,
+  encryptionPassword: null,
+  clearEncryptionPassword: false,
   backupIdPrefix: '',
 };
+
+export const backupConfigurationPbsFormValuesToPayload = ({
+  clearEncryptionKey,
+  clearEncryptionPassword,
+  ...values
+}: z.infer<typeof adminBackupConfigurationPbsUpdateSchema>): z.infer<
+  typeof adminBackupConfigurationPbsUpdateSchema
+> => ({
+  ...values,
+  encryptionKey: secretPatch(values.encryptionKey, clearEncryptionKey),
+  encryptionPassword: secretPatch(values.encryptionPassword, clearEncryptionPassword),
+});
 
 export const backupConfigurationKopiaEmptyFormValues: z.infer<typeof adminBackupConfigurationKopiaUpdateSchema> = {
   url: '',
