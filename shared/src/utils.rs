@@ -325,6 +325,66 @@ pub fn is_single_component_file_name(name: &str) -> bool {
     }
 }
 
+const MAX_DOWNLOAD_FILE_NAME_LEN: usize = 200;
+
+pub fn download_file_name(custom: Option<&str>, fallback: &str, extension: &str) -> String {
+    let stem = custom
+        .map(|custom| {
+            let sanitized: String = custom
+                .chars()
+                .map(|c| {
+                    if matches!(c, '/' | '\\') || c.is_control() {
+                        '_'
+                    } else {
+                        c
+                    }
+                })
+                .collect();
+
+            let mut stem = sanitized.trim();
+            if !extension.is_empty()
+                && let Some(split) = stem.len().checked_sub(extension.len() + 1)
+                && let Some((head, suffix)) = stem.split_at_checked(split)
+                && suffix
+                    .strip_prefix('.')
+                    .is_some_and(|suffix| suffix.eq_ignore_ascii_case(extension))
+            {
+                stem = head;
+            }
+
+            slice_up_to(stem, MAX_DOWNLOAD_FILE_NAME_LEN)
+                .trim_end_matches(['.', ' '])
+                .trim()
+                .to_string()
+        })
+        .filter(|stem| !stem.is_empty())
+        .unwrap_or_else(|| fallback.to_string());
+
+    if extension.is_empty() {
+        stem
+    } else {
+        format!("{stem}.{extension}")
+    }
+}
+
+pub fn encode_content_disposition(file_name: &str) -> String {
+    let fallback: String = file_name
+        .chars()
+        .map(|c| {
+            if !c.is_ascii() || c.is_ascii_control() || matches!(c, '"' | '\\') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+
+    format!(
+        "attachment; filename=\"{fallback}\"; filename*=UTF-8''{}",
+        urlencoding::encode(file_name)
+    )
+}
+
 /// serde-saphyr expands every alias into a full copy of its anchor, so a few hundred KB of
 /// aliases can materialize into many GB; YAML parsed by the panel never needs them.
 pub fn yaml_deserialize_options() -> serde_saphyr::Options {
@@ -361,6 +421,119 @@ pub fn process_memory_usage() -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // download_file_name
+
+    #[test]
+    fn download_file_name_none_uses_unsanitized_fallback() {
+        assert_eq!(
+            download_file_name(None, "backup-1234", "tar.gz"),
+            "backup-1234.tar.gz"
+        );
+        assert_eq!(download_file_name(None, "a/b", "zip"), "a/b.zip");
+    }
+
+    #[test]
+    fn download_file_name_sanitizes_separators_and_controls() {
+        assert_eq!(
+            download_file_name(Some("  a/b\\c\nd\u{7}e  "), "fb", "zip"),
+            "a_b_c_d_e.zip"
+        );
+    }
+
+    #[test]
+    fn download_file_name_strips_existing_extension_once_case_insensitively() {
+        assert_eq!(
+            download_file_name(Some("World.TAR.GZ"), "fb", "tar.gz"),
+            "World.tar.gz"
+        );
+        assert_eq!(
+            download_file_name(Some("x.zip.zip"), "fb", "zip"),
+            "x.zip.zip"
+        );
+        assert_eq!(download_file_name(Some("xzip"), "fb", "zip"), "xzip.zip");
+    }
+
+    #[test]
+    fn download_file_name_empty_extension_has_no_dot() {
+        assert_eq!(download_file_name(Some("name"), "fb", ""), "name");
+        assert_eq!(download_file_name(Some("file.txt"), "fb", ""), "file.txt");
+        assert_eq!(download_file_name(None, "fb", ""), "fb");
+    }
+
+    #[test]
+    fn download_file_name_empty_stem_uses_fallback() {
+        for custom in ["", "   ", ".", ". . ", ".zip", " .ZIP "] {
+            assert_eq!(
+                download_file_name(Some(custom), "fb", "zip"),
+                "fb.zip",
+                "{custom:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn download_file_name_caps_stem_on_char_boundary() {
+        assert_eq!(
+            download_file_name(Some(&"é".repeat(150)), "fb", "zip"),
+            format!("{}.zip", "é".repeat(100))
+        );
+        // byte 200 falls inside a two-byte char
+        assert_eq!(
+            download_file_name(Some(&format!("a{}", "é".repeat(150))), "fb", "zip"),
+            format!("a{}.zip", "é".repeat(99))
+        );
+        assert_eq!(
+            download_file_name(Some(&format!("{}.zip", "a".repeat(250))), "fb", "zip"),
+            format!("{}.zip", "a".repeat(200))
+        );
+    }
+
+    #[test]
+    fn download_file_name_trims_trailing_dots_left_by_the_cap() {
+        assert_eq!(
+            download_file_name(Some(&format!("{}. bbb", "a".repeat(198))), "fb", "zip"),
+            format!("{}.zip", "a".repeat(198))
+        );
+    }
+
+    // encode_content_disposition
+
+    #[test]
+    fn content_disposition_plain_ascii() {
+        assert_eq!(
+            encode_content_disposition("report.pdf"),
+            "attachment; filename=\"report.pdf\"; filename*=UTF-8''report.pdf"
+        );
+    }
+
+    #[test]
+    fn content_disposition_escapes_fallback_and_encodes_star() {
+        assert_eq!(
+            encode_content_disposition("a\"b\\c\u{1}d é"),
+            "attachment; filename=\"a_b_c_d _\"; filename*=UTF-8''a%22b%5Cc%01d%20%C3%A9"
+        );
+    }
+
+    #[test]
+    fn content_disposition_is_always_a_valid_header_value() {
+        for name in [
+            "a\r\nb",
+            "\0",
+            "\u{7f}",
+            "😀",
+            "日本語.zip",
+            "\"\\",
+            "a;b'c%d",
+            "",
+        ] {
+            let value = encode_content_disposition(name);
+            assert!(
+                axum::http::HeaderValue::from_str(&value).is_ok(),
+                "{name:?} -> {value:?}"
+            );
+        }
+    }
 
     // is_single_component_file_name
 

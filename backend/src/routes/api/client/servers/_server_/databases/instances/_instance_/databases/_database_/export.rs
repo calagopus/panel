@@ -96,11 +96,11 @@ mod get {
                 )
                 .with_header(
                     "Content-Disposition",
-                    format!(
-                        "attachment; filename=\"{}.{}\"",
+                    shared::utils::encode_content_disposition(&format!(
+                        "{}.{}",
                         db,
                         database_instance.r#type.export_extension()
-                    ),
+                    )),
                 )
                 .ok()
         })

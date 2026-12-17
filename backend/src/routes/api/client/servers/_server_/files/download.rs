@@ -28,6 +28,7 @@ mod get {
         directory: bool,
         #[serde(default)]
         archive_format: wings_api::StreamableArchiveFormat,
+        file_name: Option<compact_str::CompactString>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -64,6 +65,11 @@ mod get {
             "archive_format" = wings_api::StreamableArchiveFormat, Query,
             description = "The format of the archive to download",
             example = "tar_gz",
+        ),
+        (
+            "file_name" = Option<String>, Query,
+            description = "The file name to download as, defaults to the file, directory or a generated archive name",
+            example = "world",
         ),
     ))]
     #[allow(clippy::too_many_arguments)]
@@ -104,6 +110,7 @@ mod get {
                 ignored_files: &'a [compact_str::CompactString],
                 server_uuid: uuid::Uuid,
                 unique_id: uuid::Uuid,
+                file_name: Option<&'a str>,
                 credential: Option<uuid::Uuid>,
             }
 
@@ -127,6 +134,7 @@ mod get {
                         ignored_files: server.subuser_ignored_files.as_deref().unwrap_or(&[]),
                         server_uuid: server.uuid,
                         unique_id: uuid::Uuid::new_v4(),
+                        file_name: params.file_name.as_deref(),
                         credential: auth.api_key_uuid(),
                     },
                 )
@@ -162,6 +170,7 @@ mod get {
                 ignored_files: &'a [compact_str::CompactString],
                 server_uuid: uuid::Uuid,
                 unique_id: uuid::Uuid,
+                file_name: Option<&'a str>,
                 credential: Option<uuid::Uuid>,
             }
 
@@ -186,6 +195,7 @@ mod get {
                         ignored_files: server.subuser_ignored_files.as_deref().unwrap_or(&[]),
                         server_uuid: server.uuid,
                         unique_id: uuid::Uuid::new_v4(),
+                        file_name: params.file_name.as_deref(),
                         credential: auth.api_key_uuid(),
                     },
                 )

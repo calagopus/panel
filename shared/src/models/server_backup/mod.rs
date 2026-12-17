@@ -1116,10 +1116,23 @@ impl ServerBackup {
             let presigning_config = aws_sdk_s3::presigning::PresigningConfig::expires_in(
                 std::time::Duration::from_mins(15),
             )?;
+            let (_, extension) = file_path
+                .rsplit('/')
+                .next()
+                .and_then(|name| name.split_once('.'))
+                .unwrap_or_default();
+
             let presigned = client
                 .get_object()
                 .bucket(bucket)
                 .key(&**file_path)
+                .response_content_disposition(crate::utils::encode_content_disposition(
+                    &crate::utils::download_file_name(
+                        Some(&self.name),
+                        &self.uuid.to_compact_string(),
+                        extension,
+                    ),
+                ))
                 .presigned(presigning_config)
                 .await?;
 
@@ -1127,13 +1140,14 @@ impl ServerBackup {
         }
 
         #[derive(Serialize)]
-        struct BackupDownloadJwt {
+        struct BackupDownloadJwt<'a> {
             #[serde(flatten)]
             base: BasePayload,
 
             backup_uuid: uuid::Uuid,
             unique_id: uuid::Uuid,
             database: bool,
+            file_name: &'a str,
             credential: Option<uuid::Uuid>,
         }
 
@@ -1155,6 +1169,7 @@ impl ServerBackup {
                     backup_uuid: self.uuid,
                     unique_id: uuid::Uuid::new_v4(),
                     database: self.kind == ServerBackupKind::DatabaseInstance,
+                    file_name: &self.name,
                     credential,
                 },
             )
