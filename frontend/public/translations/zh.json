@@ -460,7 +460,6 @@
         "locked": "已鎖定",
         "portRanges": "連接埠範圍",
         "portRangesPlaceholder": "連接埠範圍（例如 3000-4000）",
-        "currentPassword": "目前密碼",
         "confirmPassword": "確認密碼",
         "authenticationCode": "驗證代碼",
         "restoreStartup": "從此備份還原啟動指令、映像檔及變數。",
@@ -1119,8 +1118,7 @@
               "title": "使用通行密鑰驗證",
               "subtitle": "我們找到與 {username} 關聯的通行密鑰",
               "button": {
-                "usePasskey": "使用通行密鑰",
-                "usePassword": "使用密碼"
+                "usePasskey": "使用通行密鑰"
               }
             },
             "password": {
@@ -1137,11 +1135,8 @@
             "totp": {
               "title": "雙因素驗證",
               "welcomeBack": "歡迎回來，{username}！",
-              "enterCode": "輸入驗證器 App 產生的 6 位數代碼",
               "button": {
-                "verify": "驗證代碼",
-                "useRecoveryCode": "使用復原代碼",
-                "useTotp": "使用 TOTP"
+                "verify": "驗證代碼"
               }
             },
             "totpRecovery": {

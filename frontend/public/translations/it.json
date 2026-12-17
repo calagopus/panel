@@ -247,7 +247,6 @@
         "databaseHost": "Host database",
         "timezone": "Fuso orario",
         "locked": "Bloccato",
-        "currentPassword": "Password attuale",
         "confirmPassword": "Conferma password",
         "authenticationCode": "Codice di autenticazione",
         "ignoredFiles": "File ignorati"

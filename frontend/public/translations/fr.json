@@ -294,9 +294,7 @@
         "locked": "Verrouillé",
         "portRanges": "Plages de ports",
         "portRangesPlaceholder": "Plages de ports (ex. 3000-4000)",
-        "currentPassword": "Mot de passe actuel",
         "confirmPassword": "Confirmer le mot de passe",
-        "passwordRequired": "Un mot de passe est requis",
         "authenticationCode": "Code d'authentification",
         "restoreStartup": "Restaurer la commande de démarrage, l'image et les variables depuis cette sauvegarde.",
         "lineContains": "La ligne contient",
@@ -885,8 +883,7 @@
               "title": "S'authentifier avec une clé d'accès",
               "subtitle": "Nous avons trouvé une clé d'accès associée à {username}",
               "button": {
-                "usePasskey": "Utiliser la clé d'accès",
-                "usePassword": "Utiliser le mot de passe"
+                "usePasskey": "Utiliser la clé d'accès"
               }
             },
             "password": {
@@ -903,19 +900,8 @@
             "totp": {
               "title": "Authentification à deux facteurs",
               "welcomeBack": "Bon retour {username} !",
-              "enterCode": "Entrez le code à 6 chiffres de votre application d'authentification",
               "button": {
-                "verify": "Vérifier le code",
-                "useRecoveryCode": "Utiliser un code de récupération",
-                "useTotp": "Utiliser le TOTP"
-              }
-            },
-            "email": {
-              "button": {
-                "useEmail": "Envoyez-moi un code par e-mail",
-                "sendCode": "Envoyer le code",
-                "resend": "Renvoyer le code",
-                "resendIn": "Renvoyer le code ({seconds}s)"
+                "verify": "Vérifier le code"
               }
             },
             "totpRecovery": {

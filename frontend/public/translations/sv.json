@@ -163,7 +163,6 @@
         "locked": "Låst",
         "portRanges": "Port Avstånd",
         "portRangesPlaceholder": "Port Avstånd (eg. 3000-4000)",
-        "currentPassword": "Nuvarande Lösenord",
         "confirmPassword": "Bekräfta Lösenord",
         "authenticationCode": "Autentiseringskod",
         "lineContains": "Linje innehåller",
@@ -573,8 +572,7 @@
               "title": "Autentisera med Passkey",
               "subtitle": "Vi hittade en passnyckel kopplad till {username}",
               "button": {
-                "usePasskey": "Använd Passkey",
-                "usePassword": "Använd Lösenord"
+                "usePasskey": "Använd Passkey"
               }
             },
             "password": {
@@ -591,11 +589,8 @@
             "totp": {
               "title": "Tvåfaktorsautentisering",
               "welcomeBack": "Välkommen tillbaka {username}!",
-              "enterCode": "Ange den 6-siffriga koden från din autentiseringsapp",
               "button": {
-                "verify": "Verifiera koden",
-                "useRecoveryCode": "Använd återställningskod",
-                "useTotp": "Använd TOTP"
+                "verify": "Verifiera koden"
               }
             },
             "totpRecovery": {

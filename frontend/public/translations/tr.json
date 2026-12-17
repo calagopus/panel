@@ -212,7 +212,6 @@
         "locked": "Kilitli",
         "portRanges": "Port Aralıkları",
         "portRangesPlaceholder": "Port Aralıkları (ör. 3000-4000)",
-        "currentPassword": "Mevcut Şifre",
         "confirmPassword": "Şifreyi Onayla",
         "authenticationCode": "Doğrulama Kodu",
         "lineContains": "Satır şunu içerir",
@@ -642,8 +641,7 @@
               "title": "Geçiş Anahtarı ile Doğrula",
               "subtitle": "{username} ile ilişkili bir geçiş anahtarı bulduk",
               "button": {
-                "usePasskey": "Geçiş Anahtarı Kullan",
-                "usePassword": "Şifre Kullan"
+                "usePasskey": "Geçiş Anahtarı Kullan"
               }
             },
             "password": {
@@ -660,11 +658,8 @@
             "totp": {
               "title": "İki Faktörlü Doğrulama",
               "welcomeBack": "Hoş geldin {username}!",
-              "enterCode": "Kimlik doğrulama uygulamanızdaki 6 haneli kodu girin",
               "button": {
-                "verify": "Kodu Doğrula",
-                "useRecoveryCode": "Kurtarma Kodu Kullan",
-                "useTotp": "TOTP Kullan"
+                "verify": "Kodu Doğrula"
               }
             },
             "totpRecovery": {
