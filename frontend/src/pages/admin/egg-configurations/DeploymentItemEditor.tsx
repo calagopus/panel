@@ -1,5 +1,6 @@
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { ReactNode } from 'react';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import AssignToVariableInput from '@/elements/input/AssignToVariableInput.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
@@ -23,11 +24,13 @@ interface DeploymentItemEditorProps {
   value: EggConfigurationDeployment;
   onChange: (value: EggConfigurationDeployment) => void;
   onRemove: () => void;
+  error?: ReactNode;
 }
 
-export default function DeploymentItemEditor({ index, value, onChange, onRemove }: DeploymentItemEditorProps) {
+export default function DeploymentItemEditor({ index, value, onChange, onRemove, error }: DeploymentItemEditorProps) {
   const { t } = useTranslations();
   const mode = value.mode;
+  const isPortOffset = mode.type === 'add_primary' || mode.type === 'subtract_primary';
 
   const handleTypeChange = (type: DeploymentModeType | null) => {
     if (!type) return;
@@ -80,6 +83,7 @@ export default function DeploymentItemEditor({ index, value, onChange, onRemove 
             max={65535}
             value={mode.endPort}
             onChange={(v) => patchMode({ endPort: Number(v) })}
+            error={error}
           />
         </Group>
       )}
@@ -90,6 +94,8 @@ export default function DeploymentItemEditor({ index, value, onChange, onRemove 
           placeholder='0'
           value={mode.value}
           onChange={(v) => patchMode({ value: Number(v) })}
+          error={error}
+          {...(isPortOffset && { min: 0, max: 65535, allowDecimal: false })}
         />
       )}
 

@@ -1,7 +1,6 @@
 import { faDocker } from '@fortawesome/free-brands-svg-icons';
 import { faPlay, faSliders } from '@fortawesome/free-solid-svg-icons';
-import debounce from 'debounce';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getVariables from '@/api/server/startup/getVariables.ts';
@@ -21,6 +20,7 @@ import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import VariableContainer from '@/elements/VariableContainer.tsx';
 import { getExcludedVariables } from '@/lib/domain/eggVariableRules.ts';
+import { useLatestSave } from '@/plugins/form/useLatestSave.ts';
 import { useKeyboardShortcut } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useBlocker } from '@/plugins/useBlocker.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -60,23 +60,52 @@ export default function ServerStartup() {
   const [variableErrors, setVariableErrors] = useState<Record<string, string>>({});
   const blocker = useBlocker(Object.keys(values).length > 0);
 
-  const setDebouncedCommand = useMemo(
-    () =>
-      debounce((command: string, revertOnError: boolean) => {
-        updateCommand(server.uuid, command)
-          .then(() => {
-            addToast(t('pages.server.startup.toast.startupCommandUpdated', {}), 'success');
-            updateServer({ startup: command });
-          })
-          .catch((msg) => {
-            addToast(httpErrorToHuman(msg), 'error');
-            if (revertOnError) {
-              setCommand(serverStoreApi.getState().server.startup);
-            }
-          });
-      }, 500),
-    [server.uuid, t, addToast, updateServer],
-  );
+  const isPredefinedCommand = (value: string) => Object.values(server.egg.startupCommands).includes(value);
+
+  const updateSavedServer = (data: Parameters<typeof updateServer>[0]) => {
+    if (serverStoreApi.getState().server.uuid === server.uuid) updateServer(data);
+  };
+
+  const { requestSave: requestCommandSave } = useLatestSave({
+    saved: server.startup,
+    delay: 500,
+    save: async (startup) => {
+      await updateCommand(server.uuid, startup);
+      addToast(t('pages.server.startup.toast.startupCommandUpdated', {}), 'success');
+      updateSavedServer({ startup });
+    },
+    onError: (error, value, superseded) => {
+      addToast(httpErrorToHuman(error), 'error');
+      if (!superseded && isPredefinedCommand(value)) {
+        setCommand(serverStoreApi.getState().server.startup);
+      }
+    },
+  });
+
+  const { requestSave: requestDockerImageSave } = useLatestSave({
+    saved: server.image,
+    save: async (image) => {
+      await updateDockerImage(server.uuid, image);
+      addToast(t('pages.server.startup.toast.dockerImageUpdated', {}), 'success');
+      updateSavedServer({ image });
+    },
+    onError: (error, _value, superseded) => {
+      addToast(httpErrorToHuman(error), 'error');
+      if (!superseded) {
+        setDockerImage(serverStoreApi.getState().server.image);
+      }
+    },
+  });
+
+  const changeCommand = (value: string) => {
+    setCommand(value);
+    requestCommandSave(value);
+  };
+
+  const changeDockerImage = (value: string) => {
+    setDockerImage(value);
+    requestDockerImageSave(value);
+  };
 
   const loadVariables = () => {
     setVariablesLoading(true);
@@ -89,28 +118,6 @@ export default function ServerStartup() {
   };
 
   useEffect(loadVariables, []);
-
-  const isPredefinedCommand = (value: string) => Object.values(server.egg.startupCommands).includes(value);
-
-  useEffect(() => {
-    if (command !== server.startup) {
-      setDebouncedCommand(command, isPredefinedCommand(command));
-    }
-  }, [command]);
-
-  useEffect(() => {
-    if (dockerImage !== server.image) {
-      updateDockerImage(server.uuid, dockerImage)
-        .then(() => {
-          addToast(t('pages.server.startup.toast.dockerImageUpdated', {}), 'success');
-          updateServer({ image: dockerImage });
-        })
-        .catch((msg) => {
-          addToast(httpErrorToHuman(msg), 'error');
-          setDockerImage(server.image);
-        });
-    }
-  }, [dockerImage]);
 
   const excludedVariables = getExcludedVariables(
     variables.map((variable) => ({ ...variable, value: values[variable.envVariable] ?? variable.value })),
@@ -221,7 +228,7 @@ export default function ServerStartup() {
                 }
 
                 setCustomCommandSelected(false);
-                setCommand(value);
+                changeCommand(value);
               }}
               mb='sm'
             />
@@ -230,7 +237,7 @@ export default function ServerStartup() {
             withAsterisk
             placeholder={t('common.form.startupCommand', {})}
             value={command}
-            onChange={(e) => setCommand(e.target.value)}
+            onChange={(e) => changeCommand(e.target.value)}
             readOnly={!canModifyStartupCommand || !server.eggConfiguration?.startupAllowCustomCommand}
             description={
               !canModifyStartupCommand
@@ -246,7 +253,7 @@ export default function ServerStartup() {
           <Select
             withAsterisk
             value={dockerImage}
-            onChange={(value) => setDockerImage(value ?? '')}
+            onChange={(value) => changeDockerImage(value ?? '')}
             data={Object.entries(server.egg.dockerImages).map(([key, value]) => ({
               value,
               label: key,

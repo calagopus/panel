@@ -1,7 +1,6 @@
 import { UseFormReturnType } from '@mantine/form';
-import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import getSchedules from '@/api/server/schedules/getSchedules.ts';
+import getAllSchedules from '@/api/server/schedules/getAllSchedules.ts';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -16,16 +15,23 @@ import {
   serverPowerActionLabelMapping,
   serverPowerStateLabelMapping,
 } from '@/lib/enums.ts';
-import { serverScheduleTriggerSchema, serverScheduleUpdateSchema } from '@/lib/schemas/server/schedules.ts';
+import { queryKeys } from '@/lib/queryKeys.ts';
+import {
+  serverScheduleResourceMetric,
+  serverScheduleTriggerSchema,
+  serverScheduleUpdateSchema,
+} from '@/lib/schemas/server/schedules.ts';
+import { useResource } from '@/plugins/resource/useResource.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
-import ResourceUsageValueInput from '../forms/ResourceUsageValueInput.tsx';
+import ResourceUsageValueInput, { withResourceMetric } from '../forms/ResourceUsageValueInput.tsx';
 import ScheduleDynamicParameterInput from '../forms/ScheduleDynamicParameterInput.tsx';
 import CronTriggerExtraForm from './CronTriggerExtraForm.tsx';
 
 export interface TriggerFormProps {
   form: UseFormReturnType<z.infer<typeof serverScheduleUpdateSchema>>;
   index: number;
+  scheduleUuid?: string;
 }
 
 function PowerActionTriggerForm({ form, index }: TriggerFormProps) {
@@ -92,21 +98,13 @@ function DatabaseBackupStatusTriggerForm({ form, index }: TriggerFormProps) {
   );
 }
 
-function ScheduleCompletionTriggerForm({ form, index }: TriggerFormProps) {
+function ScheduleCompletionTriggerForm({ form, index, scheduleUuid }: TriggerFormProps) {
   const { t } = useTranslations();
   const server = useServerStore((state) => state.server);
-  const currentSchedule = useServerStore((state) => state.schedule);
-  const [schedules, setSchedules] = useState<{ value: string; label: string }[]>([]);
-
-  useEffect(() => {
-    getSchedules(server.uuid, 1).then((page) =>
-      setSchedules(
-        page.data
-          .filter((schedule) => schedule.uuid !== currentSchedule?.uuid)
-          .map((schedule) => ({ value: schedule.uuid, label: schedule.name })),
-      ),
-    );
-  }, [server.uuid, currentSchedule?.uuid]);
+  const { data: schedules, initialLoading } = useResource({
+    queryKey: [...queryKeys.server(server.uuid).schedules.all(), 'unpaginated'],
+    queryFn: () => getAllSchedules(server.uuid),
+  });
 
   if (form.values.triggers[index].type !== 'schedule_completion') return null;
 
@@ -116,7 +114,10 @@ function ScheduleCompletionTriggerForm({ form, index }: TriggerFormProps) {
       searchable
       label={t('pages.server.schedules.triggers.scheduleCompletion.form.schedule', {})}
       className='flex-1'
-      data={schedules}
+      loading={initialLoading}
+      data={(schedules ?? [])
+        .filter((schedule) => schedule.uuid !== scheduleUuid)
+        .map((schedule) => ({ value: schedule.uuid, label: schedule.name }))}
       {...form.getInputProps(`triggers.${index}.schedule`)}
     />
   );
@@ -144,7 +145,8 @@ function ScheduleCompletionExtraForm({ form, index }: TriggerFormProps) {
 function ResourceUsageTriggerForm({ form, index }: TriggerFormProps) {
   const { t } = useTranslations();
 
-  if (form.values.triggers[index].type !== 'resource_usage') return null;
+  const trigger = form.values.triggers[index];
+  if (trigger.type !== 'resource_usage') return null;
 
   return (
     <Select
@@ -153,6 +155,13 @@ function ResourceUsageTriggerForm({ form, index }: TriggerFormProps) {
       className='flex-1'
       data={mappingToSelectData(scheduleResourceMetricLabelMapping)}
       {...form.getInputProps(`triggers.${index}.metric`)}
+      onChange={(value) =>
+        value &&
+        form.setFieldValue(
+          `triggers.${index}`,
+          withResourceMetric(trigger, value as z.infer<typeof serverScheduleResourceMetric>),
+        )
+      }
     />
   );
 }
@@ -252,10 +261,10 @@ const TRIGGER_EXTRA_FORMS: Record<ServerScheduleTriggerType, React.FC<TriggerFor
   crash: null,
 };
 
-export function TriggerInlineForm({ form, index }: TriggerFormProps) {
+export function TriggerInlineForm({ form, index, scheduleUuid }: TriggerFormProps) {
   const FormComponent = TRIGGER_INLINE_FORMS[form.values.triggers[index].type];
   if (!FormComponent) return null;
-  return <FormComponent form={form} index={index} />;
+  return <FormComponent form={form} index={index} scheduleUuid={scheduleUuid} />;
 }
 
 export function TriggerExtraForm({ form, index }: TriggerFormProps) {

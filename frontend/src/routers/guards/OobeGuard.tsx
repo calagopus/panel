@@ -6,9 +6,10 @@ export default function OobeGuard() {
   const location = useLocation();
 
   const inOobe = location.pathname.startsWith('/oobe');
+  const inCheckpoint = location.pathname === '/auth/login/checkpoint';
   const oobeCompleted = settings.oobeStep === null;
 
-  if (!oobeCompleted && !inOobe) {
+  if (!oobeCompleted && !inOobe && !inCheckpoint) {
     return <Navigate to='/oobe' />;
   }
 

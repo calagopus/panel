@@ -30,8 +30,8 @@ export default function PendingExtensionsSection({
   failedExtensions: string[];
   cancellingBuild: number | null;
   onCancelBuild: () => void;
-  onRebuild: (force: boolean) => void;
-  onRemove: (backendExtension: AdminBackendExtension, removeMigrations: boolean) => void;
+  onRebuild?: (force: boolean) => void;
+  onRemove?: (backendExtension: AdminBackendExtension, removeMigrations: boolean) => void;
   isPending: (key: string) => boolean;
 }) {
   const { t } = useTranslations();
@@ -68,25 +68,27 @@ export default function PendingExtensionsSection({
               </ConditionalTooltip>
             )}
 
-            <ConditionalTooltip
-              enabled={(!pendingExtensions.length && !removedExtensions.length && !buildFailed) || isBuilding}
-              label={
-                isBuilding
-                  ? t('pages.admin.extensions.tooltip.building', {})
-                  : t('pages.admin.extensions.tooltip.noPendingBuild', {})
-              }
-            >
-              <Button
-                color='red'
-                leftSection={<FontAwesomeIcon icon={faRefresh} />}
-                loading={isBuilding || isPending('rebuild')}
-                onClick={() => onRebuild(buildFailed)}
+            {onRebuild && (
+              <ConditionalTooltip
+                enabled={(!pendingExtensions.length && !removedExtensions.length && !buildFailed) || isBuilding}
+                label={
+                  isBuilding
+                    ? t('pages.admin.extensions.tooltip.building', {})
+                    : t('pages.admin.extensions.tooltip.noPendingBuild', {})
+                }
               >
-                {buildFailed
-                  ? t('pages.admin.extensions.button.retryBuild', {})
-                  : t('pages.admin.extensions.button.rebuild', {})}
-              </Button>
-            </ConditionalTooltip>
+                <Button
+                  color='red'
+                  leftSection={<FontAwesomeIcon icon={faRefresh} />}
+                  loading={isBuilding || isPending('rebuild')}
+                  onClick={() => onRebuild(buildFailed)}
+                >
+                  {buildFailed
+                    ? t('pages.admin.extensions.button.retryBuild', {})
+                    : t('pages.admin.extensions.button.rebuild', {})}
+                </Button>
+              </ConditionalTooltip>
+            )}
           </Group>
         </AdminCan>
       </div>
@@ -103,7 +105,7 @@ export default function PendingExtensionsSection({
               backendExtension={extension}
               isPending
               isBuildFailed={failedExtensions.includes(extension.metadataToml.packageName)}
-              onRemove={() => onRemove(extension, false)}
+              onRemove={onRemove ? () => onRemove(extension, false) : undefined}
               busy={isPending(`remove:${extension.metadataToml.packageName}`)}
             />
           ))}

@@ -10,6 +10,7 @@ import { eggConfigurationMatcherLabelMapping, mappingToSelectData } from '@/lib/
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { AdminEggConfigurationMatcher } from '@/lib/schemas/admin/eggConfigurations.ts';
 import { EggOptionGroup } from '@/plugins/useGroupedEggOptions.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Matcher = AdminEggConfigurationMatcher;
@@ -40,6 +41,9 @@ export default function EggConfigurationMatcherBuilder({
   eggsLoading,
 }: MatcherBuilderProps) {
   const { t } = useTranslations();
+  const canReadEggs = useAdminCan('eggs.read');
+  const canReadNodes = useAdminCan('nodes.read');
+  const canReadLocations = useAdminCan('locations.read');
   const page = 'pages.admin.eggConfigurations.tabs.general.page';
 
   const renderLeaf = (node: Matcher, change: (next: Matcher) => void) => (
@@ -51,6 +55,7 @@ export default function EggConfigurationMatcherBuilder({
           data={eggOptions}
           searchable
           loading={eggsLoading}
+          disabled={!canReadEggs}
           value={node.eggs}
           onChange={(eggs) => change({ ...node, eggs })}
         />
@@ -62,6 +67,7 @@ export default function EggConfigurationMatcherBuilder({
           data={eggOptions.map((group) => ({ label: group.group, value: group.nestUuid }))}
           searchable
           loading={eggsLoading}
+          disabled={!canReadEggs}
           value={node.nests}
           onChange={(nests) => change({ ...node, nests })}
         />
@@ -70,6 +76,8 @@ export default function EggConfigurationMatcherBuilder({
         <SearchableUuidMultiSelect
           label={t(`${page}.enum.matcherType.nodes`, {})}
           placeholder={t(`${page}.form.nodesPlaceholder`, {})}
+          canRequest={canReadNodes}
+          disabled={!canReadNodes}
           value={node.nodes}
           onChange={(nodes) => change({ ...node, nodes })}
           listQueryKey={queryKeys.admin.nodes.all()}
@@ -82,6 +90,8 @@ export default function EggConfigurationMatcherBuilder({
         <SearchableUuidMultiSelect
           label={t(`${page}.enum.matcherType.locations`, {})}
           placeholder={t(`${page}.form.locationsPlaceholder`, {})}
+          canRequest={canReadLocations}
+          disabled={!canReadLocations}
           value={node.locations}
           onChange={(locations) => change({ ...node, locations })}
           listQueryKey={queryKeys.admin.locations.all()}

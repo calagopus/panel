@@ -2,7 +2,7 @@ import { faAddressCard, faChevronLeft, faFloppyDisk, faRainbow } from '@fortawes
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { countryFlagCodes } from 'virtual:country-flags';
 import { z } from 'zod';
 import createBackupConfiguration from '@/api/admin/backup-configurations/createBackupConfiguration.ts';
@@ -31,6 +31,7 @@ import { blankSecrets, storedSecretsKept } from '@/lib/secrets.ts';
 import {
   backupConfigurationPbsEmptyFormValues,
   backupConfigurationPbsFormValuesToPayload,
+  backupConfigurationProviderSchemas,
 } from '@/pages/admin/backup-configurations/backupConfigurationFormValues.tsx';
 import BackupKopia from '@/pages/admin/backup-configurations/forms/BackupKopia.tsx';
 import BackupPBS from '@/pages/admin/backup-configurations/forms/BackupPBS.tsx';
@@ -49,6 +50,9 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
   const existingLocation = data.locations[0];
   const existingBackupConfig = data.locationBackupConfiguration;
   const isEdit = !!existingLocation;
+
+  const storedConfigs = existingBackupConfig?.backupConfigs;
+  const providerSchemas = useMemo(() => backupConfigurationProviderSchemas(storedConfigs), [storedConfigs]);
 
   const form = useForm<z.infer<typeof oobeLocationSchema>>({
     initialValues: {
@@ -75,7 +79,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
           partSize: 0,
         },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationS3UpdateSchema),
+    validate: zod4Resolver(providerSchemas.s3),
   });
 
   const backupConfigResticForm = useForm<z.infer<typeof adminBackupConfigurationResticUpdateSchema>>({
@@ -91,7 +95,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
           pruneJobs: [],
         },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationResticUpdateSchema),
+    validate: zod4Resolver(providerSchemas.restic),
   });
 
   const backupConfigPbsForm = useForm<z.infer<typeof adminBackupConfigurationPbsUpdateSchema>>({
@@ -109,7 +113,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
         }
       : backupConfigurationPbsEmptyFormValues,
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationPbsUpdateSchema),
+    validate: zod4Resolver(providerSchemas.pbs),
   });
 
   const backupConfigKopiaForm = useForm<z.infer<typeof adminBackupConfigurationKopiaUpdateSchema>>({
@@ -128,8 +132,16 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
           tags: {},
         },
     ...liveValidation,
-    validate: zod4Resolver(adminBackupConfigurationKopiaUpdateSchema),
+    validate: zod4Resolver(providerSchemas.kopia),
   });
+
+  const providerValid: Partial<Record<z.infer<typeof oobeLocationSchema>['backupDisk'], boolean>> = {
+    s3: backupConfigS3Form.isValid(),
+    restic: backupConfigResticForm.isValid(),
+    'proxmox-backup-server': backupConfigPbsForm.isValid(),
+    kopia: backupConfigKopiaForm.isValid(),
+  };
+  const isFormValid = form.isValid() && providerValid[form.values.backupDisk] !== false;
 
   const onSubmit = async () => {
     setLoading(true);
@@ -207,7 +219,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
         });
       }
 
-      data.refetch();
+      await data.refetch();
       onNext();
     } catch (msg) {
       setError(httpErrorToHuman(msg));
@@ -328,7 +340,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
             )}
             {canGoBack && (
               <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-                Back
+                {t('common.button.back', {})}
               </Button>
             )}
             {!isEdit && (
@@ -336,7 +348,7 @@ export default function OobeLocation({ onNext, onBack, canGoBack, skipFrom, data
                 {t('common.button.skip', {})}
               </Button>
             )}
-            <Button type='submit' disabled={!form.isValid()} loading={loading}>
+            <Button type='submit' disabled={!isFormValid} loading={loading}>
               {isEdit ? t('common.button.save', {}) : t('pages.oobe.location.button.create', {})}
             </Button>
           </Group>

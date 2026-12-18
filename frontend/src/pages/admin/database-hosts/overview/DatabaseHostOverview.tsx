@@ -41,7 +41,7 @@ function credentialsAddress(credentials: DatabaseHost['credentials']): string | 
 
 export default function DatabaseHostOverview({ databaseHost }: { databaseHost: DatabaseHost }) {
   const { t, tItem } = useTranslations();
-  const [page, setPage] = useState(1);
+  const [selectedPage, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
   const { data: version, error: versionError } = useResource({
@@ -58,6 +58,7 @@ export default function DatabaseHostOverview({ databaseHost }: { databaseHost: D
   });
 
   const address = credentialsAddress(databaseHost.credentials);
+  const page = Math.min(selectedPage, Math.max(1, Math.ceil((sizesResource.data?.length ?? 0) / perPage)));
   const totalSize = sizesResource.data?.reduce((sum, database) => sum + database.size, 0);
 
   return (
@@ -134,23 +135,23 @@ export default function DatabaseHostOverview({ databaseHost }: { databaseHost: D
                 )}
               </InfoRow>
               <InfoRow label={t('pages.admin.databaseHosts.tabs.overview.page.label.databases', {})}>
-                {sizesResource.data ? (
-                  <Text size='sm'>{sizesResource.data.length}</Text>
-                ) : sizesResource.error || databaseHost.maintenanceEnabled ? (
+                {databaseHost.maintenanceEnabled || (sizesResource.error && !sizesResource.data) ? (
                   <Text size='sm' c='dimmed'>
                     {t('pages.admin.databaseHosts.tabs.overview.page.label.unavailable', {})}
                   </Text>
+                ) : sizesResource.data ? (
+                  <Text size='sm'>{sizesResource.data.length}</Text>
                 ) : (
                   <Spinner size={16} />
                 )}
               </InfoRow>
               <InfoRow label={t('pages.admin.databaseHosts.tabs.overview.page.label.totalSize', {})}>
-                {totalSize !== undefined ? (
-                  <Text size='sm'>{bytesToString(totalSize)}</Text>
-                ) : sizesResource.error || databaseHost.maintenanceEnabled ? (
+                {databaseHost.maintenanceEnabled || (sizesResource.error && !sizesResource.data) ? (
                   <Text size='sm' c='dimmed'>
                     {t('pages.admin.databaseHosts.tabs.overview.page.label.unavailable', {})}
                   </Text>
+                ) : totalSize !== undefined ? (
+                  <Text size='sm'>{bytesToString(totalSize)}</Text>
                 ) : (
                   <Spinner size={16} />
                 )}

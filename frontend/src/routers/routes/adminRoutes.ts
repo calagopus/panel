@@ -243,7 +243,7 @@ const routes: AdminRouteDefinition[] = [
     icon: faWrench,
     path: '/settings/*',
     element: AdminSettings,
-    permission: ['settings.*'],
+    permission: ['settings.read', 'email-templates.read'],
     category: 'system',
   },
   {

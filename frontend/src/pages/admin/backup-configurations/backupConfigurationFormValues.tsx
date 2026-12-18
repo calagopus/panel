@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
 import { backupDiskLabelMapping } from '@/lib/enums.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
 import {
   adminBackupConfigurationKopiaUpdateSchema,
   adminBackupConfigurationPbsUpdateSchema,
@@ -9,7 +10,7 @@ import {
   adminBackupConfigurationSchema,
   adminBackupConfigurationUpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
-import { secretPatch } from '@/lib/secrets.ts';
+import { secretPatch, storedSecretsKept } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type BackupConfigFormValues = Partial<z.infer<typeof adminBackupConfigurationUpdateSchema>>;
@@ -73,6 +74,49 @@ export const backupConfigurationKopiaEmptyFormValues: z.infer<typeof adminBackup
   fingerprint: '',
   tags: {},
 };
+
+export const backupConfigurationSecretEndpoints = {
+  s3: { endpoint: sameUrlOrigin },
+  restic: { repository: Object.is },
+  pbs: { url: sameUrlOrigin },
+  kopia: { url: sameUrlOrigin },
+};
+
+const requireSecret = (ctx: z.core.$RefinementCtx, value: string | null, ...path: string[]) => {
+  if (value) return;
+
+  ctx.addIssue({ code: 'too_small', origin: 'string', minimum: 1, inclusive: true, input: value, path });
+};
+
+export const backupConfigurationProviderSchemas = (
+  stored: z.infer<typeof adminBackupConfigurationSchema>['backupConfigs'] | undefined,
+) => ({
+  s3: adminBackupConfigurationS3UpdateSchema.superRefine((values, ctx) => {
+    if (storedSecretsKept(stored?.s3, values, backupConfigurationSecretEndpoints.s3)) return;
+
+    requireSecret(ctx, values.accessKey, 'accessKey');
+    requireSecret(ctx, values.secretKey, 'secretKey');
+  }),
+  restic: adminBackupConfigurationResticUpdateSchema.superRefine((values, ctx) => {
+    const kept = storedSecretsKept(stored?.restic, values, backupConfigurationSecretEndpoints.restic);
+
+    for (const [key, value] of Object.entries(values.environment)) {
+      if (kept && stored?.restic?.environment[key]) continue;
+
+      requireSecret(ctx, value, 'environment', key);
+    }
+  }),
+  pbs: adminBackupConfigurationPbsUpdateSchema.superRefine((values, ctx) => {
+    if (storedSecretsKept(stored?.pbs, values, backupConfigurationSecretEndpoints.pbs)) return;
+
+    requireSecret(ctx, values.tokenSecret, 'tokenSecret');
+  }),
+  kopia: adminBackupConfigurationKopiaUpdateSchema.superRefine((values, ctx) => {
+    if (storedSecretsKept(stored?.kopia, values, backupConfigurationSecretEndpoints.kopia)) return;
+
+    requireSecret(ctx, values.password, 'password');
+  }),
+});
 
 export const backupConfigurationToFormValues = (
   backupConfiguration: z.infer<typeof adminBackupConfigurationSchema>,

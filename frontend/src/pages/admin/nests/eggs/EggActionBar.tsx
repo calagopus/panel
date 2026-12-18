@@ -104,7 +104,7 @@ export default function EggActionBar({
         callback: () => setOpenModal('delete'),
       },
     ],
-    enabled: canDelete,
+    enabled: canDelete && selectedEggs.size > 0 && openModal === null,
     deps: [],
   });
 

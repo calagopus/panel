@@ -53,8 +53,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [step, setStep] = useState<'username' | 'passkey' | 'password'>('username');
   const [oAuthProviders, setOAuthProviders] = useState<z.infer<typeof oAuthProviderSchema>[]>([]);
-  const [passkeyUuid, setPasskeyUuid] = useState('');
-  const [passkeyOptions, setPasskeyOptions] = useState<CredentialRequestOptions>();
+  const [hasPasskey, setHasPasskey] = useState(false);
   const [passkeyState, setPasskeyState] = useState<PasskeyAnimationState>('idle');
   const captcha = useCaptcha();
   const [cardRef, shakeCard] = useShake();
@@ -85,9 +84,11 @@ export default function Login() {
   });
 
   useEffect(() => {
-    getOAuthProviders().then((oAuthProviders) => {
-      setOAuthProviders(oAuthProviders);
-    });
+    getOAuthProviders()
+      .then((oAuthProviders) => {
+        setOAuthProviders(oAuthProviders);
+      })
+      .catch((err) => setError((current) => current || httpErrorToHuman(err)));
   }, []);
 
   useEffect(() => {
@@ -148,7 +149,10 @@ export default function Login() {
 
     getSecurityKeys(usernameForm.values.username)
       .then((keys) => {
-        if (keys.options.publicKey?.allowCredentials?.length === 0) {
+        const hasPasskey = keys.options.publicKey?.allowCredentials?.length !== 0;
+        setHasPasskey(hasPasskey);
+
+        if (!hasPasskey) {
           if (!settings.app.passwordLoginEnabled) {
             fail(t('pages.auth.login.error.passwordLoginDisabled', {}));
             return;
@@ -156,8 +160,6 @@ export default function Login() {
 
           setStep('password');
         } else {
-          setPasskeyUuid(keys.uuid);
-          setPasskeyOptions(keys.options);
           setStep('passkey');
 
           return runPasskeyAuth(
@@ -169,7 +171,7 @@ export default function Login() {
         }
       })
       .catch((err) => {
-        fail(err.message);
+        fail(httpErrorToHuman(err));
       })
       .finally(() => setLoading(false));
   };
@@ -234,7 +236,7 @@ export default function Login() {
 
   const doPasskeyAuth = () =>
     runPasskeyAuth(
-      () => Promise.resolve({ uuid: passkeyUuid, options: passkeyOptions }),
+      () => getSecurityKeys(usernameForm.values.username),
       postSecurityKeyChallenge,
       t('pages.auth.login.passkey.error.dismissed', {}),
     );
@@ -277,7 +279,7 @@ export default function Login() {
       const message = httpErrorToHuman(err);
       if (message === 'password login is disabled for this account') {
         setError(t('pages.auth.login.error.accountPasswordLoginDisabled', {}));
-        if (passkeyUuid) setStep('passkey');
+        if (hasPasskey) setStep('passkey');
       } else {
         fail(message);
         passwordForm.setFieldValue('password', '');

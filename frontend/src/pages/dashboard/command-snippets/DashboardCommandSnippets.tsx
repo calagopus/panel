@@ -5,6 +5,7 @@ import SelectableTable from '@/elements/data-display/SelectableTable.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardCommandSnippetTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -21,16 +22,17 @@ export default function DashboardCommandSnippets() {
     data: commandSnippets,
     tableProps,
     searchProps,
-    refetch,
+    invalidate,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.commandSnippets.all(),
     fetcher: getCommandSnippets,
   });
 
   const selection = useTableSelection({ items: commandSnippets?.data });
+  const total = useUnfilteredTotal(queryKeys.user.commandSnippets.all(), getCommandSnippets) ?? commandSnippets?.total;
   const limit = useAccountLimit({
     setting: 'maxCommandSnippetCount',
-    total: commandSnippets?.total,
+    total,
     itemKey: 'commandSnippet',
   });
 
@@ -48,7 +50,7 @@ export default function DashboardCommandSnippets() {
     >
       <CommandSnippetCreateOrUpdateModal {...modals.bind('create')} />
 
-      <CommandSnippetActionBar selection={selection} onFinished={refetch} />
+      <CommandSnippetActionBar selection={selection} onFinished={invalidate} />
 
       <SelectableTable
         selection={selection}

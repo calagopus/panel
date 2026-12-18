@@ -28,6 +28,8 @@ interface DndEggVariable extends EggVariableItem, DndItem {
 
 let nextClientId = 0;
 
+const variableKey = (variable: EggVariableItem) => variable.uuid || variable.clientId || '';
+
 const MemoizedEggVariableContainer = memo(EggVariableContainer);
 
 export default function AdminEggVariables({
@@ -80,7 +82,7 @@ export default function AdminEggVariables({
       rules: [],
       created: new Date(),
     };
-    setEggVariables([newVariable, ...eggVariables]);
+    setEggVariables((prev) => [newVariable, ...prev]);
   };
 
   const isEmpty = !loading && !error && eggVariables.length === 0;
@@ -88,7 +90,7 @@ export default function AdminEggVariables({
   const sortedEggVariables = useMemo(() => [...eggVariables].sort((a, b) => a.order - b.order), [eggVariables]);
 
   const dndEggVariables: DndEggVariable[] = useMemo(
-    () => sortedEggVariables.map((variable) => ({ ...variable, id: variable.uuid || variable.clientId || '' })),
+    () => sortedEggVariables.map((variable) => ({ ...variable, id: variableKey(variable) })),
     [sortedEggVariables],
   );
 
@@ -97,7 +99,7 @@ export default function AdminEggVariables({
       title={t('pages.admin.nests.tabs.eggs.page.tabs.variables.page.title', {})}
       titleOrder={2}
       contentRight={
-        isEmpty ? undefined : (
+        loading || error || isEmpty ? undefined : (
           <AdminCan action='eggs.update'>
             <Button onClick={addVariable} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
               {t('common.button.add', {})}
@@ -132,9 +134,12 @@ export default function AdminEggVariables({
           strategy={rectSortingStrategy}
           callbacks={{
             onDragEnd: async (reorderedVariables) => {
-              const variablesWithNewOrder = reorderedVariables.map((step, index) => ({
-                ...step,
-                order: index + 1,
+              const previousVariables = eggVariables;
+
+              let savedCount = 0;
+              const variablesWithNewOrder = reorderedVariables.map((variable) => ({
+                ...variable,
+                order: variable.uuid ? ++savedCount : savedCount,
               }));
 
               startTransition(() => {
@@ -147,7 +152,14 @@ export default function AdminEggVariables({
                 reorderedVariables.filter((s) => s.uuid).map((s) => s.uuid),
               ).catch((error) => {
                 addToast(httpErrorToHuman(error), 'error');
-                setEggVariables(eggVariables);
+                setEggVariables((prev) => {
+                  const positions = new Map(previousVariables.map((v, index) => [variableKey(v), index]));
+                  const position = (v: EggVariableItem) => positions.get(variableKey(v)) ?? previousVariables.length;
+
+                  return prev
+                    .map((v) => ({ ...v, order: previousVariables[position(v)]?.order ?? v.order }))
+                    .sort((a, b) => position(a) - position(b));
+                });
               });
             },
           }}

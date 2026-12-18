@@ -156,6 +156,7 @@ export default function AdminApiKeyCreateOrUpdateModal({ contextAdminApiKey, ...
             label={t('pages.account.apiKeys.form.adminPermissions', {})}
             permissionsMapType='adminPermissions'
             permissions={availablePermissions.adminPermissions}
+            grantablePermissions={user!.admin ? undefined : (user!.role?.adminPermissions ?? [])}
             selectedPermissions={form.values.adminPermissions}
             setSelectedPermissions={(permissions) => form.setFieldValue('adminPermissions', permissions)}
           />
@@ -164,6 +165,7 @@ export default function AdminApiKeyCreateOrUpdateModal({ contextAdminApiKey, ...
             label={t('pages.account.apiKeys.form.serverPermissions', {})}
             permissionsMapType='serverPermissions'
             permissions={availablePermissions.serverPermissions}
+            grantablePermissions={user!.admin ? undefined : (user!.role?.serverPermissions ?? [])}
             selectedPermissions={form.values.serverPermissions}
             setSelectedPermissions={(permissions) => form.setFieldValue('serverPermissions', permissions)}
           />

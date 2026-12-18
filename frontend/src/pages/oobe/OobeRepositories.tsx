@@ -1,6 +1,6 @@
 import { faCheck, faChevronLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 import createEggRepository from '@/api/admin/egg-repositories/createEggRepository.ts';
 import syncEggRepository from '@/api/admin/egg-repositories/syncEggRepository.ts';
@@ -74,6 +74,7 @@ export default function OobeRepositories({ onNext, onBack, canGoBack, skipFrom, 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
+  const imports = useRef(new Map<string, { uuid: string; synced: boolean }>());
 
   const toggleRepo = (gitRepository: string) => {
     if (installedGitUrls.has(gitRepository)) return;
@@ -87,26 +88,36 @@ export default function OobeRepositories({ onNext, onBack, canGoBack, skipFrom, 
 
     try {
       const promises = selectedRepos
-        .filter((selected) => !installedGitUrls.has(selected))
+        .filter((selected) => imports.current.has(selected) || !installedGitUrls.has(selected))
         .map(async (selected) => {
           const repo = repositories.find((r) => r.gitRepository === selected);
           if (!repo) return;
 
-          const nest = await ensureNest(repo.nestName);
-          const repository = await createEggRepository({
-            name: repo.name,
-            description: repo.description,
-            gitRepository: repo.gitRepository,
-            sshHostKey: null,
-            defaultNestUuid: nest.uuid,
-            autoSync: true,
-          });
-          await syncEggRepository(repository.uuid);
+          let imported = imports.current.get(selected);
+          if (!imported) {
+            const nest = await ensureNest(repo.nestName);
+            const repository = await createEggRepository({
+              name: repo.name,
+              description: repo.description,
+              gitRepository: repo.gitRepository,
+              sshHostKey: null,
+              defaultNestUuid: nest.uuid,
+              autoSync: true,
+            });
+            imported = { uuid: repository.uuid, synced: false };
+            imports.current.set(selected, imported);
+          }
+
+          if (!imported.synced) {
+            await syncEggRepository(imported.uuid);
+            imported.synced = true;
+          }
         });
 
-      await Promise.all(promises);
+      const failed = (await Promise.allSettled(promises)).find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
 
-      data.refetch();
+      await data.refetch();
       onNext();
     } catch (msg) {
       setError(httpErrorToHuman(msg));
@@ -179,7 +190,7 @@ export default function OobeRepositories({ onNext, onBack, canGoBack, skipFrom, 
           </Text>
           {canGoBack && (
             <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-              Back
+              {t('common.button.back', {})}
             </Button>
           )}
           <Button variant='outline' onClick={() => skipFrom('repositories')}>

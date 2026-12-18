@@ -45,11 +45,13 @@ export default function AdminBackupConfigurationBackups({
       contentRight={
         <Group>
           <DeleteFailedBackupsButton
+            action={['backup-configurations.backups', 'nodes.backups']}
             failed={backupConfigurationBackups?.failed ?? 0}
             onDelete={(force) => deleteFailedBackupConfigurationBackups(backupConfiguration.uuid, { force })}
           />
 
           <RetryFailedDeletionsButton
+            action={['backup-configurations.backups', 'nodes.backups']}
             failedDeletions={backupConfigurationBackups?.failedDeletions ?? 0}
             onRetry={(force) => retryFailedBackupConfigurationBackupDeletions(backupConfiguration.uuid, { force })}
           />

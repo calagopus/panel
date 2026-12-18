@@ -68,12 +68,15 @@ export const adminBackupConfigurationKopiaSchema = z.object({
 });
 
 export const adminBackupConfigurationResticUpdateSchema = adminBackupConfigurationResticSchema.extend({
+  repository: z.string().min(3).max(255),
   environment: z.record(z.string(), z.preprocess(nullableString, z.string().nullable())),
 });
 
 export const adminBackupConfigurationS3UpdateSchema = adminBackupConfigurationS3Schema.extend({
   accessKey: secretInput(),
   secretKey: secretInput(),
+  bucket: z.string().min(1).max(255),
+  region: z.string().min(1).max(255),
 });
 
 export const adminBackupConfigurationPbsUpdateSchema = adminBackupConfigurationPbsSchema.extend({

@@ -61,13 +61,9 @@ export const serverScheduleTriggerDatabaseBackupStatusSchema = z.object({
 
 export const serverScheduleTriggerConsoleLineSchema = z.object({
   type: z.literal('console_line'),
-  contains: z.string(),
+  contains: z.string().min(1).max(1024),
   caseInsensitive: z.boolean(),
-  outputInto: z
-    .object({
-      variable: z.string(),
-    })
-    .nullable(),
+  outputInto: serverScheduleStepVariableSchema.nullable(),
 });
 
 export const serverScheduleTriggerCrashSchema = z.object({
@@ -78,7 +74,7 @@ export const serverScheduleResourceMetric = z.enum(['cpu', 'memory', 'disk']);
 
 export const serverScheduleTriggerScheduleCompletionSchema = z.object({
   type: z.literal('schedule_completion'),
-  schedule: z.string(),
+  schedule: z.string().min(1),
   successful: z.boolean(),
 });
 
@@ -143,7 +139,7 @@ export const serverScheduleConditionResourceUsageSchema = z
 
 export const serverScheduleConditionFileExistsSchema = z.object({
   type: z.literal('file_exists'),
-  file: z.string(),
+  file: z.string().min(1).max(255),
 });
 
 export const serverScheduleConditionVariableExists = z.object({

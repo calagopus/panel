@@ -19,8 +19,9 @@ import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminFullUserSchema, adminUserUpdateSchema } from '@/lib/schemas/admin/users.ts';
+import { adminFullUserSchema, adminUserCreateSchema, adminUserUpdateSchema } from '@/lib/schemas/admin/users.ts';
 import { roleSchema } from '@/lib/schemas/user.ts';
+import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
@@ -54,7 +55,7 @@ export default function UserCreateOrUpdate({ contextUser }: { contextUser?: z.in
   const [impersonateLoading, setImpersonateLoading] = useState(false);
 
   const form = useFormEngine<UserFormValues>('admin.users.createOrUpdate', {
-    schema: adminUserUpdateSchema.unwrap(),
+    schema: contextUser ? adminUserUpdateSchema.unwrap() : adminUserCreateSchema.unwrap(),
     initialValues: { ...userEmptyFormValues, language: settings.app.language },
   });
 
@@ -62,13 +63,20 @@ export default function UserCreateOrUpdate({ contextUser }: { contextUser?: z.in
     form,
     createFn: () => createUser(form.getTransformedValues()),
     updateFn: contextUser ? () => updateUser(contextUser.uuid, form.getTransformedValues()) : undefined,
-    deleteFn: contextUser ? () => deleteUser(contextUser.uuid) : undefined,
+    deleteFn: contextUser
+      ? () =>
+          deleteUser(contextUser.uuid).then(() => {
+            form.resetDirty();
+            syncDraft();
+          })
+      : undefined,
     doUpdate: !!contextUser,
     basePath: '/admin/users',
     resourceName: t('pages.admin.users.resourceName', {}),
   });
 
   useHydrateForm(form, contextUser, userToFormValues);
+  const syncDraft = useFormDraft(form, 'general');
 
   const doSave = (stay: boolean) => {
     if (!contextUser?.admin && form.getValues().admin) {

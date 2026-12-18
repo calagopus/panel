@@ -12,7 +12,6 @@ import { serverDatabaseSchemaColumnSchema, serverDatabaseSchemaTableSchema } fro
 import { useDatabaseExplorer } from '@/providers/contexts/databaseExplorerContext.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { parseFilters, serializeFilters } from './DatabaseTableFilters.tsx';
-import { clearRowParams } from './DatabaseTableRows.tsx';
 import ColumnDeleteModal from './modals/ColumnDeleteModal.tsx';
 import ColumnRenameModal from './modals/ColumnRenameModal.tsx';
 
@@ -35,7 +34,9 @@ export default function DatabaseColumnRow({
         let changed = false;
 
         if (prev.get('sort') === column.name) {
-          clearRowParams(next);
+          next.delete('sort');
+          next.delete('desc');
+          next.delete('offset');
           changed = true;
         }
 
@@ -47,7 +48,7 @@ export default function DatabaseColumnRow({
           } else {
             next.delete('filters');
           }
-          next.delete('page');
+          next.delete('offset');
           changed = true;
         }
 

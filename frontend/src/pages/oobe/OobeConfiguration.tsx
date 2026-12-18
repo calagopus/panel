@@ -89,37 +89,21 @@ export default function OobeConfiguration({ onNext }: OobeComponentProps) {
   const onSubmit = async () => {
     setLoading(true);
 
-    updateApplicationSettings({
-      name: form.values.applicationName,
-      icon: '/icon.svg',
-      iconLight: null,
-      banner: null,
-      bannerLight: null,
-      language: form.values.applicationLanguage,
-      url: form.values.applicationUrl,
-      additionalUrls: [],
-      twoFactorRequirement: 'none',
-      emailTwoFactorEnabled: false,
-      twoFactorAcceptedMethods: ['totp', 'security_key'],
-      emailVerificationRequired: false,
-      emailVerificationRequiredForCredentials: false,
-      sessionCookie: 'calagopus_session',
-      sessionDurationSeconds: 7 * 24 * 3600,
-      reauthenticationWindowSeconds: 600,
-      telemetryEnabled: true,
-      registrationEnabled: form.values.applicationRegistration,
-      passwordLoginEnabled: true,
-    })
-      .then(() =>
-        updateWebauthnSettings({
+    getSettings()
+      .then(async (current) => {
+        await updateApplicationSettings({
+          ...current.app,
+          name: form.values.applicationName,
+          language: form.values.applicationLanguage,
+          url: form.values.applicationUrl,
+          registrationEnabled: form.values.applicationRegistration,
+        });
+        await updateWebauthnSettings({
+          ...current.webauthn,
+          ...webauthn,
           enabled: webauthn !== null && form.values.applicationSecurityKeys,
-          allowDiscoverable: true,
-          rpId: webauthn?.rpId ?? 'localhost',
-          rpOrigin: webauthn?.rpOrigin ?? 'http://localhost',
-          authenticationTimeoutSeconds: 300,
-          registrationTimeoutSeconds: 300,
-        }),
-      )
+        });
+      })
       .then(() => {
         onNext();
       })

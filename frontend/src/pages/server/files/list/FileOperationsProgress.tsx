@@ -72,10 +72,21 @@ function FileOperationsProgress() {
         return;
       }
 
-      cancellations.push(cancelOperation(server.uuid, uuid).catch(console.error));
+      cancellations.push(cancelOperation(server.uuid, uuid));
     });
-    Promise.allSettled(cancellations).then(() => invalidateFilemanager());
-    addToast(t('pages.server.files.toast.allOperationsCancelled', {}), 'success');
+    Promise.allSettled(cancellations).then((results) => {
+      invalidateFilemanager();
+
+      const errors = new Set(
+        results.flatMap((result) => (result.status === 'rejected' ? [httpErrorToHuman(result.reason)] : [])),
+      );
+      if (errors.size === 0) {
+        addToast(t('pages.server.files.toast.allOperationsCancelled', {}), 'success');
+        return;
+      }
+
+      errors.forEach((error) => addToast(error, 'error'));
+    });
   }, [fileOperations, failedFileOperations, server.uuid, removeFileOperation, invalidateFilemanager, addToast, t]);
 
   const doCancelOperation = (uuid: string) =>
@@ -195,7 +206,7 @@ function FileOperationsProgress() {
           ))}
 
           {Array.from(uploadingFiles).map(([key, file]) => {
-            if (aggregatedUploadProgress.size > 0 && file.filePath.includes('/')) {
+            if (file.filePath.includes('/') && file.status !== 'paused') {
               return null;
             }
 

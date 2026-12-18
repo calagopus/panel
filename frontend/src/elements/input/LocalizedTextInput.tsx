@@ -1,7 +1,7 @@
 import { Box, Group, Select, TextInput, type TextInputProps } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
 import { makeComponentHookable } from 'shared';
-import { getTranslations } from '@/providers/TranslationProvider.tsx';
+import { getTranslations, useTranslations } from '@/providers/TranslationProvider.tsx';
 
 interface LocalizedTextInputProps extends Omit<TextInputProps, 'value' | 'onChange'> {
   languages: string[];
@@ -39,6 +39,7 @@ function LocalizedTextInput({
   withAsterisk,
   ...inputProps
 }: LocalizedTextInputProps) {
+  const { t } = useTranslations();
   const isRequired = typeof withAsterisk === 'boolean' ? withAsterisk : required;
   const allLanguages = useMemo(() => {
     const codes = [EN, ...languages.filter((c) => c !== EN)];
@@ -100,7 +101,7 @@ function LocalizedTextInput({
             w={130}
             comboboxProps={{ withinPortal: true }}
             disabled={disabled}
-            aria-label='Language'
+            aria-label={t('common.form.language', {})}
             styles={{
               input: {
                 fontWeight: 500,

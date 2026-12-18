@@ -39,13 +39,15 @@ function checkEntry(
   entries: z.infer<typeof serverDirectoryEntrySchema>[] | undefined,
   name: string,
   mode: 'file' | 'directory',
-): 'notFound' | 'isDirectory' | null {
+): 'notFound' | 'isDirectory' | 'isFile' | null {
   if (!entries || name === '') return null;
 
   const entry = entries.find((candidate) => candidate.name === name);
   if (!entry) return 'notFound';
 
-  return mode === 'file' && entry.directory ? 'isDirectory' : null;
+  if (mode === 'file') return entry.directory ? 'isDirectory' : null;
+
+  return entry.directory ? null : 'isFile';
 }
 
 function ServerFileInput({ serverUuid, value, onChange, mode = 'file', description, ...rest }: Props) {

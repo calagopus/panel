@@ -81,15 +81,23 @@ export function getDroppedPermissions(searchParams: URLSearchParams, accepted: P
   ).sort();
 }
 
+const BLOCKED_CALLBACK_PROTOCOLS = ['javascript:', 'data:', 'vbscript:', 'blob:', 'filesystem:', 'file:', 'about:'];
+
 export function parseCallbackUrl(searchParams: URLSearchParams): URL | null {
   const raw = searchParams.get('callback_url');
   if (!raw) return null;
 
   try {
-    return new URL(raw);
+    const url = new URL(raw);
+
+    return BLOCKED_CALLBACK_PROTOCOLS.includes(url.protocol) ? null : url;
   } catch {
     return null;
   }
+}
+
+export function callbackUrlLabel(url: URL): string {
+  return url.origin !== 'null' ? url.origin : `${url.protocol}${url.host && `//${url.host}`}`;
 }
 
 interface ResolvedPermissions {

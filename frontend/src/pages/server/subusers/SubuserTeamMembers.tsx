@@ -25,6 +25,7 @@ export default function SubuserTeamMembers() {
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).subusers.team(),
     fetcher: (page, search, perPage) => getSubuserTeamMembers(server.uuid, page, search, perPage),
+    modifyParams: false,
   });
 
   return (

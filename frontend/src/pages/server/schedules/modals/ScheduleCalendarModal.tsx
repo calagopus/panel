@@ -3,7 +3,7 @@ import { ModalProps } from '@mantine/core';
 import { Schedule, ScheduleEventData, ScheduleViewLevel } from '@mantine/schedule';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import getSchedules from '@/api/server/schedules/getSchedules.ts';
+import getAllSchedules from '@/api/server/schedules/getAllSchedules.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
@@ -79,8 +79,8 @@ export default function ScheduleCalendarModal(props: ModalProps) {
   const [view, setView] = useState<ScheduleViewLevel>('week');
 
   const { data: schedules, loading } = useResource({
-    queryKey: [...queryKeys.server(server.uuid).schedules.all(), 'calendar'],
-    queryFn: () => getSchedules(server.uuid, 1, undefined, Math.max(server.featureLimits.schedules, 25)),
+    queryKey: [...queryKeys.server(server.uuid).schedules.all(), 'unpaginated'],
+    queryFn: () => getAllSchedules(server.uuid),
     enabled: props.opened,
   });
 
@@ -89,7 +89,7 @@ export default function ScheduleCalendarModal(props: ModalProps) {
     if (!schedules) return map;
 
     let index = 0;
-    for (const schedule of schedules.data) {
+    for (const schedule of schedules) {
       if (!schedule.enabled || !schedule.triggers.some((trigger) => trigger.type === 'cron')) continue;
 
       map.set(schedule.uuid, CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length]);
@@ -119,7 +119,7 @@ export default function ScheduleCalendarModal(props: ModalProps) {
     const list: ScheduleEventData[] = [];
     let truncated = false;
 
-    outer: for (const schedule of schedules.data) {
+    outer: for (const schedule of schedules) {
       if (!schedule.enabled) continue;
 
       for (const trigger of schedule.triggers) {

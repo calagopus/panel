@@ -24,6 +24,7 @@ export default function AdminActivity() {
     searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.activity.all(filterUserUuid, filterAdminApiKeyUuid),
+    deps: [filterUserUuid, filterAdminApiKeyUuid],
     fetcher: (page, search, perPage) => getAdminActivity(filterUserUuid, filterAdminApiKeyUuid, page, search, perPage),
   });
 

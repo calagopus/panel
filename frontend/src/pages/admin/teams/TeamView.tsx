@@ -2,6 +2,7 @@ import { faBriefcase, faCog, faIdBadge, faServer, faUsers } from '@fortawesome/f
 import { useParams } from 'react-router';
 import getTeam from '@/api/admin/teams/getTeam.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
+import FormDraftScope from '@/elements/FormDraftScope.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -25,51 +26,53 @@ export default function TeamView() {
   return (
     <ResourceView resource={resource}>
       {(team) => (
-        <AdminContentContainer
-          title={team.name}
-          registry={window.extensionContext.extensionRegistry.pages.admin.teams.container}
-        >
-          <SubNavigation
-            baseUrl={`/admin/teams/${id}`}
-            registry={window.extensionContext.extensionRegistry.pages.admin.teams.view.subNavigation}
-            registryProps={{ team }}
-            items={[
-              {
-                name: t('common.tabs.general', {}),
-                icon: faCog,
-                path: `/`,
-                element: <TeamCreateOrUpdate contextTeam={team} />,
-              },
-              {
-                name: t('pages.admin.teams.tabs.presets.title', {}),
-                icon: faIdBadge,
-                path: `/presets`,
-                element: <AdminTeamPresets team={team} />,
-              },
-              {
-                name: t('pages.admin.teams.tabs.members.title', {}),
-                icon: faUsers,
-                path: `/members`,
-                element: <AdminTeamMembers team={team} />,
-                permission: 'users.read',
-              },
-              {
-                name: t('pages.admin.teams.tabs.servers.title', {}),
-                icon: faServer,
-                path: `/servers`,
-                element: <AdminTeamServers team={team} />,
-                permission: 'servers.read',
-              },
-              {
-                name: t('pages.admin.teams.tabs.activity.title', {}),
-                icon: faBriefcase,
-                path: `/activity`,
-                element: <AdminTeamActivity team={team} />,
-                permission: 'teams.activity',
-              },
-            ]}
-          />
-        </AdminContentContainer>
+        <FormDraftScope key={team.uuid} baseUrl={`/admin/teams/${id}`}>
+          <AdminContentContainer
+            title={team.name}
+            registry={window.extensionContext.extensionRegistry.pages.admin.teams.container}
+          >
+            <SubNavigation
+              baseUrl={`/admin/teams/${id}`}
+              registry={window.extensionContext.extensionRegistry.pages.admin.teams.view.subNavigation}
+              registryProps={{ team }}
+              items={[
+                {
+                  name: t('common.tabs.general', {}),
+                  icon: faCog,
+                  path: `/`,
+                  element: <TeamCreateOrUpdate contextTeam={team} />,
+                },
+                {
+                  name: t('pages.admin.teams.tabs.presets.title', {}),
+                  icon: faIdBadge,
+                  path: `/presets`,
+                  element: <AdminTeamPresets team={team} />,
+                },
+                {
+                  name: t('pages.admin.teams.tabs.members.title', {}),
+                  icon: faUsers,
+                  path: `/members`,
+                  element: <AdminTeamMembers team={team} />,
+                  permission: 'users.read',
+                },
+                {
+                  name: t('pages.admin.teams.tabs.servers.title', {}),
+                  icon: faServer,
+                  path: `/servers`,
+                  element: <AdminTeamServers team={team} />,
+                  permission: 'servers.read',
+                },
+                {
+                  name: t('pages.admin.teams.tabs.activity.title', {}),
+                  icon: faBriefcase,
+                  path: `/activity`,
+                  element: <AdminTeamActivity team={team} />,
+                  permission: 'teams.activity',
+                },
+              ]}
+            />
+          </AdminContentContainer>
+        </FormDraftScope>
       )}
     </ResourceView>
   );

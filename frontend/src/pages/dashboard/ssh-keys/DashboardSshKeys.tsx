@@ -7,6 +7,7 @@ import Group from '@/elements/layout/Group.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardSshKeyTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -24,14 +25,15 @@ export default function DashboardSshKeys() {
     data: sshKeys,
     tableProps,
     searchProps,
-    refetch,
+    invalidate,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.sshKeys.all(),
     fetcher: getSshKeys,
   });
 
   const selection = useTableSelection({ items: sshKeys?.data });
-  const limit = useAccountLimit({ setting: 'maxSshKeyCount', total: sshKeys?.total, itemKey: 'sshKey' });
+  const total = useUnfilteredTotal(queryKeys.user.sshKeys.all(), getSshKeys) ?? sshKeys?.total;
+  const limit = useAccountLimit({ setting: 'maxSshKeyCount', total, itemKey: 'sshKey' });
 
   return (
     <AccountContentContainer
@@ -53,7 +55,7 @@ export default function DashboardSshKeys() {
       <SshKeyCreateModal {...modals.bind('create')} />
       <SshKeyImportModal {...modals.bind('import')} />
 
-      <SshKeyActionBar selection={selection} onFinished={refetch} />
+      <SshKeyActionBar selection={selection} onFinished={invalidate} />
 
       <SelectableTable
         selection={selection}

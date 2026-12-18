@@ -79,11 +79,26 @@ export default function DatabaseInstanceOperations() {
         return;
       }
 
-      cancellations.push(deleteDatabaseInstanceOperation(server.uuid, instance.uuid, uuid).catch(console.error));
+      cancellations.push(deleteDatabaseInstanceOperation(server.uuid, instance.uuid, uuid));
     });
 
-    Promise.allSettled(cancellations).then(() => invalidateDatabases());
-    addToast(t('pages.server.databases.instance.toast.allOperationsCancelled', {}), 'success');
+    Promise.allSettled(cancellations).then((results) => {
+      invalidateDatabases();
+
+      const failures = results.filter((result) => result.status === 'rejected');
+      if (failures.length === 0) {
+        addToast(t('pages.server.databases.instance.toast.allOperationsCancelled', {}), 'success');
+      } else {
+        addToast(
+          t('pages.server.databases.instance.toast.operationsCancelFailed', {
+            failed: failures.length,
+            total: results.length,
+            error: httpErrorToHuman(failures[0].reason),
+          }),
+          'error',
+        );
+      }
+    });
   };
 
   const operationLabel = (operation: z.infer<typeof serverDatabaseInstanceOperationSchema>) => {
@@ -99,81 +114,85 @@ export default function DatabaseInstanceOperations() {
   const hasErrors = failedOperations.size > 0;
 
   return (
-    <Popover position='bottom-end' shadow='md'>
-      <Popover.Target>
-        <UnstyledButton>
-          <RingProgress
-            size={50}
-            indeterminate
-            sections={[{ value: 0, color: hasErrors ? 'red' : 'blue' }]}
-            roundCaps
-            thickness={4}
-            label={
-              <Text c={hasErrors ? 'red' : 'blue'} fw={700} ta='center' size='xs'>
-                {operations.size}
-              </Text>
-            }
-          />
-        </UnstyledButton>
-      </Popover.Target>
-      <Popover.Dropdown className='md:min-w-xl max-w-screen max-h-96 overflow-y-auto'>
-        <ConfirmationModal
-          title={t('pages.server.databases.instance.operations.cancelAllOperations', {})}
-          opened={cancelAllOpen}
-          onClose={() => setCancelAllOpen(false)}
-          onConfirmed={() => {
-            setCancelAllOpen(false);
-            cancelAllOperations();
-          }}
-          confirm={t('pages.server.databases.instance.operations.cancelAllOperations', {})}
-          zIndex={1000}
-        >
-          {t('pages.server.databases.instance.modal.cancelAllOperations.content', {})}
-        </ConfirmationModal>
+    <>
+      <ConfirmationModal
+        title={t('pages.server.databases.instance.operations.cancelAllOperations', {})}
+        opened={cancelAllOpen}
+        onClose={() => setCancelAllOpen(false)}
+        onConfirmed={() => {
+          setCancelAllOpen(false);
+          cancelAllOperations();
+        }}
+        confirm={t('pages.server.databases.instance.operations.cancelAllOperations', {})}
+        zIndex={1000}
+      >
+        {t('pages.server.databases.instance.modal.cancelAllOperations.content', {})}
+      </ConfirmationModal>
 
-        {canCancel && (
-          <div className='flex gap-2 mb-3'>
-            <Button size='xs' variant='subtle' color='red' onClick={() => setCancelAllOpen(true)}>
-              {t('pages.server.databases.instance.operations.cancelAllOperations', {})}
-            </Button>
-          </div>
-        )}
+      <Popover position='bottom-end' shadow='md'>
+        <Popover.Target>
+          <UnstyledButton>
+            <RingProgress
+              size={50}
+              indeterminate
+              sections={[{ value: 0, color: hasErrors ? 'red' : 'blue' }]}
+              roundCaps
+              thickness={4}
+              label={
+                <Text c={hasErrors ? 'red' : 'blue'} fw={700} ta='center' size='xs'>
+                  {operations.size}
+                </Text>
+              }
+            />
+          </UnstyledButton>
+        </Popover.Target>
+        <Popover.Dropdown className='md:min-w-xl max-w-screen max-h-96 overflow-y-auto'>
+          {canCancel && (
+            <div className='flex gap-2 mb-3'>
+              <Button size='xs' variant='subtle' color='red' onClick={() => setCancelAllOpen(true)}>
+                {t('pages.server.databases.instance.operations.cancelAllOperations', {})}
+              </Button>
+            </div>
+          )}
 
-        {Array.from(operations).map(([uuid, operation]) => {
-          const failedAt = failedOperations.get(uuid);
+          {Array.from(operations).map(([uuid, operation]) => {
+            const failedAt = failedOperations.get(uuid);
 
-          return (
-            <div key={uuid} className='flex flex-row items-center mb-2'>
-              <div className='flex flex-col grow'>
-                <p className='break-all mb-1'>{operationLabel(operation)}</p>
-                {failedAt === undefined ? (
-                  <Tooltip label={bytesToString(operation.bytesProcessed)} innerClassName='w-full'>
-                    <Progress indeterminate />
+            return (
+              <div key={uuid} className='flex flex-row items-center mb-2'>
+                <div className='flex flex-col grow'>
+                  <p className='break-all mb-1'>{operationLabel(operation)}</p>
+                  {failedAt === undefined ? (
+                    <Tooltip label={bytesToString(operation.bytesProcessed)} innerClassName='w-full'>
+                      <Progress indeterminate />
+                    </Tooltip>
+                  ) : (
+                    <FailedOperationProgress
+                      failedAt={failedAt}
+                      lingerMs={FAILED_DATABASE_INSTANCE_OPERATION_LINGER_MS}
+                    />
+                  )}
+                </div>
+                {(failedAt !== undefined || canCancel) && (
+                  <Tooltip
+                    label={failedAt === undefined ? t('common.button.cancel', {}) : t('common.button.close', {})}
+                  >
+                    <ActionIcon
+                      variant='light'
+                      color='red'
+                      className='ml-3'
+                      loading={cancelling.has(uuid)}
+                      onClick={() => (failedAt === undefined ? doCancelOperation(uuid) : removeOperation(uuid))}
+                    >
+                      <FontAwesomeIcon icon={faXmark} size='sm' />
+                    </ActionIcon>
                   </Tooltip>
-                ) : (
-                  <FailedOperationProgress
-                    failedAt={failedAt}
-                    lingerMs={FAILED_DATABASE_INSTANCE_OPERATION_LINGER_MS}
-                  />
                 )}
               </div>
-              {(failedAt !== undefined || canCancel) && (
-                <Tooltip label={failedAt === undefined ? t('common.button.cancel', {}) : t('common.button.close', {})}>
-                  <ActionIcon
-                    variant='light'
-                    color='red'
-                    className='ml-3'
-                    loading={cancelling.has(uuid)}
-                    onClick={() => (failedAt === undefined ? doCancelOperation(uuid) : removeOperation(uuid))}
-                  >
-                    <FontAwesomeIcon icon={faXmark} size='sm' />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-            </div>
-          );
-        })}
-      </Popover.Dropdown>
-    </Popover>
+            );
+          })}
+        </Popover.Dropdown>
+      </Popover>
+    </>
   );
 }

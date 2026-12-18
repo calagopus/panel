@@ -22,13 +22,14 @@ import OobeRegister from '@/pages/oobe/OobeRegister.tsx';
 import OobeRepositories from '@/pages/oobe/OobeRepositories.tsx';
 import OobeServer from '@/pages/oobe/OobeServer.tsx';
 import OobeWelcome from '@/pages/oobe/OobeWelcome.tsx';
+import { getTranslations } from '@/providers/TranslationProvider.tsx';
 import { OobeComponentProps } from '@/routers/OobeRouter.tsx';
 
 export interface OobeStep {
   path: string;
   stepKey: z.infer<typeof oobeStepKey> | null;
-  label?: string | null;
-  description?: string | null;
+  label?: (() => string) | null;
+  description?: (() => string) | null;
   icon?: IconDefinition | null;
   component: ComponentType<OobeComponentProps>;
   preAuth?: boolean;
@@ -39,8 +40,8 @@ export const steps: OobeStep[] = [
   {
     path: '',
     stepKey: 'register',
-    label: 'Welcome',
-    description: 'Welcome to Calagopus',
+    label: () => getTranslations().t('pages.oobe.steps.welcome.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.welcome.description', {}),
     icon: faRocket,
     component: OobeWelcome,
     preAuth: true,
@@ -48,8 +49,8 @@ export const steps: OobeStep[] = [
   {
     path: '/register',
     stepKey: null,
-    label: 'Register',
-    description: 'Create your account',
+    label: () => getTranslations().t('pages.oobe.steps.register.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.register.description', {}),
     icon: faUsers,
     component: OobeRegister,
     preAuth: true,
@@ -65,16 +66,16 @@ export const steps: OobeStep[] = [
   {
     path: '/configuration',
     stepKey: 'configuration',
-    label: 'Configuration',
-    description: 'General settings',
+    label: () => getTranslations().t('pages.oobe.steps.configuration.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.configuration.description', {}),
     icon: faCogs,
     component: OobeConfiguration,
   },
   {
     path: '/repositories',
     stepKey: 'repositories',
-    label: 'Egg Repositories',
-    description: 'Configure egg repositories',
+    label: () => getTranslations().t('pages.oobe.steps.eggRepositories.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.eggRepositories.description', {}),
     icon: faDownload,
     component: OobeRepositories,
     skipTo: 'location',
@@ -82,8 +83,8 @@ export const steps: OobeStep[] = [
   {
     path: '/location',
     stepKey: 'location',
-    label: 'Location',
-    description: 'Create a place for your nodes',
+    label: () => getTranslations().t('pages.oobe.steps.location.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.location.description', {}),
     icon: faEarthAmerica,
     component: OobeLocation,
     skipTo: 'finished',
@@ -91,8 +92,8 @@ export const steps: OobeStep[] = [
   {
     path: '/node',
     stepKey: 'node',
-    label: 'Node',
-    description: 'Setting up your node',
+    label: () => getTranslations().t('pages.oobe.steps.node.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.node.description', {}),
     icon: faServer,
     component: OobeNode,
     skipTo: 'finished',
@@ -100,8 +101,8 @@ export const steps: OobeStep[] = [
   {
     path: '/nodeconfiguration',
     stepKey: 'nodeconfiguration',
-    label: 'Node Configuration',
-    description: 'Verifying your node configuration',
+    label: () => getTranslations().t('pages.oobe.steps.nodeConfiguration.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.nodeConfiguration.description', {}),
     icon: faWrench,
     component: OobeNodeConfigure,
     skipTo: 'finished',
@@ -109,8 +110,8 @@ export const steps: OobeStep[] = [
   {
     path: '/server',
     stepKey: 'server',
-    label: 'Server',
-    description: 'Launching your first server',
+    label: () => getTranslations().t('pages.oobe.steps.server.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.server.description', {}),
     icon: faServer,
     component: OobeServer,
     skipTo: 'finished',
@@ -118,8 +119,8 @@ export const steps: OobeStep[] = [
   {
     path: '/finish',
     stepKey: 'finished',
-    label: 'Finish',
-    description: 'Ready! Set! Enjoy!',
+    label: () => getTranslations().t('pages.oobe.steps.finish.label', {}),
+    description: () => getTranslations().t('pages.oobe.steps.finish.description', {}),
     icon: faGraduationCap,
     component: OobeFinished,
   },

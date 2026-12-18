@@ -25,6 +25,7 @@ import { ServerCan } from '@/elements/Can.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import { isTrashEnabled } from '@/lib/domain/server.ts';
+import { generateCopyName } from '@/lib/files/files.ts';
 import { isInsideTrashPayload } from '@/lib/files/virtualRoot.ts';
 import { useFileSelectionQuickActions } from '@/pages/server/files/hooks/useFileSelectionQuickActions.tsx';
 import { downloadFilesWithToast } from '@/pages/server/files/list/downloadFilesWithToast.ts';
@@ -97,19 +98,36 @@ function FileActionBar() {
   const doCopy = () => {
     setLoading(true);
 
-    const files = actingFiles.values().map((f) => ({
-      from: join(actingFilesSource!, f.name),
-      to: join(browsingDirectory, basename(f.name)),
-      source: f,
-    }));
+    const names = new Set<string>();
+    const files = actingFiles.values().map((f) => {
+      const originalName = basename(f.name);
+      let name = originalName;
+      while (names.has(name)) name = generateCopyName(name);
+      names.add(name);
 
-    copyFiles({
-      uuid: server.uuid,
-      root: '/',
-      files: files.map(({ from, to }) => ({ from, to })),
-      overwrite: alwaysOverwrite,
-    })
-      .then(({ skipped }) => {
+      return {
+        from: join(actingFilesSource!, f.name),
+        to: join(browsingDirectory, name),
+        source: f,
+        overwrite: alwaysOverwrite && name === originalName,
+      };
+    });
+
+    Promise.all(
+      [true, false]
+        .map((overwrite) => ({ overwrite, batch: files.filter((f) => f.overwrite === overwrite) }))
+        .filter(({ batch }) => batch.length > 0)
+        .map(({ overwrite, batch }) =>
+          copyFiles({
+            uuid: server.uuid,
+            root: '/',
+            files: batch.map(({ from, to }) => ({ from, to })),
+            overwrite,
+          }),
+        ),
+    )
+      .then((results) => {
+        const skipped = results.flatMap((result) => result.skipped);
         clearActingFiles();
 
         if (skipped.length === 0) {

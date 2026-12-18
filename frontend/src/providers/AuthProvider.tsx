@@ -10,6 +10,7 @@ import logout from '@/api/me/logout.ts';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import { forgetPostLoginRedirect, rememberPostLoginRedirect } from '@/lib/auth/postLoginRedirect.ts';
+import { clearCommandHistory } from '@/lib/commandHistory.ts';
 import { clearFileDrafts } from '@/lib/files/fileDrafts.ts';
 import { fullUserSchema } from '@/lib/schemas/user.ts';
 import { flushUserSettings, getLastUserUuid, loadUserSettings, unloadUserSettings } from '@/lib/userSettings.ts';
@@ -248,6 +249,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     closeAllWindows();
     clearIdentityData(previousUuid === user.uuid);
+    if (previousUuid !== user.uuid) clearCommandHistory();
     sessionUuid.current = user.uuid;
     broadcastIdentity(user.uuid);
     setUser(user);
@@ -295,6 +297,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       .then(() => {
         closeAllWindows();
         clearIdentityData();
+        clearCommandHistory();
         unloadUserSettings();
         sessionUuid.current = null;
         broadcastIdentity(null);

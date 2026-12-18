@@ -26,7 +26,7 @@ export interface SecretInputProps extends Omit<PasswordInputProps, 'value' | 'de
 function SecretAction({ label, icon, onClick }: { label: string; icon: typeof faTrash; onClick: () => void }) {
   return (
     <Tooltip label={label} withArrow>
-      <ActionIcon variant='subtle' color='gray' onClick={onClick}>
+      <ActionIcon variant='subtle' color='gray' aria-label={label} onClick={onClick}>
         <FontAwesomeIcon icon={icon} />
       </ActionIcon>
     </Tooltip>

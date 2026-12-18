@@ -20,7 +20,7 @@ const databaseNameRule = ruleMessage((t) => t('common.form.rule.databaseName', {
 export const serverDatabaseCreateSchema = z.object({
   name: z
     .string()
-    .min(1, databaseNameRule)
+    .min(3, databaseNameRule)
     .max(31, databaseNameRule)
     .regex(/^[a-zA-Z0-9_]+$/, databaseNameRule),
   databaseHostUuid: z.uuid(),

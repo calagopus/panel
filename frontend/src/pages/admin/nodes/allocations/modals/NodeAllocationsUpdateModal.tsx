@@ -1,4 +1,5 @@
 import { ModalProps } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import updateNodeAllocations from '@/api/admin/nodes/allocations/updateNodeAllocations.ts';
@@ -10,6 +11,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
 import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { ObjectSet } from '@/lib/objectSet.ts';
+import { queryKeys } from '@/lib/queryKeys.ts';
 import {
   adminNodeAllocationSchema,
   adminNodeAllocationSelectorSchema,
@@ -36,35 +38,14 @@ export default function NodeAllocationsUpdateModal({
 }) {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();
+  const queryClient = useQueryClient();
 
-  const distinctIpCount = useMemo(
-    () => new Set(selectedNodeAllocations.values().map((allocation) => allocation.ip)).size,
+  const distinctIps = useMemo(
+    () => [...new Set(selectedNodeAllocations.values().map((allocation) => allocation.ip))],
     [selectedNodeAllocations],
   );
 
-  const mostCommonIp = useMemo(() => {
-    const ipCounts = new Map<string, number>();
-
-    for (const allocation of selectedNodeAllocations.values()) {
-      if (ipCounts.get(allocation.ip)) {
-        ipCounts.set(allocation.ip, ipCounts.get(allocation.ip)! + 1);
-      } else {
-        ipCounts.set(allocation.ip, 1);
-      }
-    }
-
-    let mostCommon = '';
-    let maxCount = 0;
-
-    for (const [ip, count] of ipCounts.entries()) {
-      if (count > maxCount) {
-        maxCount = count;
-        mostCommon = ip;
-      }
-    }
-
-    return mostCommon;
-  }, [selectedNodeAllocations]);
+  const sharedIp = distinctIps.length === 1 ? distinctIps[0] : '';
 
   const mostCommonIpAlias = useMemo(() => {
     const ipAliasCounts = new Map<string, number>();
@@ -100,8 +81,8 @@ export default function NodeAllocationsUpdateModal({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setIp(mostCommonIp);
-  }, [mostCommonIp, props.opened]);
+    setIp(sharedIp);
+  }, [sharedIp, props.opened]);
 
   useEffect(() => {
     setIpAlias(mostCommonIpAlias);
@@ -136,6 +117,7 @@ export default function NodeAllocationsUpdateModal({
         clearSelection();
 
         props.onClose();
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.allocationIps(node.uuid) });
         loadAllocations();
       })
       .catch((msg) => {
@@ -152,7 +134,7 @@ export default function NodeAllocationsUpdateModal({
       onSubmit={doUpdate}
     >
       <Stack>
-        {(selectedNodeAllocations.size === 0 || distinctIpCount > 1) && (
+        {(selectedNodeAllocations.size === 0 || distinctIps.length > 1) && (
           <Alert color='yellow'>
             {t('pages.admin.nodes.tabs.allocations.page.modal.update.alert.ipAppliesToAll', {
               allocations: tItem('allocation', affectedCount),

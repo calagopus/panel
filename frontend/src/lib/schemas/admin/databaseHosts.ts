@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
-import { databaseType, hostnameSchema, secretInput, secretSet } from '../generic.ts';
+import { databaseType, hostnameInputSchema, hostnameSchema, secretInput, secretSet } from '../generic.ts';
 
 export const adminDatabaseCredentialsConnectionStringSchema = z.object({
   type: z.literal('connection_string'),
@@ -72,6 +72,7 @@ export const adminDatabaseHostCreateSchema = z.lazy(() =>
       credentials: true,
     })
     .extend({
+      publicHost: z.preprocess(nullableString, hostnameInputSchema.nullable()),
       credentials: adminDatabaseCredentialsCreateSchema,
     }),
 );

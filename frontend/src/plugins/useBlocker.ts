@@ -1,4 +1,4 @@
-import { Transition } from 'history';
+import { Action, Transition } from 'history';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHistory } from '@/providers/contexts/historyContext.ts';
 
@@ -34,22 +34,42 @@ export function useBlocker(
 
     let unblock: () => void;
 
-    const handleBlock = (transition: Transition) => {
-      if (ignoreQueryChanges && history.location.pathname === transition.location.pathname) {
-        unblock();
-        transition.retry();
+    const register = () => {
+      unblock = history.block(handleBlock);
+      unblockRef.current = unblock;
+    };
 
-        unblock = history.block(handleBlock);
-        unblockRef.current = unblock;
+    const allow = (transition: Transition) => {
+      unblock();
+
+      if (transition.action !== Action.Pop) {
+        transition.retry();
+        register();
         return;
       }
 
-      if (shouldBlockRef.current && !shouldBlockRef.current(transition)) {
-        unblock();
-        transition.retry();
+      let reverting = false;
+      const handlePopState = () => {
+        if (!reverting && history.location.key !== transition.location.key) {
+          reverting = true;
+          return;
+        }
 
-        unblock = history.block(handleBlock);
-        unblockRef.current = unblock;
+        window.removeEventListener('popstate', handlePopState);
+        register();
+      };
+
+      window.addEventListener('popstate', handlePopState);
+      unblockRef.current = () => window.removeEventListener('popstate', handlePopState);
+      transition.retry();
+    };
+
+    const handleBlock = (transition: Transition) => {
+      if (
+        (ignoreQueryChanges && history.location.pathname === transition.location.pathname) ||
+        (shouldBlockRef.current && !shouldBlockRef.current(transition))
+      ) {
+        allow(transition);
         return;
       }
 
@@ -58,8 +78,7 @@ export function useBlocker(
       setState('blocked');
     };
 
-    unblock = history.block(handleBlock);
-    unblockRef.current = unblock;
+    register();
 
     return () => {
       if (unblockRef.current) {

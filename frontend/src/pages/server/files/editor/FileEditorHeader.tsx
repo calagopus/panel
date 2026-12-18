@@ -35,6 +35,7 @@ interface FileEditorHeaderProps {
   fileName: string;
   writable: boolean;
   saving: boolean;
+  saveDisabled?: boolean;
   onSave: () => void;
   onCreateClick: () => void;
 }
@@ -52,6 +53,7 @@ export default function FileEditorHeader({
   fileName,
   writable,
   saving,
+  saveDisabled = false,
   onSave,
   onCreateClick,
 }: FileEditorHeaderProps) {
@@ -156,7 +158,7 @@ export default function FileEditorHeader({
           <div hidden={!writable || action === 'image' || action === 'audio'}>
             {action !== 'new' ? (
               <ServerCan action={collabActive ? 'files.update' : 'files.create'}>
-                <Button loading={saving} onClick={onSave}>
+                <Button loading={saving} disabled={saveDisabled} onClick={onSave}>
                   {t('common.button.save', {})}
                 </Button>
               </ServerCan>

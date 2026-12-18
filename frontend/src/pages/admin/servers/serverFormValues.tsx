@@ -1,6 +1,6 @@
 import { UseFormReturnType } from '@mantine/form';
 import { useQueries } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { z } from 'zod';
 import type { FieldDef } from '@/elements/form-engine/index.ts';
 import getNodeBandwidth from '@/api/admin/nodes/getNodeBandwidth.ts';
@@ -20,7 +20,7 @@ import {
   AdminServer,
   AdminServerCreateForm,
   AdminServerDeploy,
-  AdminServerUpdate,
+  AdminServerUpdateForm,
 } from '@/lib/schemas/admin/servers.ts';
 import { fullUserSchema } from '@/lib/schemas/user.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
@@ -31,7 +31,7 @@ import OwnerCreateField from './OwnerCreateField.tsx';
 
 type TFunc = ReturnType<typeof useTranslations>['t'];
 type ServerCreateFormValues = AdminServerCreateForm;
-type ServerUpdateFormValues = AdminServerUpdate;
+type ServerUpdateFormValues = AdminServerUpdateForm;
 type SearchableResource<T> = ReturnType<typeof useInfiniteSearchableResource<T>>;
 type EggsResource = Pick<
   SearchableResource<z.infer<typeof adminEggSchema>>,
@@ -91,10 +91,12 @@ export const serverDeploymentDefaultValues: AdminServerDeploy['deployment'] = {
 
 export const serverUpdateEmptyFormValues: ServerUpdateFormValues = {
   ...baseServerFormValues,
+  nestUuid: '',
 };
 
 export const serverToFormValues = (server: AdminServer): Partial<ServerUpdateFormValues> => ({
   ownerUuid: server.owner.uuid,
+  nestUuid: server.nest.uuid,
   eggUuid: server.egg.uuid,
   backupConfigurationUuid: server.backupConfiguration?.uuid ?? null,
   externalId: server.externalId,
@@ -116,36 +118,26 @@ interface ServerEggAssignmentFormValues extends Record<string, unknown> {
   startup: string;
 }
 
-export function useEggDefaults<T extends ServerEggAssignmentFormValues>(
+function applyEggDefaults<T extends ServerEggAssignmentFormValues>(
   form: UseFormReturnType<T>,
   eggs: EggsResource,
-  selectedEggUuid: string,
-  { skip = false }: { skip?: boolean } = {},
+  eggUuid: string | null,
 ) {
-  const formRef = useRef(form);
-  const eggsRef = useRef(eggs);
+  const egg = eggs.items.find((e) => e.uuid === eggUuid);
+  if (!egg) {
+    return;
+  }
 
-  useEffect(() => {
-    formRef.current = form;
-    eggsRef.current = eggs;
-  });
+  const saved = form.getInitialValues();
+  const isSavedEgg = saved.eggUuid === eggUuid;
 
-  useEffect(() => {
-    if (!selectedEggUuid || skip) {
-      return;
-    }
-
-    const egg = eggsRef.current.items.find((e) => e.uuid === selectedEggUuid);
-    if (!egg) {
-      return;
-    }
-
-    formRef.current.setFieldValue('image', (Object.values(egg.dockerImages)[0] ?? '') as never);
-    formRef.current.setFieldValue(
-      'startup',
-      (egg.startupCommands['Default'] || Object.values(egg.startupCommands)[0] || '') as never,
-    );
-  }, [selectedEggUuid, skip]);
+  form.setFieldValue('image', (isSavedEgg ? saved.image : (Object.values(egg.dockerImages)[0] ?? '')) as never);
+  form.setFieldValue(
+    'startup',
+    (isSavedEgg
+      ? saved.startup
+      : egg.startupCommands['Default'] || Object.values(egg.startupCommands)[0] || '') as never,
+  );
 }
 
 function buildBasicInfoFields<T extends Record<string, unknown>>(t: TFunc): FieldDef<T>[] {
@@ -615,28 +607,36 @@ function buildServerAssignmentFields<T extends ServerEggAssignmentFormValues>(
   const eggField: FieldDef<T> = {
     type: 'custom',
     name: '_eggSelect',
-    render: (f) => (
-      <div className='flex flex-col gap-1'>
-        <Select
-          withAsterisk
-          label={t('common.form.egg', {})}
-          data={
-            eggNests
-              ? groupEggOptions(eggs.items, eggNests)
-              : eggs.items.map((egg) => ({ label: egg.name, value: egg.uuid }))
-          }
-          searchable
-          searchValue={eggs.search}
-          onSearchChange={eggs.setSearch}
-          infiniteScroll={eggs.infiniteScroll}
-          loading={eggs.loading}
-          disabled={!canReadEggs || (!eggNests && !selectedNestUuid)}
-          key={f.key('eggUuid')}
-          {...f.getInputProps('eggUuid')}
-        />
-        {onEggInstallClick && <EggInstallField onClick={onEggInstallClick} />}
-      </div>
-    ),
+    render: (f) => {
+      const eggInputProps = f.getInputProps('eggUuid');
+
+      return (
+        <div className='flex flex-col gap-1'>
+          <Select
+            withAsterisk
+            label={t('common.form.egg', {})}
+            data={
+              eggNests
+                ? groupEggOptions(eggs.items, eggNests)
+                : eggs.items.map((egg) => ({ label: egg.name, value: egg.uuid }))
+            }
+            searchable
+            searchValue={eggs.search}
+            onSearchChange={eggs.setSearch}
+            infiniteScroll={eggs.infiniteScroll}
+            loading={eggs.loading}
+            disabled={!canReadEggs || (!eggNests && !selectedNestUuid)}
+            key={f.key('eggUuid')}
+            {...eggInputProps}
+            onChange={(value) => {
+              eggInputProps.onChange(value);
+              applyEggDefaults(form, eggs, value);
+            }}
+          />
+          {onEggInstallClick && <EggInstallField onClick={onEggInstallClick} />}
+        </div>
+      );
+    },
   };
 
   const backupConfigField: FieldDef<T> = {

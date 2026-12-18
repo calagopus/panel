@@ -13,14 +13,16 @@ import {
   faUserCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useState } from 'react';
+import { Navigate, useLocation } from 'react-router';
 import getSettings from '@/api/admin/settings/getSettings.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import FormDraftScope from '@/elements/FormDraftScope.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import EmailTemplatesContainer from '@/pages/admin/settings/emailTemplates/EmailTemplatesContainer.tsx';
-import { useToast } from '@/providers/ToastProvider.tsx';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
 import { useAdminStore } from '@/stores/admin.tsx';
@@ -37,24 +39,47 @@ import UserContainer from './user/UserContainer.tsx';
 import WebauthnContainer from './webauthn/WebauthnContainer.tsx';
 
 export default function AdminSettings() {
-  const { addToast } = useToast();
   const { t } = useTranslations();
+  const location = useLocation();
   const setSettings = useAdminStore((state) => state.setSettings);
+  const canReadSettings = useAdminCan('settings.read');
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(canReadSettings);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSettings = () => {
+    setLoading(true);
+
+    trackActivity(getSettings())
+      .then((settings) => {
+        setSettings(settings);
+        setError(null);
+      })
+      .catch((msg) => setError(httpErrorToHuman(msg)))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    trackActivity(getSettings())
-      .then(setSettings)
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      })
-      .finally(() => setLoading(false));
+    if (canReadSettings) loadSettings();
   }, []);
 
-  return loading ? (
-    <Spinner.Centered />
-  ) : (
+  if (error !== null) {
+    return (
+      <AdminContentContainer title={t('pages.admin.settings.title', {})}>
+        <ErrorState error={error} onRetry={loadSettings} retrying={loading} />
+      </AdminContentContainer>
+    );
+  }
+
+  if (loading) {
+    return <Spinner.Centered />;
+  }
+
+  if (!canReadSettings && /^\/admin\/settings\/*$/.test(location.pathname)) {
+    return <Navigate to='/admin/settings/mail-templates' replace />;
+  }
+
+  return (
     <AdminContentContainer title={t('pages.admin.settings.title', {})}>
       <FormDraftScope baseUrl='/admin/settings'>
         <SubNavigation
@@ -65,24 +90,28 @@ export default function AdminSettings() {
               icon: faLayerGroup,
               path: '/',
               element: <ApplicationContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.metadata.title', {}),
               icon: faShareNodes,
               path: '/metadata',
               element: <MetadataContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.storage.title', {}),
               icon: faDatabase,
               path: '/storage',
               element: <StorageContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.mail.title', {}),
               icon: faAt,
               path: '/mail',
               element: <EmailContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.mailTemplates.title', {}),
@@ -96,42 +125,49 @@ export default function AdminSettings() {
               icon: faRobot,
               path: '/captcha',
               element: <CaptchaContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.webauthn.title', {}),
               icon: faUserCheck,
               path: '/webauthn',
               element: <WebauthnContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.server.title', {}),
               icon: faServer,
               path: '/server',
               element: <ServerContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.user.title', {}),
               icon: faUser,
               path: '/user',
               element: <UserContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.activity.title', {}),
               icon: faToolbox,
               path: '/activity',
               element: <ActivityContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.ratelimits.title', {}),
               icon: faBan,
               path: '/ratelimits',
               element: <RatelimitsContainer />,
+              permission: 'settings.read',
             },
             {
               name: t('pages.admin.settings.tabs.updates.title', {}),
               icon: faCircleUp,
               path: '/updates',
               element: <UpdatesContainer />,
+              permission: 'settings.read',
             },
           ]}
         />

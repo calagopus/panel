@@ -7,6 +7,7 @@ import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
 import HljsCode from '@/elements/editors/HljsCode.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -31,6 +32,9 @@ export default function DatabaseAgentHostInitialSetupSection({
   portMismatch,
   hostConfiguration,
   command,
+  tokenError,
+  tokenLoading,
+  onTokenRetry,
   verifying,
   verifyResult,
   onVerify,
@@ -42,6 +46,9 @@ export default function DatabaseAgentHostInitialSetupSection({
   portMismatch: boolean;
   hostConfiguration: ReturnType<typeof getDatabaseAgentHostConfiguration> | null;
   command: string | null;
+  tokenError: string | null;
+  tokenLoading: boolean;
+  onTokenRetry: () => void;
   verifying: boolean;
   verifyResult: VerifyResult | null;
   onVerify: () => void;
@@ -108,6 +115,8 @@ export default function DatabaseAgentHostInitialSetupSection({
                 </Group>
               </div>
             </>
+          ) : tokenError ? (
+            <ErrorState error={tokenError} onRetry={onTokenRetry} retrying={tokenLoading} />
           ) : (
             <Spinner.Centered />
           )}

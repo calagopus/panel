@@ -7,10 +7,12 @@ import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
 import AdminSubContentContainer from '@/elements/containers/AdminSubContentContainer.tsx';
 import Table from '@/elements/data-display/Table.tsx';
+import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminLocationSchema } from '@/lib/schemas/admin/locations.ts';
 import { locationDatabaseHostTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import LocationDatabaseHostRow from './LocationDatabaseHostRow.tsx';
 import LocationDatabaseHostCreateModal from './modals/LocationDatabaseHostCreateModal.tsx';
@@ -18,6 +20,7 @@ import LocationDatabaseHostCreateModal from './modals/LocationDatabaseHostCreate
 export default function AdminLocationDatabaseHosts({ location }: { location: z.infer<typeof adminLocationSchema> }) {
   const { t } = useTranslations();
   const [openModal, setOpenModal] = useState<'create' | null>(null);
+  const canRead = useAdminCan('database-hosts.read');
 
   const {
     data: locationDatabaseHosts,
@@ -36,14 +39,24 @@ export default function AdminLocationDatabaseHosts({ location }: { location: z.i
       registry={window.extensionContext.extensionRegistry.pages.admin.locations.view.databaseHosts.subContainer}
       registryProps={{ location }}
       contentRight={
-        <AdminCan action='database-hosts.read'>
-          <Button onClick={() => setOpenModal('create')} color='blue' leftSection={<FontAwesomeIcon icon={faPlus} />}>
-            {t('common.button.add', {})}
-          </Button>
+        <AdminCan action='locations.database-hosts'>
+          <ConditionalTooltip
+            enabled={!canRead}
+            label={t('pages.admin.locations.tabs.databaseHosts.page.tooltip.noReadPermission', {})}
+          >
+            <Button
+              onClick={() => setOpenModal('create')}
+              color='blue'
+              disabled={!canRead}
+              leftSection={<FontAwesomeIcon icon={faPlus} />}
+            >
+              {t('common.button.add', {})}
+            </Button>
+          </ConditionalTooltip>
         </AdminCan>
       }
     >
-      <AdminCan action='database-hosts.read'>
+      <AdminCan action={['locations.database-hosts', 'database-hosts.read']}>
         <LocationDatabaseHostCreateModal
           location={location}
           opened={openModal === 'create'}

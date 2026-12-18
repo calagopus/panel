@@ -10,6 +10,7 @@ import Anchor from '@/elements/typography/Anchor.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardApiKeyTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -26,14 +27,15 @@ export default function DashboardApiKeys() {
     data: apiKeys,
     tableProps,
     searchProps,
-    refetch,
+    invalidate,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.user.apiKeys.all(),
     fetcher: getApiKeys,
   });
 
   const selection = useTableSelection({ items: apiKeys?.data });
-  const limit = useAccountLimit({ setting: 'maxApiKeyCount', total: apiKeys?.total, itemKey: 'apiKey' });
+  const total = useUnfilteredTotal(queryKeys.user.apiKeys.all(), getApiKeys) ?? apiKeys?.total;
+  const limit = useAccountLimit({ setting: 'maxApiKeyCount', total, itemKey: 'apiKey' });
 
   return (
     <AccountContentContainer
@@ -56,7 +58,7 @@ export default function DashboardApiKeys() {
     >
       <ApiKeyCreateOrUpdateModal {...modals.bind('create')} />
 
-      <ApiKeyActionBar selection={selection} onFinished={refetch} />
+      <ApiKeyActionBar selection={selection} onFinished={invalidate} />
 
       <SelectableTable
         selection={selection}

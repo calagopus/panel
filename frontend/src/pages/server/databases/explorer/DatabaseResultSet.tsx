@@ -27,25 +27,24 @@ export interface DatabaseResultSort {
 
 export interface DatabaseResultEditing {
   editableColumns: Map<string, z.infer<typeof serverDatabaseSchemaColumnSchema>>;
-  isLocked: (rowIndex: number) => boolean;
-  isDirty: (rowIndex: number, column: string) => boolean;
-  onChange: (rowIndex: number, column: string, value: z.infer<typeof serverDatabaseQueryValueSchema>) => void;
-  selected: Set<number>;
-  onSelectRow: (rowIndex: number, selected: boolean) => void;
+  rowIds: (string | null)[];
+  isDirty: (rowId: string, column: string) => boolean;
+  onChange: (rowId: string, column: string, value: z.infer<typeof serverDatabaseQueryValueSchema>) => void;
+  selected: Set<string>;
+  onSelectRow: (rowId: string, selected: boolean) => void;
   onToggleAll: () => void;
   onSelectedStart: (event: ReactMouseEvent | MouseEvent) => void;
-  onSelected: (rows: number[]) => void;
+  onSelected: (rowIds: string[]) => void;
   ghosts: Record<string, z.infer<typeof serverDatabaseQueryValueSchema>>[];
   ghostPlaceholder: string;
   onGhostChange: (index: number, column: string, value: z.infer<typeof serverDatabaseQueryValueSchema>) => void;
   onGhostRemove: (index: number) => void;
 }
 
-interface CellPosition {
-  ghost: boolean;
-  rowIndex: number;
-  column: string;
-}
+type CellPosition = { column: string } & (
+  | { ghostIndex: number; rowId?: never }
+  | { rowId: string; ghostIndex?: never }
+);
 
 function SortIndicator({ active, descending }: { active: boolean; descending: boolean }) {
   return (
@@ -103,8 +102,8 @@ export default function DatabaseResultSet({
 
   const isActive = (position: CellPosition) =>
     active !== null &&
-    active.ghost === position.ghost &&
-    active.rowIndex === position.rowIndex &&
+    active.ghostIndex === position.ghostIndex &&
+    active.rowId === position.rowId &&
     active.column === position.column;
 
   const navigate = (from: CellPosition, delta: 1 | -1) => {
@@ -113,11 +112,13 @@ export default function DatabaseResultSet({
     const editableOrder = result.columns
       .map((column) => column.name)
       .filter((name) => editing.editableColumns.has(name));
-    const rowCount = editing.ghosts.length + result.rows.length;
-    const rowPosition = from.ghost ? from.rowIndex : editing.ghosts.length + from.rowIndex;
+    const editableRowIds = editing.rowIds.filter((rowId) => rowId !== null);
+    const rowCount = editing.ghosts.length + editableRowIds.length;
+    const rowIndex = from.rowId === undefined ? -1 : editableRowIds.indexOf(from.rowId);
+    const rowPosition = from.rowId === undefined ? from.ghostIndex : editing.ghosts.length + rowIndex;
     const flat = rowPosition * editableOrder.length + editableOrder.indexOf(from.column) + delta;
 
-    if (flat < 0 || flat >= rowCount * editableOrder.length) {
+    if ((from.rowId !== undefined && rowIndex === -1) || flat < 0 || flat >= rowCount * editableOrder.length) {
       setActive(null);
       return;
     }
@@ -127,8 +128,8 @@ export default function DatabaseResultSet({
 
     setActive(
       nextRow < editing.ghosts.length
-        ? { ghost: true, rowIndex: nextRow, column }
-        : { ghost: false, rowIndex: nextRow - editing.ghosts.length, column },
+        ? { ghostIndex: nextRow, column }
+        : { rowId: editableRowIds[nextRow - editing.ghosts.length], column },
     );
   };
 
@@ -151,7 +152,7 @@ export default function DatabaseResultSet({
     onClick: sort ? () => sort.onSort(column.name) : undefined,
   }));
 
-  const selectableRows = editing ? result.rows.filter((_, rowIndex) => !editing.isLocked(rowIndex)).length : 0;
+  const selectableRows = editing ? editing.rowIds.filter((rowId) => rowId !== null).length : 0;
 
   if (editing) {
     columns.unshift(
@@ -194,45 +195,52 @@ export default function DatabaseResultSet({
                 placeholder={editing.ghostPlaceholder}
                 editable={editing.editableColumns.has(column.name)}
                 onChange={(next) => editing.onGhostChange(ghostIndex, column.name, next)}
-                {...cellProps({ ghost: true, rowIndex: ghostIndex, column: column.name })}
+                {...cellProps({ ghostIndex, column: column.name })}
               />
             ))}
           </TableRow>
         ))}
 
-        {result.rows.map((row, rowIndex) => (
-          <Row
-            key={`row-${rowIndex}`}
-            rowIndex={rowIndex}
-            selectable={!!editing}
-            selected={editing?.selected.has(rowIndex)}
-          >
-            {editing && (
-              <TableData>
-                <Checkbox
-                  checked={editing.selected.has(rowIndex)}
-                  disabled={editing.isLocked(rowIndex)}
-                  onChange={(event) => editing.onSelectRow(rowIndex, event.currentTarget.checked)}
-                />
-              </TableData>
-            )}
-            {row.map((value, valueIndex) => {
-              const column = result.columns[valueIndex].name;
+        {result.rows.map((row, rowIndex) => {
+          const rowId = editing?.rowIds[rowIndex] ?? null;
 
-              return (
-                <DatabaseResultCell
-                  key={`value-${valueIndex}`}
-                  value={value}
-                  column={editing?.editableColumns.get(column)}
-                  editable={editing?.editableColumns.has(column) && !editing.isLocked(rowIndex)}
-                  dirty={editing?.isDirty(rowIndex, column)}
-                  onChange={(next) => editing?.onChange(rowIndex, column, next)}
-                  {...cellProps({ ghost: false, rowIndex, column })}
-                />
-              );
-            })}
-          </Row>
-        ))}
+          return (
+            <Row
+              key={rowId === null ? `row-${rowIndex}` : `id-${rowId}`}
+              rowId={rowId}
+              selected={rowId !== null && editing?.selected.has(rowId)}
+            >
+              {editing && (
+                <TableData>
+                  <Checkbox
+                    checked={rowId !== null && editing.selected.has(rowId)}
+                    disabled={rowId === null}
+                    onChange={(event) => rowId !== null && editing.onSelectRow(rowId, event.currentTarget.checked)}
+                  />
+                </TableData>
+              )}
+              {row.map((value, valueIndex) => {
+                const column = result.columns[valueIndex].name;
+
+                if (!editing || rowId === null) {
+                  return <DatabaseResultCell key={`value-${valueIndex}`} value={value} />;
+                }
+
+                return (
+                  <DatabaseResultCell
+                    key={`value-${valueIndex}`}
+                    value={value}
+                    column={editing.editableColumns.get(column)}
+                    editable={editing.editableColumns.has(column)}
+                    dirty={editing.isDirty(rowId, column)}
+                    onChange={(next) => editing.onChange(rowId, column, next)}
+                    {...cellProps({ rowId, column })}
+                  />
+                );
+              })}
+            </Row>
+          );
+        })}
       </Table>
     </Stack>
   );
@@ -248,25 +256,15 @@ export default function DatabaseResultSet({
   );
 }
 
-function Row({
-  rowIndex,
-  selectable,
-  selected,
-  children,
-}: {
-  rowIndex: number;
-  selectable: boolean;
-  selected?: boolean;
-  children: ReactNode;
-}) {
+function Row({ rowId, selected, children }: { rowId: string | null; selected?: boolean; children: ReactNode }) {
   const bg = selected ? 'var(--mantine-color-blue-light)' : undefined;
 
-  if (!selectable) {
+  if (rowId === null) {
     return <TableRow>{children}</TableRow>;
   }
 
   return (
-    <SelectionArea.Selectable item={rowIndex}>
+    <SelectionArea.Selectable item={rowId}>
       {(ref) => (
         <TableRow ref={ref as Ref<HTMLTableRowElement>} bg={bg}>
           {children}

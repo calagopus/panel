@@ -1,6 +1,6 @@
 import { faCheckDouble, faPlus, faX } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Ref, useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import getNodeAllocationIps from '@/api/admin/nodes/allocations/getNodeAllocationIps.ts';
 import getNodeAllocations from '@/api/admin/nodes/allocations/getNodeAllocations.ts';
@@ -13,7 +13,6 @@ import NumberInput from '@/elements/input/NumberInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
-import { ObjectSet } from '@/lib/objectSet.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import {
   adminNodeAllocationFilterSchema,
@@ -24,8 +23,7 @@ import { nodeAllocationTableColumns } from '@/lib/tableColumns.ts';
 import { useKeyboardShortcuts } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
-import { selectionRange } from '@/plugins/selection/selectionRange.ts';
-import { useSelectionArea } from '@/plugins/selection/useSelectionArea.ts';
+import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AllocationActionBar from './AllocationActionBar.tsx';
 import NodeAllocationsCreateModal from './modals/NodeAllocationsCreateModal.tsx';
@@ -33,39 +31,6 @@ import NodeAllocationRow from './NodeAllocationRow.tsx';
 
 export default function AdminNodeAllocations({ node }: { node: z.infer<typeof adminNodeSchema> }) {
   const { t } = useTranslations();
-
-  const [selectedNodeAllocations, setSelectedNodeAllocationsState] = useState(
-    () => new ObjectSet<z.infer<typeof adminNodeAllocationSchema>, 'uuid'>('uuid'),
-  );
-
-  const setSelectedNodeAllocations = useCallback((allocations: z.infer<typeof adminNodeAllocationSchema>[]) => {
-    setSelectedNodeAllocationsState(new ObjectSet('uuid', allocations));
-  }, []);
-
-  const visibleNodeAllocations = useRef<z.infer<typeof adminNodeAllocationSchema>[]>([]);
-  const selectionAnchor = useRef<string | null>(null);
-
-  const toggleSelectedNodeAllocation = useCallback(
-    (allocation: z.infer<typeof adminNodeAllocationSchema>, selected: boolean, range = false) => {
-      const affected = range
-        ? selectionRange(visibleNodeAllocations.current, selectionAnchor.current, allocation, (entry) => entry.uuid)
-        : [allocation];
-      selectionAnchor.current = allocation.uuid;
-
-      setSelectedNodeAllocationsState((prev) => {
-        const next = new ObjectSet('uuid', prev.values());
-        for (const entry of affected) {
-          if (selected) {
-            next.add(entry);
-          } else {
-            next.delete(entry);
-          }
-        }
-        return next;
-      });
-    },
-    [],
-  );
 
   const [openModal, setOpenModal] = useState<'create' | null>(null);
   const [ipFilter, setIpFilter] = useState<string | null>(null);
@@ -98,9 +63,12 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
     backgroundRefetch: true,
   });
 
-  useEffect(() => {
-    visibleNodeAllocations.current = nodeAllocations?.data ?? [];
-  });
+  const {
+    selected: selectedNodeAllocations,
+    toggle: toggleSelectedNodeAllocation,
+    clear: clearSelectedNodeAllocations,
+    selectionAreaProps,
+  } = useTableSelection<z.infer<typeof adminNodeAllocationSchema>>({ items: nodeAllocations?.data, shortcuts: false });
 
   const filter = useMemo(() => buildFilter(debouncedSearch), [buildFilter, debouncedSearch]);
 
@@ -116,25 +84,19 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
     [nodeAllocationIps],
   );
 
-  const { onSelectedStart, onSelected } = useSelectionArea({
-    identify: (allocation) => allocation.uuid,
-    getSelected: () => selectedNodeAllocations.values(),
-    setSelected: setSelectedNodeAllocations,
-  });
-
   const handleClearSelection = useCallback(() => {
-    setSelectedNodeAllocations([]);
+    clearSelectedNodeAllocations();
     setSelectedAllMatching(false);
-  }, []);
+  }, [clearSelectedNodeAllocations]);
 
   useEffect(() => {
     setSelectedAllMatching(false);
   }, [filter]);
 
   const handleSelectAll = useCallback(() => {
-    setSelectedNodeAllocations([]);
+    clearSelectedNodeAllocations();
     setSelectedAllMatching(true);
-  }, []);
+  }, [clearSelectedNodeAllocations]);
 
   useKeyboardShortcuts({
     shortcuts: [
@@ -251,7 +213,7 @@ export default function AdminNodeAllocations({ node }: { node: z.infer<typeof ad
         selectedAllMatching={selectedAllMatching}
       />
 
-      <SelectionArea onSelectedStart={onSelectedStart} onSelected={onSelected} disabled={!!openModal}>
+      <SelectionArea {...selectionAreaProps} disabled={!!openModal}>
         <Table columns={nodeAllocationTableColumns()} {...tableProps}>
           {nodeAllocations?.data.map((allocation) => (
             <SelectionArea.Selectable key={allocation.uuid} item={allocation}>

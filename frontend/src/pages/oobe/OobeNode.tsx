@@ -73,9 +73,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
   });
 
   useEffect(() => {
-    if (!locationUuid && !isEdit) {
-      setError(t('pages.oobe.node.error.noLocations', {}));
-    }
+    setError(!locationUuid && !isEdit ? t('pages.oobe.node.error.noLocations', {}) : '');
   }, [locationUuid, isEdit]);
 
   useEffect(() => {
@@ -146,7 +144,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
         });
       }
 
-      data.refetch();
+      await data.refetch();
       onNext(nodeIsAIO ? 1 : 0);
     } catch (msg) {
       setError(httpErrorToHuman(msg));
@@ -286,7 +284,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
             )}
             {canGoBack && (
               <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-                Back
+                {t('common.button.back', {})}
               </Button>
             )}
             {!isEdit && (

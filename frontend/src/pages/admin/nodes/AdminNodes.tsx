@@ -17,6 +17,7 @@ import LocationCreateOrUpdateModal from '@/pages/admin/locations/modals/Location
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminPermissionGuard from '@/routers/guards/AdminPermissionGuard.tsx';
 import NodeActionBar from './NodeActionBar.tsx';
@@ -27,6 +28,7 @@ import NodeView from './NodeView.tsx';
 function NodesContainer() {
   const { t } = useTranslations();
   const navigate = useNavigate();
+  const canCreateLocations = useAdminCan('locations.create');
   const [locationModalDismissed, setLocationModalDismissed] = useState(false);
 
   const {
@@ -51,9 +53,11 @@ function NodesContainer() {
   const { data: locationsProbe } = useResource({
     queryKey: [...queryKeys.admin.locations.all(), 'probe'],
     queryFn: () => getLocations(1),
+    enabled: canCreateLocations,
     silent: true,
   });
-  const showLocationModal = !locationModalDismissed && locationsProbe !== undefined && locationsProbe.data.length === 0;
+  const showLocationModal =
+    canCreateLocations && !locationModalDismissed && locationsProbe !== undefined && locationsProbe.data.length === 0;
 
   const columns = [
     tableSelectionHeader({

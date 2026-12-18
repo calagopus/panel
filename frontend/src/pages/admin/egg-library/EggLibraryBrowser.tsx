@@ -8,6 +8,8 @@ import Card from '@/elements/data-display/Card.tsx';
 import { NoItems } from '@/elements/data-display/Table.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import { isOverlayKeyEvent } from '@/lib/dom/overlayFocus.ts';
+import { isActiveWindow } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const SELECTED_PARAM = 'egg';
@@ -28,11 +30,12 @@ export default function EggLibraryBrowser<T>({
   footer,
 }: EggLibraryBrowserProps<T>) {
   const { t } = useTranslations();
+  const { id: windowId } = useCurrentWindow();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const cardRefs = useRef(new Map<string, HTMLDivElement>());
-  const openedFromGrid = useRef(false);
+  const gridParams = useRef<string | null>(null);
   const [refocusKey, setRefocusKey] = useState<string | null>(null);
 
   // the open egg stays open when a refetch drops it from the current page
@@ -45,6 +48,12 @@ export default function EggLibraryBrowser<T>({
   useEffect(() => {
     if (listed) setRetained(listed);
   }, [listed]);
+
+  const getGridParams = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete(SELECTED_PARAM);
+    return params.toString();
+  };
 
   const select = (item: T | null, replace: boolean) => {
     if (item) setRetained(item);
@@ -61,7 +70,7 @@ export default function EggLibraryBrowser<T>({
   };
 
   const open = (item: T) => {
-    openedFromGrid.current = true;
+    gridParams.current = getGridParams();
     select(item, false);
     window.scrollTo({ top: 0 });
   };
@@ -69,9 +78,10 @@ export default function EggLibraryBrowser<T>({
   const close = () => {
     if (selected) setRefocusKey(getKey(selected));
 
-    // return through history when the grid pushed the entry, so the browser back button stays in step
-    if (openedFromGrid.current) {
-      openedFromGrid.current = false;
+    const canGoBack = gridParams.current === getGridParams();
+    gridParams.current = null;
+
+    if (canGoBack) {
       navigate(-1);
     } else {
       select(null, true);
@@ -90,6 +100,8 @@ export default function EggLibraryBrowser<T>({
     if (!selected) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isActiveWindow(windowId)) return;
+
       const target = event.target as HTMLElement;
       if (target.closest('input, textarea, select, [contenteditable="true"]') || isOverlayKeyEvent(event)) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

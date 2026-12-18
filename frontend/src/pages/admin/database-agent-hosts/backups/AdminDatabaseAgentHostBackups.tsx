@@ -44,13 +44,13 @@ export default function AdminDatabaseAgentHostBackups({
       contentRight={
         <Group>
           <DeleteFailedBackupsButton
-            action='database-agent-hosts.backups'
+            action={['database-agent-hosts.backups', 'nodes.backups']}
             failed={databaseAgentHostBackups?.failed ?? 0}
             onDelete={(force) => deleteFailedDatabaseAgentHostBackups(databaseAgentHost.uuid, { force })}
           />
 
           <RetryFailedDeletionsButton
-            action='database-agent-hosts.backups'
+            action={['database-agent-hosts.backups', 'nodes.backups']}
             failedDeletions={databaseAgentHostBackups?.failedDeletions ?? 0}
             onRetry={(force) => retryFailedDatabaseAgentHostBackupDeletions(databaseAgentHost.uuid, { force })}
           />

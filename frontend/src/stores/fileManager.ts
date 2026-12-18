@@ -113,6 +113,7 @@ export interface FileManagerStore {
   setBrowsingError: (error: string | null) => void;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   browsingPrimaryFilesystem: boolean;
   setBrowsingPrimaryFilesystem: (state: boolean) => void;
@@ -433,6 +434,7 @@ export const createFileManagerStore = (
       setBrowsingError: (error) => set({ browsingError: error, browsingErrorStatus: null }),
       hasNextPage: false,
       isFetchingNextPage: false,
+      isFetchNextPageError: false,
       fetchNextPage: () => undefined,
       browsingPrimaryFilesystem: true,
       setBrowsingPrimaryFilesystem: (state) => set({ browsingPrimaryFilesystem: state }),
@@ -570,7 +572,7 @@ export const createFileManagerStore = (
 
         queryClient
           .invalidateQueries({
-            queryKey: [...queryKeys.server(serverUuid).files.all(), 'lines'],
+            queryKey: queryKeys.server(serverUuid).files.all(),
           })
           .catch((e) => console.error(e));
 
@@ -598,15 +600,7 @@ export const createFileManagerStore = (
               if (isCurrent())
                 set({ browsingError: httpErrorToHuman(error), browsingErrorStatus: getHttpStatus(error) });
             });
-
-          return;
         }
-
-        queryClient
-          .invalidateQueries({
-            queryKey: queryKeys.server(serverUuid).files.all(),
-          })
-          .catch((e) => console.error(e));
       },
       patchDirectoryEntries: async (directory, names) => {
         if (names.length === 0) return;

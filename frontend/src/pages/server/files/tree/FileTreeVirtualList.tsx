@@ -104,6 +104,9 @@ export default function FileTreeVirtualList({
   const openRowContextMenu = useCallback((item: TreeSelectionItem, x: number, y: number) => {
     setMenuRequest({ path: item.path, x, y });
   }, []);
+  const closeRowContextMenu = useCallback((request: { x: number; y: number }) => {
+    setMenuRequest((current) => (current === request ? null : current));
+  }, []);
   const getScrollElement = useCallback(() => viewportRef.current, [viewportRef]);
   const estimateRowSize = useCallback(
     (index: number) => {
@@ -285,6 +288,7 @@ export default function FileTreeVirtualList({
                         menuPosition={menuRequest?.path === row.path ? menuRequest : null}
                         openMassMenu={openMassMenu}
                         onOpenContextMenu={openRowContextMenu}
+                        onCloseContextMenu={closeRowContextMenu}
                         onOpen={onOpen}
                         onSelect={onSelect}
                         onToggleSelection={onToggleSelection}

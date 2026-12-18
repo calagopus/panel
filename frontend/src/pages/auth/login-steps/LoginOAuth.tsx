@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import getOAuthProviders from '@/api/auth/getOAuthProviders.ts';
+import { httpErrorToHuman } from '@/api/axios.ts';
 import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
@@ -23,9 +24,11 @@ export default function LoginOAuth() {
   const [oAuthProviders, setOAuthProviders] = useState<z.infer<typeof oAuthProviderSchema>[]>([]);
 
   useEffect(() => {
-    getOAuthProviders().then((oAuthProviders) => {
-      setOAuthProviders(oAuthProviders);
-    });
+    getOAuthProviders()
+      .then((oAuthProviders) => {
+        setOAuthProviders(oAuthProviders);
+      })
+      .catch((err) => setError(httpErrorToHuman(err)));
   }, []);
 
   return (

@@ -116,6 +116,13 @@ export function formatDateTimeAsTimezone(
   });
 }
 
+export function formatRelativeSeconds(seconds: number): string {
+  return new Intl.RelativeTimeFormat(getTranslations().language, { numeric: 'auto', style: 'narrow' }).format(
+    seconds,
+    'second',
+  );
+}
+
 export function formatTimestamp(timestamp: string | number | Date) {
   const now = new Date();
   const target = new Date(timestamp);

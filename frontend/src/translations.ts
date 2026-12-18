@@ -155,8 +155,20 @@ const baseTranslations = defineTranslations({
           invalidJson: 'Invalid JSON',
         },
         tagsInput: {
+          placeholder: 'Add tag...',
+          clipboard: 'Clipboard actions',
           copyAll: 'Copy All',
           pasteReplace: 'Paste (Replace)',
+        },
+        multiKeyValueInput: {
+          key: 'Key',
+          value: 'Value',
+        },
+        multiSelectGroup: {
+          selectAll: 'Select all of {group}',
+        },
+        spinner: {
+          loading: 'Loading',
         },
         eggVariableRulesInput: {
           editorMode: 'Editor',
@@ -179,6 +191,7 @@ const baseTranslations = defineTranslations({
         serverFileInput: {
           notFound: 'No file with this name exists yet.',
           isDirectory: 'This is a directory, not a file.',
+          isFile: 'This is a file, not a directory.',
         },
         nodeAllocationIpInput: {
           anyAddress: 'All Addresses',
@@ -214,6 +227,9 @@ const baseTranslations = defineTranslations({
             weekday: 'Weekday',
           },
           nextRun: 'Next run is {timestamp}.',
+        },
+        passwordInput: {
+          toggleVisibility: 'Toggle password visibility',
         },
         passwordGenerator: {
           tooltip: 'Generate password',
@@ -484,9 +500,11 @@ const baseTranslations = defineTranslations({
           'Do you want to delete all files of this server before performing this action? This cannot be undone.',
         rule: {
           invalidCharacters: 'Contains characters that are not allowed here.',
+          nameMismatch: 'Name does not match',
           username:
             '3 to 48 characters, letters, digits, underscores, dots and dashes only, not starting or ending with a dot or dash.',
-          databaseName: 'Up to 31 characters, letters, digits and underscores only.',
+          databaseName: '3 to 31 characters, letters, digits and underscores only.',
+          portRangeOrder: 'The end port has to come after the start port.',
           databaseInstanceIdentifier: '2 to 23 characters, letters and digits only.',
           captchaSiteKey: 'Letters, digits, dashes and underscores only.',
           variableName: 'Starts with a lowercase letter, then up to 63 lowercase letters, digits or underscores.',
@@ -499,6 +517,7 @@ const baseTranslations = defineTranslations({
       },
       table: {
         selectRow: 'Select row',
+        rowActions: 'Row actions',
         pagination: {
           results: 'Showing {start} to {end} of {total} results.',
           perPage: '{count} / page',
@@ -911,7 +930,11 @@ const baseTranslations = defineTranslations({
         },
         connectedTo: 'Connected to {name}',
       },
+      subNavigation: {
+        more: 'More',
+      },
       sidebar: {
+        window: 'Window',
         button: {
           logout: 'Logout',
           stopImpersonating: 'Stop Impersonating',
@@ -1028,6 +1051,10 @@ const baseTranslations = defineTranslations({
       },
       formEngine: {
         advancedMode: 'Advanced mode',
+        numberTags: {
+          invalidMin: 'Not added: {values}. Only whole numbers of {min} or higher are allowed.',
+          invalidRange: 'Not added: {values}. Only whole numbers from {min} to {max} are allowed.',
+        },
       },
       activityInfoButton: {
         modal: {
@@ -1265,6 +1292,48 @@ const baseTranslations = defineTranslations({
     },
     pages: {
       oobe: {
+        title: 'Setting up {name}',
+        steps: {
+          welcome: {
+            label: 'Welcome',
+            description: 'Welcome to Calagopus',
+          },
+          register: {
+            label: 'Register',
+            description: 'Create your account',
+          },
+          configuration: {
+            label: 'Configuration',
+            description: 'General settings',
+          },
+          eggRepositories: {
+            label: 'Egg Repositories',
+            description: 'Configure egg repositories',
+          },
+          location: {
+            label: 'Location',
+            description: 'Create a place for your nodes',
+          },
+          node: {
+            label: 'Node',
+            description: 'Setting up your node',
+          },
+          nodeConfiguration: {
+            label: 'Node Configuration',
+            description: 'Verifying your node configuration',
+          },
+          server: {
+            label: 'Server',
+            description: 'Launching your first server',
+          },
+          finish: {
+            label: 'Finish',
+            description: 'Ready! Set! Enjoy!',
+          },
+        },
+        sidebar: {
+          progress: '{complete} of {total} complete',
+        },
         welcome: {
           title: 'Welcome to Calagopus',
           subtitle: "Let's get your game server management system up and running!",
@@ -1408,6 +1477,10 @@ const baseTranslations = defineTranslations({
             description: "Let's get your first server up and running. What egg would you like to use?",
             nestDescription:
               'To start using this egg, you will need to create a nest, nests are collections of eggs. Give it a name:',
+            form: {
+              eggRepository: 'Egg Repository',
+              nestName: 'Nest Name',
+            },
           },
           server: {
             title: 'Server',
@@ -3081,6 +3154,9 @@ const baseTranslations = defineTranslations({
                     content:
                       'This will discard your custom template for **{identifier}** and restore the built-in default. This cannot be undone.',
                   },
+                  discard: {
+                    content: 'You have unsaved changes to **{identifier}**. Switching to another entry discards them.',
+                  },
                 },
               },
             },
@@ -3379,7 +3455,7 @@ const baseTranslations = defineTranslations({
           modal: {
             createDirectory: {
               title: 'New Directory',
-              createdAs: 'Will be created at {path}',
+              createdAs: 'Opens {path}. The directory is created once you upload a file to it.',
             },
             deleteAssets: {
               title: 'Confirm Asset Deletion',
@@ -3699,6 +3775,9 @@ const baseTranslations = defineTranslations({
                   created: 'Location database host created.',
                   deleted: 'Location database host deleted.',
                 },
+                tooltip: {
+                  noReadPermission: 'You need permission to view database hosts to add one.',
+                },
                 modal: {
                   create: {
                     title: 'Create Location Database Host',
@@ -3717,6 +3796,9 @@ const baseTranslations = defineTranslations({
                 toast: {
                   created: 'Location database agent host created.',
                   deleted: 'Location database agent host deleted.',
+                },
+                tooltip: {
+                  noReadPermission: 'You need permission to view database agent hosts to add one.',
                 },
                 modal: {
                   create: {
@@ -3785,6 +3867,7 @@ const baseTranslations = defineTranslations({
             },
             toast: {
               pairFailed: 'The node was created, but pairing failed: {error}',
+              allocationsFailed: 'The node was created, but adding its allocations failed: {error}',
             },
           },
           tabs: {
@@ -4280,6 +4363,7 @@ const baseTranslations = defineTranslations({
                 metrics: {
                   title: 'Live Peer Links',
                   unreachable: 'The node could not be reached, so live metrics are unavailable.',
+                  stale: 'The live connection was lost. These are the last known values and may be out of date.',
                   applied: 'State version {epoch}, {snapshots} applied',
                   stat: {
                     peers: 'Peers Connected',
@@ -4368,6 +4452,7 @@ const baseTranslations = defineTranslations({
               },
               toast: {
                 applied: 'Configuration applied to {nodes}.',
+                appliedPartial: 'Configuration applied to {nodes}. {failed} could not be updated.',
               },
             },
             upgrade: {
@@ -4776,6 +4861,8 @@ const baseTranslations = defineTranslations({
                       alert: {
                         notAllBackupsSelected:
                           'You have not selected all backups to transfer, the remaining backups will become partially detached if the transfer completes successfully.',
+                        backupsNotReadable:
+                          'You do not have permission to view the backups of this server, so none will be transferred. Any existing backups will become partially detached if the transfer completes successfully.',
                       },
                     },
                   },
@@ -5332,7 +5419,7 @@ const baseTranslations = defineTranslations({
                   credentialsCleared:
                     'Changing the scheme, host or port of the repository clears its stored credentials. Enter them again below if the new host needs them.',
                   sshHostKeyOriginChanged:
-                    'This host key belongs to the previous host. Fetch the host keys of the new host and confirm one of them.',
+                    'The stored host key belongs to the previous host and was cleared. Fetch the host keys of the new host and confirm one of them.',
                 },
                 modal: {
                   delete: {
@@ -5661,6 +5748,7 @@ const baseTranslations = defineTranslations({
               },
               toast: {
                 applied: 'Configuration applied to {hosts}.',
+                appliedPartial: 'Configuration applied to {hosts}. {failed} could not be updated.',
               },
             },
             upgrade: {
@@ -6092,6 +6180,8 @@ const baseTranslations = defineTranslations({
                     repository: 'Repository',
                     retryLockSeconds: 'Retry Lock Seconds',
                     environmentVariables: 'Environment Variables',
+                    environmentVariablesMissing:
+                      'Enter these values again, stored values are not kept for a different repository: {keys}',
                     cronSchedule: 'Cron Schedule',
                     cronScheduleDescription: 'Format: second minute hour day month weekday.',
                     nodes: 'Nodes',
@@ -6885,6 +6975,10 @@ const baseTranslations = defineTranslations({
             title: 'Not Found',
             content: 'Editor not found.',
           },
+          fileNotSpecified: {
+            title: 'Not Found',
+            content: 'This link does not point to a valid file.',
+          },
           sqlite: {
             serverRunning:
               'The server is not offline and may hold this database open. Changes can fail with "database is locked" or be overwritten by the server. Stop it before writing.',
@@ -7043,6 +7137,11 @@ const baseTranslations = defineTranslations({
             copyHere: 'Copy {files} here',
             moveHere: 'Move {files} here',
           },
+          breadcrumb: {
+            home: 'home',
+            container: 'container',
+            trash: 'trash',
+          },
           searchBanner: {
             resultsTitle: 'Search Results ({files} found)',
             emptyTitle: 'No Files Matched',
@@ -7139,6 +7238,8 @@ const baseTranslations = defineTranslations({
             permissionsCouldNotBeRestored: 'Permissions could not be restored.',
             fileSaved: 'File has been saved.',
             collabSaveTimeout: 'The file could not be saved, the daemon did not respond in time.',
+            collabSaveLost:
+              'The file could not be saved because the editing session was rebuilt. Your version was kept as a draft.',
             fileTooLargeToOpen:
               'This file is larger than the {limit} file manager limit. Download it to view it locally.',
           },
@@ -7237,6 +7338,11 @@ const baseTranslations = defineTranslations({
             },
             collabConflictDiff: {
               title: 'File Changed on Disk',
+            },
+            restoreRevision: {
+              title: 'Restore Revision',
+              content:
+                'This will open the older revision in the editor. The unsaved changes you made to the current version will be discarded.',
             },
             revertToDisk: {
               title: 'Load Disk Version',
@@ -7609,6 +7715,7 @@ const baseTranslations = defineTranslations({
             },
             filter: {
               add: 'Filter',
+              remove: 'Remove filter {filter}',
               column: 'Column',
               operator: 'Operator',
               value: 'Value',
@@ -7718,8 +7825,6 @@ const baseTranslations = defineTranslations({
                 },
                 deleteDatabase: {
                   title: 'Confirm Database Deletion',
-                  content:
-                    'Are you sure you want to delete the database for user **{username}**? This permanently deletes the database and all data within it.',
                 },
                 exportDatabase: {
                   title: 'Export Database',
@@ -7807,6 +7912,7 @@ const baseTranslations = defineTranslations({
                 stop: 'Managed database is stopping.',
                 restart: 'Managed database is restarting.',
                 kill: 'Managed database has been killed.',
+                startFailed: 'Managed database did not start.',
               },
               modal: {
                 forceKillBulk: {
@@ -7831,6 +7937,7 @@ const baseTranslations = defineTranslations({
             toast: {
               operationCancelled: 'Operation cancelled',
               allOperationsCancelled: 'All operations have been cancelled.',
+              operationsCancelFailed: '{failed} of {total} operations could not be cancelled: {error}',
               operations: {
                 remoteImport: {
                   completed: 'Imported `{database}` from `{source}` in {time}.',
@@ -8946,6 +9053,7 @@ const baseTranslations = defineTranslations({
               lockBackups: 'Lock backups',
               lockBackupsDescription:
                 'Locks all backups in this group before deletion so they cannot be rotated out automatically.',
+              nameMismatch: 'Name does not match',
             },
           },
           toast: {
@@ -9055,12 +9163,15 @@ const baseTranslations = defineTranslations({
             sources: 'Sources',
             sourcesDescription:
               'IP addresses or networks such as 10.0.0.0/8. A network must have its host bits zeroed. Leave empty to match any source.',
+            sourcesPlaceholder: 'e.g. 203.0.113.4 or 10.0.0.0/8',
             sourceFile: 'Source File',
             sourceFileDescription:
               'Path of a file in the server directory with one IP address or network per line, lines starting with # are ignored. Its entries are added to the sources above, and the node picks up edits to the file on its own.',
+            sourceFilePlaceholder: 'e.g. firewall/allowed.txt',
             ports: 'Ports',
             portsDescription:
               'Allocation ports this rule applies to, as single ports or ranges like 25565-25570. Leave empty to match every allocation of the server.',
+            portsPlaceholder: 'e.g. 25565 or 25565-25570',
             preview: 'Preview',
             sourcesCount: '{count} of {max} used',
             invalidSource: '{source} is not a valid IP address or network.',

@@ -38,15 +38,20 @@ import {
   isInputFocused,
   matchesActiveShortcut,
   useKeyboardShortcuts,
+  isActiveWindow,
 } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useSelectionArea } from '@/plugins/selection/useSelectionArea.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import useWebsocketEvent, { SocketEvent } from '@/plugins/websocket/useWebsocketEvent.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useFileManagerApi, useFileManagerStore } from '@/stores/fileManager.ts';
 import { useServerStore } from '@/stores/server.ts';
 import { fileManagerUndoScope, runLastUndoEntry } from '@/stores/undoHistory.ts';
+
+const ENTER_HANDLING_SELECTOR =
+  '[data-file-manager-tree-row], a, button, input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="dialog"]';
 
 const DROP_TARGET_CLASSES = ['file-tree-drop-target', 'file-tree-drop-target-span', 'file-tree-root-drop-target'];
 
@@ -270,6 +275,7 @@ function FileTree({
               ...(current[directory] ?? EMPTY_DIRECTORY_STATE),
               loading: false,
               error: message,
+              failedPage: page,
             },
           }));
           addToast(message, 'error');
@@ -449,21 +455,28 @@ function FileTree({
     modalSearchEntries,
   ]);
 
-  const { itemsByPath, visiblePaths } = useMemo(() => {
+  const { itemsByPath, visiblePaths, rowIndexByPath } = useMemo(() => {
     const items = new Map<string, TreeSelectionItem>();
+    const rowIndices = new Map<string, number>();
 
-    for (const row of rows) {
-      if (row.type === 'entry')
-        items.set(row.path, {
-          path: row.path,
-          parent: row.parent,
-          entry: row.entry,
-          expandable: row.expandable,
-        });
+    for (const [index, row] of rows.entries()) {
+      if (row.type !== 'entry') continue;
+
+      items.set(row.path, {
+        path: row.path,
+        parent: row.parent,
+        entry: row.entry,
+        expandable: row.expandable,
+      });
+      rowIndices.set(row.path, index);
     }
 
-    return { itemsByPath: items, visiblePaths: Array.from(items.keys()) };
+    return { itemsByPath: items, visiblePaths: Array.from(items.keys()), rowIndexByPath: rowIndices };
   }, [rows]);
+  const scrollToPath = (path: string) => {
+    const index = rowIndexByPath.get(path);
+    if (index !== undefined) scrollToRowRef.current?.(index);
+  };
   const selectedItems = useMemo(
     () =>
       Array.from(selectedPaths).flatMap((path): TreeSelectionItem[] => {
@@ -480,6 +493,8 @@ function FileTree({
     (path: string): TreeDirectoryCapabilities => resolveDirectoryCapabilities(directoriesRef.current, path),
     [],
   );
+
+  const getRenderedCapabilities = (path: string) => resolveDirectoryCapabilities(directories, path);
 
   const setSelectedItems = useCallback(
     (items: TreeSelectionItem[]) => {
@@ -817,7 +832,7 @@ function FileTree({
         return item ? [item] : [];
       }),
     );
-    scrollToRowRef.current?.(direction === 1 ? Math.max(...targetIndices) : Math.min(...targetIndices));
+    scrollToPath(visiblePaths[direction === 1 ? Math.max(...targetIndices) : Math.min(...targetIndices)]);
   };
 
   useKeyboardShortcuts({
@@ -880,8 +895,8 @@ function FileTree({
         key: 'Enter',
         preventDefault: false,
         callback: (event) => {
-          if (event.defaultPrevented) return;
-          if (event.target instanceof Element && event.target.closest('[data-file-manager-tree-row]')) return;
+          if (collapsed || event.defaultPrevented) return;
+          if (event.target instanceof Element && event.target.closest(ENTER_HANDLING_SELECTOR)) return;
 
           const selected = getSelectedItems();
           if (selected.length === 1 && store.getState().openModal === null) openItem(selected[0]);
@@ -891,9 +906,11 @@ function FileTree({
     deps: [collapsed, canCreateFiles, canUpdateFiles, visiblePaths, itemsByPath, openItem],
   });
 
+  const { id: windowId } = useCurrentWindow();
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (collapsed) return;
+      if (collapsed || !isActiveWindow(windowId)) return;
       if (event.ctrlKey || event.metaKey || event.altKey || store.getState().openModal !== null) return;
       if (document.activeElement instanceof HTMLInputElement && event.key === ' ') return;
       if (isInputFocused()) return;
@@ -905,11 +922,11 @@ function FileTree({
       if (typeAheadTimeout.current) clearTimeout(typeAheadTimeout.current);
       typeAheadBuffer.current += event.key.toLowerCase();
 
-      for (const [index, path] of visiblePaths.entries()) {
+      for (const path of visiblePaths) {
         const item = itemsByPath.get(path);
         if (item?.entry.name.toLowerCase().startsWith(typeAheadBuffer.current)) {
           setSelectedItems([item]);
-          scrollToRowRef.current?.(index);
+          scrollToPath(path);
           break;
         }
       }
@@ -924,7 +941,7 @@ function FileTree({
       window.removeEventListener('keydown', handleKeyDown);
       if (typeAheadTimeout.current) clearTimeout(typeAheadTimeout.current);
     };
-  }, [collapsed, store, visiblePaths, itemsByPath, setSelectedItems]);
+  }, [collapsed, store, visiblePaths, itemsByPath, rowIndexByPath, setSelectedItems, windowId]);
 
   const clearDragState = useCallback(() => {
     setDraggedPaths(new Set());
@@ -1166,7 +1183,7 @@ function FileTree({
             directory={massSelectionDirectory ?? undefined}
             files={massSelectionFiles}
             writableDirectory={
-              massSelectionDirectory ? getDirectoryCapabilities(massSelectionDirectory).writable : undefined
+              massSelectionDirectory ? getRenderedCapabilities(massSelectionDirectory).writable : undefined
             }
           >
             {({ openMassMenu }) => (
@@ -1186,7 +1203,7 @@ function FileTree({
                 headerRef={headerRef}
                 viewportRef={viewportRef}
                 scrollToRowRef={scrollToRowRef}
-                getDirectoryCapabilities={getDirectoryCapabilities}
+                getDirectoryCapabilities={getRenderedCapabilities}
                 isDirectoryWritable={isDirectoryWritable}
                 onSelectedStart={onSelectedStart}
                 onSelected={onSelected}

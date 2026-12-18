@@ -13,6 +13,7 @@ import { useComputedColorScheme } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import Button from '@/elements/buttons/Button.tsx';
+import { ServerCan } from '@/elements/Can.tsx';
 import Card from '@/elements/data-display/Card.tsx';
 import Progress from '@/elements/feedback/Progress.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
@@ -333,6 +334,7 @@ export default function Terminal({ popout = false }: { popout?: boolean }) {
           label: () => t('pages.server.console.tooltip.sshDetails', {}),
           keywords: ['ssh', 'connect'],
           icon: faServer,
+          permission: 'files.sftp',
           isVisible: () => consoleAvailable,
           perform: () => setOpenModal('sshDetails'),
         },
@@ -342,6 +344,7 @@ export default function Terminal({ popout = false }: { popout?: boolean }) {
           label: () => t('pages.server.console.tooltip.commandHistory', {}),
           keywords: ['commands', 'previous'],
           icon: faClockRotateLeft,
+          permission: 'activity.read',
           isVisible: () => consoleAvailable,
           perform: () => setOpenModal('commandHistory'),
         },
@@ -402,7 +405,9 @@ export default function Terminal({ popout = false }: { popout?: boolean }) {
     <>
       <FeatureProvider />
       <CommandHistoryDrawer opened={openModal === 'commandHistory'} onClose={() => setOpenModal(null)} />
-      <SshDetailsModal opened={openModal === 'sshDetails'} onClose={() => setOpenModal(null)} />
+      <ServerCan action='files.sftp'>
+        <SshDetailsModal opened={openModal === 'sshDetails'} onClose={() => setOpenModal(null)} />
+      </ServerCan>
 
       <Card ref={zoomRef} className='h-full flex flex-col font-mono text-sm relative isolate p-2!'>
         <TerminalHeader

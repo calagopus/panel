@@ -41,6 +41,7 @@ import { useNodeOnlineWait } from '@/plugins/nodes/useNodeOnlineWait.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { nodeEmptyFormValues, nodeToFormValues, useNodeFormFields } from './nodeFormValues.tsx';
@@ -58,6 +59,8 @@ export default function NodeCreateOrUpdate({ contextNode }: { contextNode?: z.in
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const onlineWait = useNodeOnlineWait();
+  const canPair = useAdminCan('nodes.reset-token');
+  const canCreateAllocations = useAdminCan('nodes.allocations');
 
   const [mode, setMode] = useState<'pair' | 'manual'>('pair');
   const [pairingTarget, setPairingTarget] = useState<NodePairingTarget | null>(null);
@@ -134,7 +137,7 @@ export default function NodeCreateOrUpdate({ contextNode }: { contextNode?: z.in
 
   const fields = useNodeFormFields({ locations, backupConfigurations, urlValue, isAIO, contextNode });
 
-  const isPairing = !contextNode && mode === 'pair';
+  const isPairing = !contextNode && canPair && mode === 'pair';
 
   useEffect(() => {
     if (pairedNodeUuid && onlineWait.status === 'connected') {
@@ -162,8 +165,12 @@ export default function NodeCreateOrUpdate({ contextNode }: { contextNode?: z.in
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.all() });
 
       const ports = resolvePorts(allocationPorts).resolved;
-      if (allocationIp && ports.length > 0) {
-        await createNodeAllocations(node.uuid, { ip: allocationIp, ipAlias: null, ports });
+      if (canCreateAllocations && allocationIp && ports.length > 0) {
+        try {
+          await createNodeAllocations(node.uuid, { ip: allocationIp, ipAlias: null, ports });
+        } catch (err) {
+          addToast(t('pages.admin.nodes.pairing.toast.allocationsFailed', { error: httpErrorToHuman(err) }), 'error');
+        }
       }
 
       try {
@@ -207,7 +214,7 @@ export default function NodeCreateOrUpdate({ contextNode }: { contextNode?: z.in
         <NodeDuplicateModal node={contextNode} opened={openModal === 'duplicate'} onClose={() => setOpenModal(null)} />
       )}
 
-      {!contextNode && (
+      {!contextNode && canPair && (
         <SegmentedControl
           mb='md'
           value={mode}
@@ -239,26 +246,28 @@ export default function NodeCreateOrUpdate({ contextNode }: { contextNode?: z.in
 
         {isPairing && pairingTarget && (
           <>
-            <TitleCard
-              className='mt-4'
-              title={t('pages.admin.nodes.pairing.section.allocations', {})}
-              icon={faNetworkWired}
-            >
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                <NodeAllocationIpInput
-                  label={t('common.table.columns.ip', {})}
-                  suggestedIps={pairingTarget.probe.ips}
-                  value={allocationIp}
-                  onChange={setAllocationIp}
-                />
-                <TagsInput
-                  label={t('common.form.portRanges', {})}
-                  placeholder={t('common.form.portRangesPlaceholder', {})}
-                  value={allocationPorts}
-                  onChange={setAllocationPorts}
-                />
-              </div>
-            </TitleCard>
+            {canCreateAllocations && (
+              <TitleCard
+                className='mt-4'
+                title={t('pages.admin.nodes.pairing.section.allocations', {})}
+                icon={faNetworkWired}
+              >
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <NodeAllocationIpInput
+                    label={t('common.table.columns.ip', {})}
+                    suggestedIps={pairingTarget.probe.ips}
+                    value={allocationIp}
+                    onChange={setAllocationIp}
+                  />
+                  <TagsInput
+                    label={t('common.form.portRanges', {})}
+                    placeholder={t('common.form.portRangesPlaceholder', {})}
+                    value={allocationPorts}
+                    onChange={setAllocationPorts}
+                  />
+                </div>
+              </TitleCard>
+            )}
 
             <TitleCard className='mt-4' title={t('pages.admin.nodes.pairing.section.advanced', {})} icon={faSliders}>
               <TextInput

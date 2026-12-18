@@ -121,7 +121,7 @@ export default function DatabaseExplorer() {
           )}
 
           <div className='w-full flex-1 min-w-0'>
-            <Tabs defaultValue='rows' keepMounted={false}>
+            <Tabs defaultValue='rows'>
               <Tabs.List>
                 <Tooltip
                   label={t(

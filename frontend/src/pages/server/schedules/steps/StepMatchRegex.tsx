@@ -55,6 +55,7 @@ export default function StepMatchRegex({
                 size='input-sm'
                 color='red'
                 variant='light'
+                aria-label={t('common.button.remove', {})}
                 onClick={() => form.removeListItem('action.outputInto', index)}
               >
                 <FontAwesomeIcon icon={faMinus} />

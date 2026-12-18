@@ -45,6 +45,7 @@ export default function AnnouncementCreateOrUpdate({
   const canReadLocations = useAdminCan('locations.read');
   const canReadNodes = useAdminCan('nodes.read');
   const canReadBackupConfigurations = useAdminCan('backup-configurations.read');
+  const canReadEggs = useAdminCan('eggs.read');
 
   const [openModal, setOpenModal] = useState<'delete' | 'duplicate' | null>(null);
 
@@ -97,6 +98,7 @@ export default function AnnouncementCreateOrUpdate({
     canReadLocations,
     canReadNodes,
     canReadBackupConfigurations,
+    canReadEggs,
     locations,
     nodes,
     backupConfigurations,

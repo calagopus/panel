@@ -48,8 +48,14 @@ export const adminUserUpdateSchema = z.lazy(() =>
     .extend({
       username: usernameSchema,
       roleUuid: z.string().nullable(),
-      password: z.preprocess(nullableString, z.string().nullable()),
+      password: z.preprocess(nullableString, z.string().min(8).max(512).nullable()),
     }),
+);
+
+export const adminUserCreateSchema = z.lazy(() =>
+  adminUserUpdateSchema.unwrap().extend({
+    password: z.preprocess(nullableString, z.string().min(1).max(512).nullable()),
+  }),
 );
 
 export const adminUserOAuthLinkSchema = z.looseObject({

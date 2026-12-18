@@ -112,20 +112,29 @@ function TimeframePicker({
   maxDate: Date;
   onCommit: (value: number) => void;
 }) {
-  const draft = useRef(value);
+  const [held, setHeld] = useState<Date | null>(null);
+  const draft = useRef<Date | null>(null);
 
   return (
     <DateTimePicker
       aria-label={label}
       placeholder={label}
       className='w-48'
-      defaultValue={value}
+      value={held ?? value}
       maxDate={maxDate}
+      onClick={() => setHeld((current) => current ?? value)}
       onChange={(next) => {
-        if (next) draft.current = new Date(next);
+        if (!next) return;
+
+        draft.current = new Date(next);
+        setHeld(draft.current);
       }}
       onDropdownClose={() => {
-        if (draft.current.getTime() !== value.getTime()) onCommit(draft.current.getTime());
+        const next = draft.current;
+        draft.current = null;
+        setHeld(null);
+
+        if (next && next.getTime() !== value.getTime()) onCommit(next.getTime());
       }}
     />
   );
@@ -188,7 +197,6 @@ export default function ServerResourceHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [now, setNow] = useState(() => Date.now());
   const [requested, setRequested] = useState<Selection | null>(null);
-  const [pickerRevision, setPickerRevision] = useState(0);
   const queryClient = useQueryClient();
 
   const allRanges = getDefaultResourceHistoryRanges();
@@ -300,10 +308,6 @@ export default function ServerResourceHistory() {
     return true;
   };
 
-  const commitWindow = (from: number, to: number | null) => {
-    if (!selectWindow(from, to)) setPickerRevision((revision) => revision + 1);
-  };
-
   const selectWindowRef = useRef(selectWindow);
   useEffect(() => {
     selectWindowRef.current = selectWindow;
@@ -400,21 +404,19 @@ export default function ServerResourceHistory() {
             <Divider orientation='vertical' className='hidden sm:block' />
             <div className='flex flex-wrap items-center gap-2'>
               <TimeframePicker
-                key={`start-${selectedFrame.start.getTime()}-${pickerRevision}`}
                 label={t('pages.server.console.history.timeframeStart', {})}
                 value={selectedFrame.start}
                 maxDate={new Date(now)}
-                onCommit={(value) => commitWindow(value, selectedFrame.live ? null : selectedFrame.end.getTime())}
+                onCommit={(value) => selectWindow(value, selectedFrame.live ? null : selectedFrame.end.getTime())}
               />
               <span className='text-sm text-(--mantine-color-dimmed)'>
                 {t('pages.server.console.history.timeframeTo', {})}
               </span>
               <TimeframePicker
-                key={`end-${selectedFrame.end.getTime()}-${pickerRevision}`}
                 label={t('pages.server.console.history.timeframeEnd', {})}
                 value={new Date(Math.min(selectedFrame.end.getTime(), now))}
                 maxDate={new Date(now)}
-                onCommit={(value) => commitWindow(selectedFrame.start.getTime(), value)}
+                onCommit={(value) => selectWindow(selectedFrame.start.getTime(), value)}
               />
             </div>
             <div className='ml-auto flex items-center gap-2'>

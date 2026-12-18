@@ -9,6 +9,7 @@ import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardSecurityKeyTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -30,9 +31,10 @@ export default function DashboardSecurityKeys() {
     fetcher: getSecurityKeys,
   });
 
+  const total = useUnfilteredTotal(queryKeys.user.securityKeys.all(), getSecurityKeys) ?? securityKeys?.total;
   const limit = useAccountLimit({
     setting: 'maxSecurityKeyCount',
-    total: securityKeys?.total,
+    total,
     itemKey: 'securityKey',
   });
 
@@ -73,7 +75,7 @@ export default function DashboardSecurityKeys() {
 
       <Table columns={dashboardSecurityKeyTableColumns()} {...tableProps}>
         {securityKeys?.data.map((key) => (
-          <SecurityKeyRow key={key.uuid} securityKey={key} total={securityKeys.total} />
+          <SecurityKeyRow key={key.uuid} securityKey={key} total={total ?? securityKeys.total} />
         ))}
       </Table>
     </AccountContentContainer>

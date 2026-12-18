@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Treemap } from '@mantine/charts';
 import { Anchor, ModalProps } from '@mantine/core';
 import { join } from 'pathe';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -115,17 +115,31 @@ export default function LargestDirectoriesModal({ onClose, ...props }: ModalProp
   const [loading, setLoading] = useState(false);
   const [trail, setTrail] = useState<DirectorySizes[]>([]);
 
+  const requestId = useRef(0);
+
+  const cancelLoad = () => {
+    requestId.current++;
+    setLoading(false);
+  };
+
   const load = (path: string[], node?: DirectorySizes) => {
+    const request = ++requestId.current;
     setLoading(true);
     getDirectorySizes(server.uuid, join(browsingDirectory, ...path))
-      .then((sizes) =>
-        setTrail((current) => [...current.slice(0, path.length), { ...sizes, name: node?.name ?? sizes.name }]),
-      )
-      .catch((err) => addToast(httpErrorToHuman(err), 'error'))
-      .finally(() => setLoading(false));
+      .then((sizes) => {
+        if (request !== requestId.current) return;
+        setTrail((current) => [...current.slice(0, path.length), { ...sizes, name: node?.name ?? sizes.name }]);
+      })
+      .catch((err) => {
+        if (request === requestId.current) addToast(httpErrorToHuman(err), 'error');
+      })
+      .finally(() => {
+        if (request === requestId.current) setLoading(false);
+      });
   };
 
   useEffect(() => {
+    cancelLoad();
     setTrail([]);
     if (props.opened) {
       load([]);
@@ -140,11 +154,16 @@ export default function LargestDirectoriesModal({ onClose, ...props }: ModalProp
     setSearchParams({ directory: join(browsingDirectory, ...path) });
   };
 
+  const showTrail = (next: DirectorySizes[]) => {
+    cancelLoad();
+    setTrail(next);
+  };
+
   const zoom = (node: DirectorySizes) => {
     if (node.truncated) {
       load([...path, node.name], node);
     } else {
-      setTrail([...trail, node]);
+      showTrail([...trail, node]);
     }
   };
 
@@ -222,7 +241,7 @@ export default function LargestDirectoriesModal({ onClose, ...props }: ModalProp
                       type='button'
                       key={i}
                       size='sm'
-                      onClick={() => setTrail(trail.slice(0, i + 1))}
+                      onClick={() => showTrail(trail.slice(0, i + 1))}
                     >
                       {i === 0 && browsingDirectory === '/' ? <FontAwesomeIcon icon={faFolderOpen} /> : node.name}
                     </Anchor>

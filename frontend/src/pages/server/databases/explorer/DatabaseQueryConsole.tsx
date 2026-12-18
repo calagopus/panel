@@ -108,7 +108,7 @@ export default function DatabaseQueryConsole({ draftRef }: { draftRef: RefObject
               });
               editor.addAction({
                 id: 'calagopus.database.runQuery',
-                label: 'Run Query',
+                label: t('pages.server.databases.explorer.button.run', {}),
                 keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
                 run: () => runRef.current(),
               });

@@ -107,6 +107,7 @@ function Palette() {
   const [showOthers] = useServerListShowOthers();
 
   useKeyboardShortcuts({
+    global: true,
     shortcuts: [{ id: 'general.quickActions', callback: () => setOpen(true) }],
   });
 

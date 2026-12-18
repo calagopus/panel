@@ -1,5 +1,6 @@
 import { faArrowLeft, faGear, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useQueryClient } from '@tanstack/react-query';
 import { Ref, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -30,6 +31,7 @@ export default function ServerFilesTrash() {
   const { t } = useTranslations();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const server = useServerStore((state) => state.server);
 
   const canDelete = useServerCan('files.delete');
@@ -62,6 +64,12 @@ export default function ServerFilesTrash() {
       },
     ],
   });
+
+  const invalidateFiles = () => {
+    queryClient
+      .invalidateQueries({ queryKey: queryKeys.server(server.uuid).files.all() })
+      .catch((e) => console.error(e));
+  };
 
   const doEmpty = async () => {
     await deleteTrashEntries(server.uuid, { type: 'all' })
@@ -127,7 +135,7 @@ export default function ServerFilesTrash() {
         {t('pages.server.files.trash.modal.emptyTrash.content', {}).md()}
       </ConfirmationModal>
 
-      <TrashActionBar selectedEntries={selectedEntries} clearSelection={clearSelection} onFinished={refetch} />
+      <TrashActionBar selectedEntries={selectedEntries} clearSelection={clearSelection} onFinished={invalidateFiles} />
 
       <SelectionArea {...selectionAreaProps} disabled={!canDelete}>
         <Table
@@ -165,7 +173,7 @@ export default function ServerFilesTrash() {
                   ref={innerRef as Ref<HTMLTableRowElement>}
                   isSelected={selectedEntries.has(entry.uuid)}
                   onSelectionChange={canDelete ? (selected, range) => toggleEntry(entry, selected, range) : undefined}
-                  onFinished={refetch}
+                  onFinished={invalidateFiles}
                 />
               )}
             </SelectionArea.Selectable>

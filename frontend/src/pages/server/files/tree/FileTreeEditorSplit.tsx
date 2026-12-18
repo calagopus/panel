@@ -26,6 +26,8 @@ interface ResizeSession {
   rightPaneId: string;
   leftElement: HTMLDivElement;
   rightElement: HTMLDivElement;
+  leftFlex: string;
+  rightFlex: string;
   startX: number;
   leftWidth: number;
   rightWidth: number;
@@ -113,18 +115,19 @@ export default function FileTreeEditorSplit({
     if (!session) return;
 
     if (session.frame !== null) cancelAnimationFrame(session.frame);
-    const combinedWidth = session.leftWidth + session.rightWidth;
-    const leftRatio = session.nextLeftWidth / combinedWidth;
-    onResize(
-      session.leftPaneId,
-      session.rightPaneId,
-      session.combinedSize * leftRatio,
-      session.combinedSize * (1 - leftRatio),
-    );
-    session.leftElement.style.removeProperty('flex');
+    session.leftElement.style.flex = session.leftFlex;
     session.leftElement.style.removeProperty('width');
-    session.rightElement.style.removeProperty('flex');
+    session.rightElement.style.flex = session.rightFlex;
     session.rightElement.style.removeProperty('width');
+    if (session.nextLeftWidth !== session.leftWidth) {
+      const leftRatio = session.nextLeftWidth / (session.leftWidth + session.rightWidth);
+      onResize(
+        session.leftPaneId,
+        session.rightPaneId,
+        session.combinedSize * leftRatio,
+        session.combinedSize * (1 - leftRatio),
+      );
+    }
     resizeSession.current = null;
     setResizing(false);
   }, [onResize]);
@@ -171,6 +174,8 @@ export default function FileTreeEditorSplit({
       rightPaneId: rightPane.id,
       leftElement,
       rightElement,
+      leftFlex: leftElement.style.flex,
+      rightFlex: rightElement.style.flex,
       startX: event.clientX,
       leftWidth,
       rightWidth,

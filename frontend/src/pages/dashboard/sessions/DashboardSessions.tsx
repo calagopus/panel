@@ -9,6 +9,7 @@ import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { dashboardSessionTableColumns } from '@/lib/tableColumns.ts';
+import { useResource } from '@/plugins/resource/useResource.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -29,14 +30,22 @@ export default function DashboardSessions() {
     fetcher: getSessions,
   });
 
-  const hasOtherSessions = sessions?.data.some((session) => !session.isUsing) ?? false;
+  const { data: unfilteredSessions } = useResource({
+    queryKey: [...queryKeys.user.sessions.all(), 'others'],
+    queryFn: () => getSessions(1, undefined, 2),
+    silent: true,
+  });
+  const hasOtherSessions = (unfilteredSessions ?? sessions)?.data.some((session) => !session.isUsing) ?? false;
 
   return (
     <AccountContentContainer
       title={t('pages.account.sessions.title', {})}
       {...searchProps}
       contentRight={
-        <ConditionalTooltip enabled={!hasOtherSessions} label={t('pages.account.sessions.tooltip.noOtherSessions', {})}>
+        <ConditionalTooltip
+          enabled={!!unfilteredSessions && !hasOtherSessions}
+          label={t('pages.account.sessions.tooltip.noOtherSessions', {})}
+        >
           <Button
             onClick={() => modals.open('deleteOthers')}
             color='red'

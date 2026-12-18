@@ -51,7 +51,17 @@ export default function OobeLogin({ onNext }: OobeComponentProps) {
     })
       .then((response) => {
         if (response.type === 'two_factor_required') {
-          navigate('/auth/login');
+          const authInfo = btoa(
+            JSON.stringify({
+              user: { username: response.user.username, avatar: response.user.avatar },
+              token: response.token,
+              methods: response.methods,
+            }),
+          )
+            .replaceAll('+', '-')
+            .replaceAll('/', '_');
+
+          navigate(`/auth/login/checkpoint?data=${authInfo}`);
           return;
         }
 

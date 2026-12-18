@@ -10,6 +10,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
 import { dashboardTeamPresetTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -36,9 +37,13 @@ export default function TeamPresets({ team }: { team: z.infer<typeof userTeamSch
   });
 
   const selection = useTableSelection({ items: presets?.data, shortcuts: canManage });
+  const total =
+    useUnfilteredTotal(queryKeys.user.teams.presets(team.uuid), (page, search, perPage) =>
+      getTeamPresets(team.uuid, page, search, perPage),
+    ) ?? presets?.total;
   const limit = useAccountLimit({
     setting: 'maxTeamPresetCount',
-    total: presets?.total,
+    total,
     itemKey: 'teamPreset',
     scope: 'team',
   });

@@ -16,6 +16,7 @@ type Props<T extends Item> = Omit<MultiSelectProps, 'data' | 'value' | 'onChange
   fetchPage?: (search: string) => Promise<Pagination<T>>;
   paginatedFetcher?: (page: number, search: string) => Promise<Pagination<T>>;
   fetchOne: (uuid: string) => Promise<T>;
+  canRequest?: boolean;
 };
 
 /**
@@ -30,11 +31,13 @@ export default function SearchableUuidMultiSelect<T extends Item>({
   fetchPage,
   paginatedFetcher,
   fetchOne,
+  canRequest = true,
   ...rest
 }: Props<T>) {
   const resource = useInfiniteSearchableResource<T>({
     queryKey: listQueryKey,
     fetcher: (page, search) => (paginatedFetcher ? paginatedFetcher(page, search) : asSinglePage(fetchPage!(search))),
+    canRequest,
   });
 
   const missing = value.filter((uuid) => !resource.items.some((item) => item.uuid === uuid));
@@ -43,6 +46,7 @@ export default function SearchableUuidMultiSelect<T extends Item>({
       queryKey: detailQueryKey(uuid),
       queryFn: () => fetchOne(uuid),
       retry: false,
+      enabled: canRequest,
     })),
   });
 

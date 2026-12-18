@@ -50,7 +50,6 @@ export default function DashboardHomeAll() {
   const { t } = useTranslations();
   const navigate = useNavigate();
   const [serverListShowOthers, setServerListShowOthers] = useServerListShowOthers();
-  const selection = useServerSelection();
   const { handleBulkPowerAction, bulkActionLoading } = useBulkPowerActions();
 
   useServerGroups();
@@ -70,6 +69,7 @@ export default function DashboardHomeAll() {
     deps: [serverListShowOthers],
   });
 
+  const selection = useServerSelection(servers?.data);
   const pageServers = servers?.data ?? [];
   const selectedPageCount = pageServers.filter((server) => selection.selected.has(server)).length;
   const allSelected = selectedPageCount > 0 && selectedPageCount === pageServers.length;

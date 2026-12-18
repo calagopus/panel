@@ -1,4 +1,4 @@
-import { join } from 'pathe';
+import { basename, dirname, join } from 'pathe';
 import { CSSProperties, Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useBeforeUnload, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
@@ -496,18 +496,20 @@ export default function FileTreeWorkspace({
     ) => {
       if (!canReadContent) return;
 
+      const directory = join(item.parent, dirname(item.entry.name));
+      const entry = { ...item.entry, name: basename(item.entry.name) };
       const fileManagerContext = {
         ...store.getState(),
-        browsingDirectory: item.parent,
+        browsingDirectory: directory,
         browsingPrimaryFilesystem: capabilities.primary,
         browsingWritableDirectory: capabilities.writable,
         browsingFastDirectory: capabilities.fast,
       };
-      const openMode = isOpenableFile(item.entry, fileManagerContext);
+      const openMode = isOpenableFile(entry, fileManagerContext);
 
       if (!openMode.openable) {
         if (openMode.reason === 'tooLarge') {
-          showFileTooLarge(item.parent, item.entry);
+          showFileTooLarge(directory, entry);
         }
         return;
       }
@@ -518,14 +520,14 @@ export default function FileTreeWorkspace({
         navigate,
         setSearchParams,
         handleDirectoryOpen: (path) => {
-          const directory = join(item.parent, path);
-          fileManagerContext.setBrowsingDirectory(directory);
-          setSearchParams({ directory });
+          const target = join(directory, path);
+          fileManagerContext.setBrowsingDirectory(target);
+          setSearchParams({ directory: target });
         },
         handleFileOpen: (file, action, params) =>
           onResolved({
-            directory: item.parent,
-            file: file === item.entry.name ? item.entry : { ...item.entry, name: file },
+            directory,
+            file: file === entry.name ? entry : { ...entry, name: file },
             action,
             params,
             primary: capabilities.primary,

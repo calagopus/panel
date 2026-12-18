@@ -15,6 +15,7 @@ export interface DirectoryState {
   fast: boolean;
   loading: boolean;
   error: string | null;
+  failedPage?: number;
 }
 
 export type FileTreeRow =
@@ -246,7 +247,7 @@ export const appendDirectoryRows = (
       key: `error:${directory}`,
       directory,
       depth,
-      page: state.page + 1,
+      page: state.failedPage ?? state.page + 1,
       loading: state.loading,
       message: state.error,
     });

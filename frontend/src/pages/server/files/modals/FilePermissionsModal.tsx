@@ -29,6 +29,8 @@ type Props = ModalProps & {
 type PermissionKey = 'owner' | 'group' | 'other';
 type PermissionType = 'read' | 'write' | 'execute';
 
+const permissionStringToOctal = (mode: string) => permissionStringToNumber(mode)?.toString().padStart(3, '0') ?? null;
+
 export default function FilePermissionsModal({ file, ...props }: Props) {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();
@@ -54,10 +56,8 @@ export default function FilePermissionsModal({ file, ...props }: Props) {
   }, [props.opened]);
 
   useEffect(() => {
-    const octalValue = permissionStringToNumber(file?.mode ?? '');
-    if (octalValue !== null) {
-      const octalString = octalValue.toString().padStart(3, '0');
-
+    const octalString = permissionStringToOctal(file?.mode ?? '');
+    if (octalString !== null) {
       const [ownerPerms, groupPerms, otherPerms] = octalString.split('').map(Number);
 
       setPermissions({
@@ -106,11 +106,7 @@ export default function FilePermissionsModal({ file, ...props }: Props) {
       return (perms.read ? 4 : 0) + (perms.write ? 2 : 0) + (perms.execute ? 1 : 0);
     };
 
-    return parseInt(
-      getValue(permissions.owner).toString() +
-        getValue(permissions.group).toString() +
-        getValue(permissions.other).toString(),
-    );
+    return `${getValue(permissions.owner)}${getValue(permissions.group)}${getValue(permissions.other)}`;
   };
 
   const PermissionGroup = ({
@@ -144,7 +140,7 @@ export default function FilePermissionsModal({ file, ...props }: Props) {
     const fileName = file.name;
     const directory = browsingDirectory;
     const wasRecursive = recursive;
-    const oldMode = permissionStringToNumber(file.mode ?? '');
+    const oldMode = permissionStringToOctal(file.mode ?? '');
     const newPermissions = getOctalValue();
 
     setLoading(true);
@@ -152,7 +148,7 @@ export default function FilePermissionsModal({ file, ...props }: Props) {
     chmodFiles({
       uuid: server.uuid,
       root: directory,
-      files: [{ file: fileName, mode: newPermissions.toString(), recursive: wasRecursive }],
+      files: [{ file: fileName, mode: newPermissions, recursive: wasRecursive }],
     })
       .then(({ updated }) => {
         props.onClose();
@@ -174,7 +170,7 @@ export default function FilePermissionsModal({ file, ...props }: Props) {
                     chmodFiles({
                       uuid: server.uuid,
                       root: directory,
-                      files: [{ file: fileName, mode: oldMode.toString(), recursive: false }],
+                      files: [{ file: fileName, mode: oldMode, recursive: false }],
                     }),
                   (result) => result.updated,
                   {

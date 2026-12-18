@@ -14,9 +14,11 @@ import {
   useState,
 } from 'react';
 import { ContextMenuRegistry } from 'shared/src/registries/slices/contextMenu';
+import UnstyledButton from '@/elements/buttons/UnstyledButton.tsx';
 import Icon, { type IconLike } from '@/elements/data-display/Icon.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export interface ContextMenuActionItem {
   type: 'action';
@@ -356,6 +358,7 @@ const ContextMenu = memo(ContextMenuBase) as typeof ContextMenuBase;
 
 const ContextMenuToggle = memo(
   ({ openMenu, items }: { openMenu: (x: number, y: number) => void; items: ContextMenuItem[] }) => {
+    const { t } = useTranslations();
     const loading = useContext(ContextMenuLoadingContext);
 
     if (!items.some((item) => item.type === 'action' && !item.hidden && item.canAccess !== false)) {
@@ -367,10 +370,27 @@ const ContextMenuToggle = memo(
         className='relative cursor-pointer min-w-10 text-center'
         onClick={(e) => {
           e.stopPropagation();
+
+          if (e.detail === 0) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            openMenu(rect.left, rect.bottom);
+            return;
+          }
+
           openMenu(e.clientX, e.clientY);
         }}
       >
-        {loading ? <Spinner size={14} /> : <FontAwesomeIcon icon={faEllipsis} />}
+        <UnstyledButton
+          type='button'
+          c='inherit'
+          aria-label={t('common.table.rowActions', {})}
+          aria-haspopup='menu'
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+          }}
+        >
+          {loading ? <Spinner size={14} /> : <FontAwesomeIcon icon={faEllipsis} />}
+        </UnstyledButton>
       </td>
     );
   },

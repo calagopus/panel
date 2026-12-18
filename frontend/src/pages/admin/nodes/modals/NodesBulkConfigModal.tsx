@@ -21,12 +21,18 @@ export default function NodesBulkConfigModal({
       {...props}
       applyFn={(config) => updateNodesConfig(selectedNodes.keys(), config)}
       onApplied={() => setSelectedNodes(new ObjectSet('uuid'))}
+      selectedCount={selectedNodes.size}
       labels={{
         title: t('pages.admin.nodes.modal.bulkConfig.title', { nodes: tItem('node', selectedNodes.size) }),
         applyButton: t('pages.admin.nodes.modal.bulkConfig.button.apply', {
           nodes: tItem('node', selectedNodes.size),
         }),
         applied: (applied) => t('pages.admin.nodes.modal.bulkConfig.toast.applied', { nodes: tItem('node', applied) }),
+        appliedPartial: (applied, failed) =>
+          t('pages.admin.nodes.modal.bulkConfig.toast.appliedPartial', {
+            nodes: tItem('node', applied),
+            failed,
+          }),
       }}
     />
   );

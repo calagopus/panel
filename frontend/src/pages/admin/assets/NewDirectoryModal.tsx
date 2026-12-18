@@ -55,7 +55,7 @@ export default function NewDirectoryModal({ currentDirectory, onNavigate, ...pro
       </p>
 
       <FormModalFooter
-        submitLabel={t('common.button.create', {})}
+        submitLabel={t('common.button.continue', {})}
         loading={loading}
         disabled={!form.isValid()}
         onClose={handleClose}

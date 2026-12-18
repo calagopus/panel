@@ -13,6 +13,8 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import { ServerCan } from '@/elements/Can.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
+import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
@@ -48,6 +50,9 @@ function FileRevisionDiffComponent() {
   const previousRevisionId = parseInt(searchParams.get('previousRevision') || '0', 10) || undefined;
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [passedContent] = useState(() => (location.state as { currentContent?: string } | null)?.currentContent);
   const [saving, setSaving] = useState(false);
   const [originalContent, setOriginalContent] = useState('');
   const [modifiedContent, setModifiedContent] = useState('');
@@ -88,8 +93,9 @@ function FileRevisionDiffComponent() {
   useEffect(() => {
     if (!filePath || !revisionId) return;
 
-    const passedContent: string | undefined = (location.state as { currentContent?: string } | null)?.currentContent;
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
 
     const fetches: [Promise<string>, Promise<string>] = previousRevisionId
       ? [
@@ -118,7 +124,7 @@ function FileRevisionDiffComponent() {
         }
       })
       .catch((err) => {
-        if (!cancelled) addToast(httpErrorToHuman(err), 'error');
+        if (!cancelled) setLoadError(httpErrorToHuman(err));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -126,7 +132,7 @@ function FileRevisionDiffComponent() {
     return () => {
       cancelled = true;
     };
-  }, [filePath, revisionId, previousRevisionId]);
+  }, [filePath, revisionId, previousRevisionId, loadAttempt]);
 
   useContainerAutoHeight({
     containerRef: editorContainerRef,
@@ -144,8 +150,10 @@ function FileRevisionDiffComponent() {
     setDirty(changed);
   };
 
+  const contentReady = !loading && loadError === null;
+
   const handleSave = () => {
-    if (!canSave || saving || loading) return;
+    if (!canSave || saving || !contentReady) return;
     const content = modifiedRef.current;
     setSaving(true);
     saveFileContent(server.uuid, filePath, content)
@@ -180,6 +188,14 @@ function FileRevisionDiffComponent() {
         revision: String(revisionId),
       });
 
+  if (!filePath || !revisionId) {
+    return (
+      <ServerContentContainer title={t('pages.server.files.fileNotSpecified.title', {})} hideTitleComponent>
+        <ScreenBlock title='404' content={t('pages.server.files.fileNotSpecified.content', {})} />
+      </ServerContentContainer>
+    );
+  }
+
   return (
     <ServerContentContainer hideTitleComponent fullscreen title={title}>
       <ConfirmationModal
@@ -192,7 +208,7 @@ function FileRevisionDiffComponent() {
         {t('pages.server.files.modal.unsavedChanges.content', {}).md()}
       </ConfirmationModal>
       <ConfirmationModal
-        title={t('pages.server.files.modal.unsavedChanges.title', {})}
+        title={t('pages.server.files.modal.restoreRevision.title', {})}
         opened={restoreConfirm}
         onClose={() => setRestoreConfirm(false)}
         onConfirmed={() => {
@@ -201,7 +217,7 @@ function FileRevisionDiffComponent() {
         }}
         confirm={t('common.button.restore', {})}
       >
-        {t('pages.server.files.modal.unsavedChanges.content', {}).md()}
+        {t('pages.server.files.modal.restoreRevision.content', {})}
       </ConfirmationModal>
       <FileEditorDraftModal
         pendingDraft={pendingDraft}
@@ -241,17 +257,17 @@ function FileRevisionDiffComponent() {
                 loading={saving}
                 variant='outline'
                 leftSection={<FontAwesomeIcon icon={faRotateLeft} />}
-                disabled={loading}
+                disabled={!contentReady}
                 onClick={() => (dirty ? setRestoreConfirm(true) : openInEditor(originalContent))}
               >
                 {t('pages.server.files.drawer.revisions.tooltip.restore', {})}
               </Button>
               {editorEngine === 'pierre' ? (
-                <Button disabled={loading} onClick={() => openInEditor(modifiedRef.current)}>
+                <Button disabled={!contentReady} onClick={() => openInEditor(modifiedRef.current)}>
                   {t('pages.server.files.button.openInEditor', {})}
                 </Button>
               ) : (
-                <Button loading={saving} disabled={loading || !dirty} onClick={handleSave}>
+                <Button loading={saving} disabled={!contentReady || !dirty} onClick={handleSave}>
                   {t('common.button.save', {})}
                 </Button>
               )}
@@ -264,6 +280,8 @@ function FileRevisionDiffComponent() {
         <div className='w-full h-full flex items-center justify-center'>
           <Spinner size={48} />
         </div>
+      ) : loadError !== null ? (
+        <ErrorState error={loadError} onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : (
         <div className='flex flex-col relative mt-4'>
           <div className='relative'>

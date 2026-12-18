@@ -1,5 +1,6 @@
 import { ComponentProps, useEffect, useRef } from 'react';
 import MonacoEditor from '@/elements/editors/MonacoEditor.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const DEFAULT_OPTIONS: ComponentProps<typeof MonacoEditor>['options'] = {
   stickyScroll: { enabled: false },
@@ -15,6 +16,7 @@ type YamlEditorProps = Omit<ComponentProps<typeof MonacoEditor>, 'language'> & {
 };
 
 export default function YamlEditor({ onSave, onMount, options, ...props }: YamlEditorProps) {
+  const { t } = useTranslations();
   const onSaveRef = useRef(onSave);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function YamlEditor({ onSave, onMount, options, ...props }: YamlE
       onMount={(editor, monaco) => {
         editor.addAction({
           id: 'calagopus.yaml.save',
-          label: 'Save',
+          label: t('common.button.save', {}),
           keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
           run: () => onSaveRef.current?.(),
         });

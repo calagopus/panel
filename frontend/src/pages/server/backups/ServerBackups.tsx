@@ -24,6 +24,7 @@ import Table, { tableSelectionHeader } from '@/elements/data-display/Table.tsx';
 import { DndContainer, DndItem, SortableItem } from '@/elements/dnd/DragAndDrop.tsx';
 import SelectionArea from '@/elements/dnd/SelectionArea.tsx';
 import EmptyState from '@/elements/feedback/EmptyState.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -132,7 +133,12 @@ export default function ServerBackups({
     backgroundRefetch: true,
   });
 
-  const { data: groups } = useQuery({
+  const {
+    data: groups,
+    error: groupsError,
+    isFetching: groupsFetching,
+    refetch: refetchGroups,
+  } = useQuery({
     queryKey: groupsQueryKey,
     queryFn: () => getBackupGroups(server.uuid),
     enabled: (showGroups || showGroupLabels) && canReadGroups,
@@ -230,7 +236,8 @@ export default function ServerBackups({
           })
         : '');
 
-  const groupsSettled = !canReadGroups || groups !== undefined;
+  const groupsFailed = groups === undefined && groupsError !== null;
+  const groupsSettled = !canReadGroups || groups !== undefined || (groupsFailed && usage !== undefined);
   const isEmpty =
     variant === 'page' &&
     groupsSettled &&
@@ -393,6 +400,14 @@ export default function ServerBackups({
 
       {showGroups ? (
         <Stack>
+          {groupsFailed && (
+            <ErrorState
+              error={httpErrorToHuman(groupsError)}
+              onRetry={() => refetchGroups()}
+              retrying={groupsFetching}
+            />
+          )}
+
           {canReorderGroups ? (
             <DndContainer
               items={dndGroups}

@@ -1,7 +1,7 @@
 import { faCheck, faGripVertical, faPencil, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ActionIcon, Badge, Button, Group, Input, Stack, Text, TextInput } from '@mantine/core';
-import { ComponentProps, startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentProps, startTransition, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { makeComponentHookable } from 'shared';
 import Card from '@/elements/data-display/Card.tsx';
 import { DndContainer, DndItem, SortableItem } from '@/elements/dnd/DragAndDrop.tsx';
@@ -35,10 +35,13 @@ function MultiKeyValueInput({
   onChange,
   transformValue,
   hideKey,
-  placeholderKey = 'Key',
-  placeholderValue = 'Value',
+  placeholderKey: customPlaceholderKey,
+  placeholderValue: customPlaceholderValue,
 }: MultiKeyValueInputProps) {
   const { t } = useTranslations();
+  const labelId = useId();
+  const placeholderKey = customPlaceholderKey ?? t('common.elements.multiKeyValueInput.key', {});
+  const placeholderValue = customPlaceholderValue ?? t('common.elements.multiKeyValueInput.value', {});
 
   const [selectedOptions, setSelectedOptions] = useState<
     {
@@ -187,6 +190,7 @@ function MultiKeyValueInput({
               onChange={(e) => setEditKey(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholderKey}
+              aria-label={placeholderKey}
               size='xs'
               className='flex-1'
               autoFocus
@@ -196,13 +200,26 @@ function MultiKeyValueInput({
               onChange={(e) => setEditValue(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholderValue}
+              aria-label={placeholderValue}
               size='xs'
               className='flex-[1.5]'
             />
-            <ActionIcon size='sm' variant='light' color='green' onClick={handleSaveEdit}>
+            <ActionIcon
+              size='sm'
+              variant='light'
+              color='green'
+              aria-label={t('common.button.save', {})}
+              onClick={handleSaveEdit}
+            >
               <FontAwesomeIcon icon={faCheck} size='xs' />
             </ActionIcon>
-            <ActionIcon size='sm' variant='light' color='gray' onClick={handleCancelEdit}>
+            <ActionIcon
+              size='sm'
+              variant='light'
+              color='gray'
+              aria-label={t('common.button.cancel', {})}
+              onClick={handleCancelEdit}
+            >
               <FontAwesomeIcon icon={faXmark} size='xs' />
             </ActionIcon>
           </Group>
@@ -230,10 +247,22 @@ function MultiKeyValueInput({
             <Text size='xs' className='flex-1' c='dimmed' style={{ minWidth: 0, wordBreak: 'break-all' }}>
               {transformValue ? transformValue(key, value) : value}
             </Text>
-            <ActionIcon size='sm' variant='subtle' color='blue' onClick={() => handleStartEdit(key)}>
+            <ActionIcon
+              size='sm'
+              variant='subtle'
+              color='blue'
+              aria-label={t('common.button.edit', {})}
+              onClick={() => handleStartEdit(key)}
+            >
               <FontAwesomeIcon icon={faPencil} size='xs' />
             </ActionIcon>
-            <ActionIcon size='sm' variant='subtle' color='red' onClick={() => handleRemove(key)}>
+            <ActionIcon
+              size='sm'
+              variant='subtle'
+              color='red'
+              aria-label={t('common.button.remove', {})}
+              onClick={() => handleRemove(key)}
+            >
               <FontAwesomeIcon icon={faTrash} size='xs' />
             </ActionIcon>
           </Group>
@@ -243,9 +272,13 @@ function MultiKeyValueInput({
   };
 
   return (
-    <Stack gap='xs'>
+    <Stack gap='xs' role='group' aria-labelledby={label ? labelId : undefined}>
       <Stack gap={0}>
-        {label && <Input.Label required={withAsterisk}>{label}</Input.Label>}
+        {label && (
+          <Input.Label id={labelId} required={withAsterisk}>
+            {label}
+          </Input.Label>
+        )}
         {description && <Input.Description mb={4}>{description}</Input.Description>}
         <div className='grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-2'>
           <TextInput
@@ -254,6 +287,7 @@ function MultiKeyValueInput({
             onChange={(e) => setNewKey(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholderKey}
+            aria-label={placeholderKey}
             size='xs'
           />
           <TextInput
@@ -262,6 +296,7 @@ function MultiKeyValueInput({
             onChange={(e) => setNewValue(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholderValue}
+            aria-label={placeholderValue}
             size='xs'
           />
           <Button onClick={handleAdd} size='xs' disabled={!newKey.trim() || !newValue.trim()}>

@@ -10,6 +10,8 @@ import { pageNavigationCategoryId } from '@/lib/quickActions/coreQuickActions.ts
 import { to } from '@/lib/routes.ts';
 import { useQuickActions } from '@/plugins/quick-actions/useQuickActions.ts';
 import { useAdminPermissions } from '@/plugins/usePermissions.ts';
+import { usePageBreakpoint } from '@/plugins/viewport/usePageBreakpoint.ts';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminPermissionGuard from '@/routers/guards/AdminPermissionGuard.tsx';
 
 interface BaseItemProp {
@@ -94,20 +96,27 @@ function SubNavigationMenu({
   baseUrl,
   items,
   activeItem,
+  value,
+  label,
+  icon,
 }: {
   baseUrl: string;
   items: ItemProp[];
-  activeItem: ItemProp;
+  activeItem: ItemProp | undefined;
+  value: string;
+  label: string;
+  icon?: IconLike;
 }) {
   return (
     <Menu position='bottom-start'>
       <Menu.Target>
         <Tabs.Tab
-          value={resolveString(activeItem.name)}
-          leftSection={<Icon icon={activeItem.icon} />}
+          value={value}
+          tabIndex={0}
+          leftSection={icon && <Icon icon={icon} />}
           rightSection={<Icon icon={faChevronDown} />}
         >
-          {resolveString(activeItem.name)}
+          {label}
         </Tabs.Tab>
       </Menu.Target>
       <Menu.Dropdown>
@@ -129,37 +138,63 @@ function SubNavigationMenu({
   );
 }
 
-function useCollapsedTabs(enabled: boolean, itemsKey: string) {
+const MORE_VALUE = '__more__';
+
+interface TabWidths {
+  key: string;
+  tabs: number[];
+  more: number;
+}
+
+function fitTabs({ tabs, more }: TabWidths, available: number, activeIndex: number): number[] | null {
+  const total = tabs.reduce((sum, width) => sum + width, 0);
+  if (tabs.length < 2 || total <= available) return tabs.map((_, index) => index);
+
+  let remaining = available - more - (tabs[activeIndex] ?? 0);
+  if (remaining < 0) return null;
+
+  const firstHidden = tabs.findIndex((width, index) => {
+    if (index === activeIndex) return false;
+    remaining -= width;
+    return remaining < 0;
+  });
+
+  return tabs.flatMap((_, index) => (index < firstHidden || index === activeIndex ? [index] : []));
+}
+
+function useFittingTabs(enabled: boolean, itemsKey: string) {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const fullWidth = useRef(0);
-  const measuredKey = useRef<string | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [widths, setWidths] = useState<TabWidths | null>(null);
+  const [available, setAvailable] = useState(0);
+
+  // every tab and the "more" menu are rendered for this one pass, which is never painted
+  const measuring = enabled && widths?.key !== itemsKey;
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || !enabled) return;
 
     const update = () => {
-      if (!collapsed) {
-        const last = listRef.current?.lastElementChild as HTMLElement | null | undefined;
-        fullWidth.current = last ? last.offsetLeft + last.offsetWidth : 0;
-        measuredKey.current = itemsKey;
-      } else if (measuredKey.current !== itemsKey) {
-        setCollapsed(false);
-        return;
-      }
+      if (root.clientWidth === 0) return;
+      setAvailable(root.clientWidth);
 
-      setCollapsed(fullWidth.current > root.clientWidth);
+      if (!measuring || !listRef.current) return;
+
+      const measured = Array.from(listRef.current.children, (tab) => Number.parseFloat(getComputedStyle(tab).width));
+      const more = measured.pop() ?? 0;
+      setWidths({ key: itemsKey, tabs: measured, more });
+
+      if (document.fonts.status === 'loading') document.fonts.ready.then(() => setWidths(null));
     };
 
     update();
     const observer = new ResizeObserver(update);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [collapsed, enabled, itemsKey]);
+  }, [enabled, measuring, itemsKey]);
 
-  return { rootRef, listRef, collapsed };
+  return { rootRef, listRef, available, widths: measuring ? null : widths };
 }
 
 function SubNavigation<P>({
@@ -170,7 +205,9 @@ function SubNavigation<P>({
   registryProps,
   children,
 }: SubNavigationProps<P>) {
+  const { t } = useTranslations();
   const location = useLocation();
+  const wide = usePageBreakpoint('md');
   const depth = useContext(SubNavigationDepthContext) + 1;
 
   const items = useMemo(() => {
@@ -213,10 +250,16 @@ function SubNavigation<P>({
       .sort((a, b) => (b.path?.length ?? b.link?.length ?? 0) - (a.path?.length ?? a.link?.length ?? 0))[0] ?? items[0];
 
   const activeValue = resolveString(activeItem?.name) ?? null;
-  const { rootRef, listRef, collapsed } = useCollapsedTabs(
-    tabsShown,
+  const { rootRef, listRef, available, widths } = useFittingTabs(
+    tabsShown && wide,
     visibleItems.map((item) => resolveString(item.name)).join('\n'),
   );
+
+  const allTabs = visibleItems.map((_, index) => index);
+  const fittingTabs = widths ? fitTabs(widths, available, visibleItems.indexOf(activeItem)) : allTabs;
+  const shownTabs = wide || visibleItems.length < 2 ? fittingTabs : null;
+  const overflowItems = visibleItems.filter((_, index) => !shownTabs?.includes(index));
+  const measuring = wide && !widths;
 
   return (
     <SubNavigationDepthContext.Provider value={depth}>
@@ -230,12 +273,34 @@ function SubNavigation<P>({
       >
         {tabsShown && (
           <Tabs.List ref={listRef}>
-            {collapsed && activeItem ? (
-              <SubNavigationMenu baseUrl={baseUrl} items={visibleItems} activeItem={activeItem} />
+            {shownTabs === null && activeItem ? (
+              <SubNavigationMenu
+                baseUrl={baseUrl}
+                items={visibleItems}
+                activeItem={activeItem}
+                value={resolveString(activeItem.name)}
+                label={resolveString(activeItem.name)}
+                icon={activeItem.icon}
+              />
             ) : (
-              visibleItems.map((item) => (
-                <SubNavigationItem key={resolveString(item.name)} baseUrl={baseUrl} item={item} />
-              ))
+              <>
+                {(shownTabs ?? allTabs).map((index) => (
+                  <SubNavigationItem
+                    key={resolveString(visibleItems[index].name)}
+                    baseUrl={baseUrl}
+                    item={visibleItems[index]}
+                  />
+                ))}
+                {(measuring || overflowItems.length > 0) && (
+                  <SubNavigationMenu
+                    baseUrl={baseUrl}
+                    items={overflowItems}
+                    activeItem={activeItem}
+                    value={MORE_VALUE}
+                    label={t('elements.subNavigation.more', {})}
+                  />
+                )}
+              </>
             )}
           </Tabs.List>
         )}

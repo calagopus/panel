@@ -20,7 +20,7 @@ export default function DeleteFailedBackupsButton({
 }: {
   failed: number;
   onDelete: (force: boolean) => Promise<number>;
-  action?: string;
+  action?: string | string[];
 }) {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();

@@ -84,6 +84,7 @@ export const adminEggUpdateSchema = z.lazy(() =>
       created: true,
     })
     .extend({
+      name: z.string().min(3).max(255),
       eggRepositoryEggUuid: z.uuid().nullable(),
       startupCommands: z
         .record(z.string(), z.string().trim().min(1))
@@ -116,6 +117,7 @@ export const adminEggVariableUpdateSchema = z.lazy(() =>
       created: true,
     })
     .extend({
+      name: z.string().min(3).max(255),
       secret: z.boolean(),
     }),
 );

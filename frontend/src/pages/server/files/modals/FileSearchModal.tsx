@@ -295,7 +295,7 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
               </Stack>
             </CollapsibleSection>
 
-            {fastDirectory && (
+            {fastDirectory && canReadContent && (
               <CollapsibleSection
                 icon={faFileAlt}
                 title={t('pages.server.files.modal.searchFiles.fileContent', {})}

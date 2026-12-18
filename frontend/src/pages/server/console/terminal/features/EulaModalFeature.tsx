@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -38,7 +39,8 @@ export default function EulaModal() {
       let content: string;
       try {
         content = await getFileContent(server.uuid, '/eula.txt').then((c) => c.text());
-      } catch {
+      } catch (error) {
+        if (!isAxiosError(error) || error.response?.status !== 404) throw error;
         content = 'eula=false';
       }
 
@@ -70,7 +72,7 @@ export default function EulaModal() {
       </Text>
 
       <ModalFooter>
-        <ServerCan action='files.create'>
+        <ServerCan action={['files.read-content', 'files.create']}>
           <Button color='green' loading={loading} onClick={acceptEula}>
             {t('pages.server.console.feature.eula.button.accept', {})}
           </Button>

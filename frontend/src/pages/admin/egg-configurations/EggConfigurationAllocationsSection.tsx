@@ -158,6 +158,7 @@ export default function EggConfigurationAllocationsSection({ form }: { form: Use
               value={deployment}
               onChange={(v) => handleUpdateDeployment(index, v)}
               onRemove={() => handleRemoveDeployment(index)}
+              error={form.errors[`${additionalPath}.${index}`]}
             />
           </Stack>
         ))}

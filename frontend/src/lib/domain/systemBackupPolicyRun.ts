@@ -14,6 +14,7 @@ export type SystemBackupPolicyRunState =
   | 'succeeded'
   | 'partiallySucceeded'
   | 'failed'
+  | 'skipped'
   | 'nothingToBackUp';
 
 export const systemBackupPolicyRunStateInfo: Record<
@@ -44,6 +45,10 @@ export const systemBackupPolicyRunStateInfo: Record<
     badgeColor: 'red',
     label: () => getTranslations().t('common.systemBackupPolicyRun.state.failed', {}),
   },
+  skipped: {
+    badgeColor: 'gray',
+    label: () => getTranslations().t('common.systemBackupPolicyRunTarget.state.skipped', {}),
+  },
   nothingToBackUp: {
     badgeColor: 'gray',
     label: () => getTranslations().t('common.systemBackupPolicyRun.state.nothingToBackUp', {}),
@@ -56,7 +61,10 @@ export function getSystemBackupPolicyRunState(
   if (!run.completed) return run.cancelled ? 'cancelling' : 'running';
   if (run.cancelled) return 'cancelled';
   if (run.totalTargets === 0) return 'nothingToBackUp';
-  if (run.successfulTargets === run.totalTargets) return 'succeeded';
+
+  const attemptedTargets = run.totalTargets - run.skippedTargets;
+  if (attemptedTargets === 0) return 'skipped';
+  if (run.successfulTargets === attemptedTargets) return 'succeeded';
   if (run.successfulTargets === 0) return 'failed';
 
   return 'partiallySucceeded';

@@ -13,12 +13,14 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 export default function MassRenamePreviewTable({
   files,
   rows,
+  excluded,
   blockingStatuses,
   statusLabel,
   toggleExcluded,
 }: {
   files: z.infer<typeof serverDirectoryEntrySchema>[];
   rows: RenamePreviewRow[];
+  excluded: Set<string>;
   blockingStatuses: RenameStatus[];
   statusLabel: Partial<Record<RenameStatus, string>>;
   toggleExcluded: (name: string) => void;
@@ -47,14 +49,14 @@ export default function MassRenamePreviewTable({
           </TableRow>
         ) : (
           rows.map((row) => {
-            const blocking = blockingStatuses.includes(row.status);
+            const blocking = !excluded.has(row.name) && blockingStatuses.includes(row.status);
 
             return (
               <TableRow key={row.name} className={blocking ? 'bg-(--mantine-color-red-light)' : undefined}>
                 <TableData className='w-px'>
                   <Checkbox
-                    checked={row.included}
-                    disabled={row.status === 'unchanged' || blocking}
+                    checked={row.included || blocking}
+                    disabled={row.status === 'unchanged' || row.status === 'invalidRegex'}
                     onChange={() => toggleExcluded(row.name)}
                   />
                 </TableData>

@@ -5,7 +5,7 @@ import { CollapsibleFieldGroup } from './CollapsibleFieldGroup.tsx';
 import { FormField } from './FormField.tsx';
 import { DividerFieldDef, FieldDef, FormId } from './types.ts';
 import { useAdvancedMode } from './useAdvancedMode.ts';
-import { getFormId } from './useFormEngine.ts';
+import { getFormId, getValidationErrors } from './useFormEngine.ts';
 
 // Multiple FormEngine instances can share one <form>, submits it once regardless of how many are mounted.
 const handledSaveEvents = new WeakSet<KeyboardEvent>();
@@ -76,6 +76,13 @@ export function FormEngine<T extends Record<string, unknown>>({ form, fields, id
       const target = resolveSaveTarget();
       if (target !== undefined && target !== formEl) return;
       handledSaveEvents.add(event);
+
+      const submitButton = Array.from(formEl.elements).find((element) => element.matches('button[type="submit"]'));
+      if (submitButton?.matches(':disabled')) {
+        form.validate();
+        return;
+      }
+
       formEl.requestSubmit();
     },
     { id: 'general.save' },
@@ -90,7 +97,10 @@ export function FormEngine<T extends Record<string, unknown>>({ form, fields, id
   }, [fields, formId]);
 
   const segments = buildSegments(resolvedFields, form.values, advanced);
-  const formValid = segments.some((s) => s.kind === 'group') ? form.isValid() !== false : true;
+  const hasGroups = segments.some((s) => s.kind === 'group');
+  const validationErrors = hasGroups ? getValidationErrors(form, form.values) : undefined;
+  const formValid =
+    !hasGroups || (validationErrors ? Object.keys(validationErrors).length === 0 : form.isValid() !== false);
 
   return (
     <div ref={containerRef} className={`grid grid-cols-1 md:grid-cols-2 gap-4${className ? ` ${className}` : ''}`}>
@@ -102,6 +112,7 @@ export function FormEngine<T extends Record<string, unknown>>({ form, fields, id
             divider={segment.divider}
             fields={segment.fields}
             formValid={formValid}
+            validationErrors={validationErrors}
           />
         ) : (
           <FormField key={segment.field.name} form={form} field={segment.field} />

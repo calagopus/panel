@@ -120,9 +120,7 @@ export default function DatabaseInstanceDatabaseRow({
         confirm={t('common.button.delete', {})}
         onConfirmed={doDelete}
       >
-        {t('pages.server.databases.instance.databases.modal.deleteDatabase.content', {
-          username: database.name,
-        }).md()}
+        {t('pages.server.databases.modal.deleteDatabase.content', { name: database.name }).md()}
       </ConfirmationModal>
 
       <ContextMenuTableRow

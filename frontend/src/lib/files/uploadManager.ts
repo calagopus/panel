@@ -657,13 +657,24 @@ async function runResumableUpload(
 
     let uploadUrl = await refreshUrl();
 
-    let offset = await headUploadOffset(uploadUrl, signal);
-    if (offset > totalSize) offset = 0;
-    queueProgress(key, Math.min(offset, totalSize));
+    const resyncOffset = async (remote: number): Promise<number> => {
+      if (remote <= totalSize) return remote;
+      await discardUpload(uploadUrl);
+      return 0;
+    };
+
+    let offset = await resyncOffset(await headUploadOffset(uploadUrl, signal));
+    queueProgress(key, offset);
 
     let finalized = false;
     let rateLimitAttempt = 0;
     let stalledAttempts = 0;
+
+    const backOffStalled = async (err: AxiosError): Promise<void> => {
+      if (stalledAttempts >= MAX_STALLED_ATTEMPTS) throw err;
+      await sleep(transientRetryDelay(stalledAttempts++), signal);
+    };
+
     while (!finalized) {
       if (signal.aborted) throw makeCancelled();
 
@@ -687,10 +698,13 @@ async function runResumableUpload(
 
         const status = err.response?.status;
         if (status === 401) {
+          await backOffStalled(err);
           uploadUrl = await refreshUrl();
         } else if (status === 409) {
           const real = conflictOffset(err.response?.headers as Record<string, unknown> | undefined);
-          offset = real !== null ? Math.min(real, totalSize) : sliceStart;
+          offset = real !== null ? await resyncOffset(real) : sliceStart;
+          queueProgress(key, offset);
+          if (offset <= sliceStart) await backOffStalled(err);
         } else if (is429Error(err) && rateLimitAttempt < MAX_RETRIES) {
           setUploads((prev) => {
             const entry = prev.get(key);
@@ -720,15 +734,14 @@ async function runResumableUpload(
             finalized = true;
             continue;
           } else {
-            offset = persisted > totalSize ? 0 : persisted;
+            offset = await resyncOffset(persisted);
             queueProgress(key, offset);
           }
 
           if (offset > sliceStart) {
             stalledAttempts = 0;
           } else {
-            if (stalledAttempts >= MAX_STALLED_ATTEMPTS) throw err;
-            await sleep(transientRetryDelay(stalledAttempts++), signal);
+            await backOffStalled(err);
           }
         } else {
           throw err;
@@ -920,6 +933,7 @@ function clearFailedEntries(scope: string, folderKeys: Set<string>, filePaths: S
     const next = new Map(prev);
     keysToRemove.forEach((key) => {
       unpersistItem(next.get(key));
+      heldFiles.delete(key);
       next.delete(key);
     });
     return next;
@@ -1099,9 +1113,9 @@ async function startUploads(destination: UploadDestination, files: File[]): Prom
         try {
           if (controller.signal.aborted) return;
           if (isResumable(file)) {
-            await uploadResumableFile(destination, file, index, key, controller);
+            await uploadResumableFile(destination, file, index, individualBatchId, controller);
           } else {
-            await uploadRequest(destination, [file], [index], key, controller);
+            await uploadRequest(destination, [file], [index], individualBatchId, controller);
           }
         } finally {
           fileSemaphore.release();
@@ -1252,7 +1266,10 @@ export function cancelFileUpload(fileKey: string): void {
   useUploadsStore.getState().uploads.forEach((file) => {
     if (file.batchId === entry.batchId) batchHasEntries = true;
   });
-  if (!batchHasEntries) settledErrorBatches.delete(entry.batchId);
+  if (!batchHasEntries) {
+    settledErrorBatches.delete(entry.batchId);
+    failureToastedBatches.delete(entry.batchId);
+  }
 
   if (entry.status !== 'error') {
     const { t } = getTranslations();

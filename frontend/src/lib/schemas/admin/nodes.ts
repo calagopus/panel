@@ -7,7 +7,7 @@ import { adminLocationRefSchema } from '@/lib/schemas/admin/locations.ts';
 import { adminMountSchema } from '@/lib/schemas/admin/mounts.ts';
 import { adminServerBackupSchema, adminServerSummarySchema } from '@/lib/schemas/admin/servers.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
-import { hostnameSchema } from '../generic.ts';
+import { hostnameInputSchema, hostnameSchema } from '../generic.ts';
 
 export const adminNodeSchema = z.looseObject({
   uuid: z.string(),
@@ -115,6 +115,8 @@ export const adminNodeUpdateSchema = z.lazy(() =>
     .extend({
       locationUuid: z.uuid(),
       backupConfigurationUuid: z.uuid().nullable(),
+      sftpHost: z.preprocess(nullableString, hostnameInputSchema.nullable()),
+      sftpPort: z.number().int().min(1).max(65535),
     }),
 );
 

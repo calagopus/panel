@@ -1,6 +1,6 @@
 import { faChevronLeft, faChevronRight, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -33,6 +33,7 @@ export function clearRowParams(params: URLSearchParams) {
   params.delete('sort');
   params.delete('desc');
   params.delete('offset');
+  params.delete('filters');
 }
 
 export default function DatabaseTableRows({ table }: { table: z.infer<typeof serverDatabaseSchemaTableSchema> }) {
@@ -42,10 +43,10 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
   const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = can('edit-rows');
 
-  const [edits, setEdits] = useState<Record<number, Record<string, z.infer<typeof serverDatabaseQueryValueSchema>>>>(
+  const [edits, setEdits] = useState<Record<string, Record<string, z.infer<typeof serverDatabaseQueryValueSchema>>>>(
     {},
   );
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [ghosts, setGhosts] = useState<Record<string, z.infer<typeof serverDatabaseQueryValueSchema>>[]>([]);
   const [saving, setSaving] = useState(false);
   const [openModal, setOpenModal] = useState<'deleteRows' | null>(null);
@@ -110,8 +111,6 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
       ? table.columns.filter((column) => !column.generated).map((column) => [column.name, column] as const)
       : [],
   );
-  const editedCells = Object.values(edits).reduce((total, row) => total + Object.keys(row).length, 0);
-  const dirtyCount = editedCells + ghosts.length;
 
   const fallback: z.infer<typeof serverDatabaseQueryResultSchema> = {
     columns: table.columns.map((column) => ({
@@ -125,19 +124,52 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
   };
 
   const base = result?.columns.length ? result : fallback;
+
+  const keysFor = (row: z.infer<typeof serverDatabaseQueryValueSchema>[]) => {
+    const rowKeys: { column: string; value: string }[] = [];
+
+    for (const column of primaryKey) {
+      const value = row[base.columns.findIndex((entry) => entry.name === column.name)];
+      if (!value || value.type === 'null' || value.truncated) return null;
+
+      rowKeys.push({ column: column.name, value: value.value });
+    }
+
+    return rowKeys;
+  };
+
+  const rowKeys = base.rows.map(keysFor);
+  const rowIds = rowKeys.map((entry) => entry && JSON.stringify(entry.map((key) => key.value)));
+
+  const pendingEdits = rowIds.flatMap((rowId, rowIndex) => {
+    const keys = rowKeys[rowIndex];
+    const rowEdits = rowId === null ? undefined : edits[rowId];
+    if (!keys || !rowEdits) return [];
+
+    const values = Object.entries(rowEdits).filter(([name]) => editableColumns.has(name));
+
+    return values.length > 0 ? [{ keys, values }] : [];
+  });
+  const dirtyCount = pendingEdits.reduce((total, row) => total + row.values.length, 0) + ghosts.length;
+  const selectableIds = rowIds.filter((rowId) => rowId !== null);
+  const selectedIds = new Set(selectableIds.filter((rowId) => selected.has(rowId)));
+
   const loaded = dirtyCount
     ? {
         ...base,
-        rows: base.rows.map((row, rowIndex) =>
-          row.map((value, valueIndex) => edits[rowIndex]?.[base.columns[valueIndex].name] ?? value),
-        ),
+        rows: base.rows.map((row, rowIndex) => {
+          const rowId = rowIds[rowIndex];
+          const rowEdits = rowId === null ? undefined : edits[rowId];
+
+          return rowEdits ? row.map((value, valueIndex) => rowEdits[base.columns[valueIndex].name] ?? value) : row;
+        }),
       }
     : base;
 
-  const { onSelectedStart, onSelected } = useSelectionArea<number>({
-    identify: (rowIndex) => rowIndex.toString(),
-    getSelected: () => [...selected],
-    setSelected: (rows) => setSelected(new Set(rows)),
+  const { onSelectedStart, onSelected } = useSelectionArea<string>({
+    identify: (rowId) => rowId,
+    getSelected: () => [...selectedIds],
+    setSelected: (ids) => setSelected(new Set(ids)),
   });
 
   const reset = () => {
@@ -146,29 +178,13 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
     setSelected(new Set());
   };
 
-  useEffect(() => {
+  const query = JSON.stringify([orderBy, descending, filtersParam]);
+  const [view, setView] = useState({ query, offset });
+  if (view.query !== query || view.offset !== offset) {
+    setView({ query, offset });
     reset();
-  }, [offset, orderBy, descending, filtersParam]);
-
-  useEffect(() => {
-    setPrevious([]);
-  }, [orderBy, descending, filtersParam, tableIdentity(table)]);
-
-  const truncatedKey = (rowIndex: number) =>
-    primaryKey.some((column) => {
-      const index = base.columns.findIndex((entry) => entry.name === column.name);
-      const value = base.rows[rowIndex]?.[index];
-
-      return value && value.type !== 'null' && value.truncated === true;
-    });
-
-  const keysFor = (rowIndex: number) =>
-    primaryKey.map((column) => {
-      const index = base.columns.findIndex((entry) => entry.name === column.name);
-      const value = base.rows[rowIndex]?.[index];
-
-      return { column: column.name, value: value && value.type !== 'null' ? value.value : null };
-    });
+    if (view.query !== query) setPrevious([]);
+  }
 
   const runMutation = async (action: () => Promise<number>) => {
     setSaving(true);
@@ -184,11 +200,13 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
     setSaving(false);
   };
 
-  const toPayload = (values: Record<string, z.infer<typeof serverDatabaseQueryValueSchema>>) =>
-    Object.entries(values).map(([column, value]) => ({
-      column,
-      value: value.type === 'null' ? null : value.value,
-    }));
+  const toPayload = (values: [string, z.infer<typeof serverDatabaseQueryValueSchema>][]) =>
+    values
+      .filter(([column]) => editableColumns.has(column))
+      .map(([column, value]) => ({
+        column,
+        value: value.type === 'null' ? null : value.value,
+      }));
 
   const doSave = () =>
     runMutation(async () => {
@@ -198,18 +216,18 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
         affected += await api.insertRows({
           schema: table.schema,
           table: table.name,
-          rows: ghosts.map((values) => ({ values: toPayload(values) })),
+          rows: ghosts.map((values) => ({ values: toPayload(Object.entries(values)) })),
         });
+
+        setGhosts([]);
+        invalidate();
       }
 
-      if (editedCells > 0) {
+      if (pendingEdits.length > 0) {
         affected += await api.updateRows({
           schema: table.schema,
           table: table.name,
-          rows: Object.entries(edits).map(([rowIndex, values]) => ({
-            keys: keysFor(Number(rowIndex)),
-            values: toPayload(values),
-          })),
+          rows: pendingEdits.map(({ keys, values }) => ({ keys, values: toPayload(values) })),
         });
       }
 
@@ -221,7 +239,11 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
       api.deleteRows({
         schema: table.schema,
         table: table.name,
-        rows: [...selected].map((rowIndex) => ({ keys: keysFor(rowIndex) })),
+        rows: rowIds.flatMap((rowId, rowIndex) => {
+          const keys = rowKeys[rowIndex];
+
+          return keys && rowId !== null && selectedIds.has(rowId) ? [{ keys }] : [];
+        }),
       }),
     );
 
@@ -300,14 +322,14 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
               >
                 {t('pages.server.databases.explorer.button.newRow', {})}
               </Button>
-              {selected.size > 0 && (
+              {selectedIds.size > 0 && (
                 <Button
                   color='red'
                   loading={saving}
                   onClick={() => setOpenModal('deleteRows')}
                   leftSection={<FontAwesomeIcon icon={faTrash} />}
                 >
-                  {t('pages.server.databases.explorer.button.deleteRows', { rows: selected.size })}
+                  {t('pages.server.databases.explorer.button.deleteRows', { rows: selectedIds.size })}
                 </Button>
               )}
             </>
@@ -335,33 +357,29 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
           rowsEditable
             ? {
                 editableColumns,
-                isLocked: truncatedKey,
-                isDirty: (rowIndex, column) => edits[rowIndex]?.[column] !== undefined,
-                onChange: (rowIndex, column, value) =>
+                rowIds,
+                isDirty: (rowId, column) => edits[rowId]?.[column] !== undefined,
+                onChange: (rowId, column, value) =>
                   setEdits((prev) => ({
                     ...prev,
-                    [rowIndex]: { ...prev[rowIndex], [column]: value },
+                    [rowId]: { ...prev[rowId], [column]: value },
                   })),
-                selected,
-                onSelectRow: (rowIndex, isSelected) =>
+                selected: selectedIds,
+                onSelectRow: (rowId, isSelected) =>
                   setSelected((prev) => {
-                    if (prev.has(rowIndex) === isSelected) return prev;
+                    if (prev.has(rowId) === isSelected) return prev;
 
                     const next = new Set(prev);
                     if (isSelected) {
-                      next.add(rowIndex);
+                      next.add(rowId);
                     } else {
-                      next.delete(rowIndex);
+                      next.delete(rowId);
                     }
 
                     return next;
                   }),
                 onToggleAll: () =>
-                  setSelected((prev) => {
-                    const selectable = loaded.rows.map((_, index) => index).filter((index) => !truncatedKey(index));
-
-                    return prev.size === selectable.length ? new Set() : new Set(selectable);
-                  }),
+                  setSelected(selectedIds.size === selectableIds.length ? new Set() : new Set(selectableIds)),
                 onSelectedStart,
                 onSelected,
                 ghosts,
@@ -403,7 +421,7 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
         onConfirmed={doDelete}
       >
         {t('pages.server.databases.explorer.modal.deleteRows.content', {
-          rows: tItem('row', selected.size),
+          rows: tItem('row', selectedIds.size),
           table: tableIdentity(table),
         }).md()}
       </ConfirmationModal>

@@ -14,6 +14,7 @@ import classNames from 'classnames';
 import { RefObject } from 'react';
 import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
+import { ServerCan } from '@/elements/Can.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Popover from '@/elements/overlays/Popover.tsx';
@@ -175,36 +176,40 @@ export default function TerminalHeader({
             </ActionIcon>
           </Tooltip>
         )}
-        <Tooltip label={t('pages.server.console.tooltip.sshDetails', {})}>
-          <ActionIcon
-            className='group'
-            size='xs'
-            radius={0}
-            variant='transparent'
-            disabled={server.status !== null || server.isSuspended || server.isTransferring}
-            onClick={() => setOpenModal('sshDetails')}
-          >
-            <FontAwesomeIcon
-              icon={faServer}
-              className='text-(--mantine-color-dimmed) group-hover:text-(--mantine-color-text)'
-            />
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={t('pages.server.console.tooltip.commandHistory', {})}>
-          <ActionIcon
-            className='group'
-            size='xs'
-            radius={0}
-            variant='transparent'
-            disabled={server.status !== null || server.isSuspended || server.isTransferring}
-            onClick={() => setOpenModal('commandHistory')}
-          >
-            <FontAwesomeIcon
-              icon={faClockRotateLeft}
-              className='text-(--mantine-color-dimmed) group-hover:text-(--mantine-color-text)'
-            />
-          </ActionIcon>
-        </Tooltip>
+        <ServerCan action='files.sftp'>
+          <Tooltip label={t('pages.server.console.tooltip.sshDetails', {})}>
+            <ActionIcon
+              className='group'
+              size='xs'
+              radius={0}
+              variant='transparent'
+              disabled={server.status !== null || server.isSuspended || server.isTransferring}
+              onClick={() => setOpenModal('sshDetails')}
+            >
+              <FontAwesomeIcon
+                icon={faServer}
+                className='text-(--mantine-color-dimmed) group-hover:text-(--mantine-color-text)'
+              />
+            </ActionIcon>
+          </Tooltip>
+        </ServerCan>
+        <ServerCan action='activity.read'>
+          <Tooltip label={t('pages.server.console.tooltip.commandHistory', {})}>
+            <ActionIcon
+              className='group'
+              size='xs'
+              radius={0}
+              variant='transparent'
+              disabled={server.status !== null || server.isSuspended || server.isTransferring}
+              onClick={() => setOpenModal('commandHistory')}
+            >
+              <FontAwesomeIcon
+                icon={faClockRotateLeft}
+                className='text-(--mantine-color-dimmed) group-hover:text-(--mantine-color-text)'
+              />
+            </ActionIcon>
+          </Tooltip>
+        </ServerCan>
         <div className='flex flex-row items-center'>
           <Tooltip label={t('pages.server.console.tooltip.decreaseFontSize', {})}>
             <ActionIcon

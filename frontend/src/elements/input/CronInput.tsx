@@ -6,10 +6,23 @@ import Stack from '@/elements/layout/Stack.tsx';
 import Popover from '@/elements/overlays/Popover.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
+import { cronstrueLocale } from '@/lib/cronstrueLocale.ts';
 import { isValidCronExpression } from '@/lib/schemas/server/schedules.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const CRON_SEGMENTS = ['second', 'minute', 'hour', 'day', 'month', 'weekday'] as const;
+
+function toSegments(value: string): string[] {
+  const segments = value.trim().split(/\s+/);
+
+  if (segments.length === 5) segments.unshift('0');
+
+  for (let i = 0; i < CRON_SEGMENTS.length; i++) {
+    if (!segments[i]) segments[i] = i === 0 ? '0' : '*';
+  }
+
+  return segments;
+}
 
 interface CrontabEditorProps {
   value: string;
@@ -18,22 +31,11 @@ interface CrontabEditorProps {
 
 export function CrontabEditor({ value, setValue }: CrontabEditorProps) {
   const { t } = useTranslations();
-  const [segments, setSegments] = useState(['0', '*', '*', '*', '*', '*']);
+  const [segments, setSegments] = useState(() => toSegments(value));
 
   useEffect(() => {
-    const newSegments = value.split(' ');
-    if (segments.every((s, i) => newSegments[i] === s)) {
-      return;
-    }
-
-    for (let i = 0; i < CRON_SEGMENTS.length; i++) {
-      if (!newSegments[i]) {
-        newSegments[i] = i === 0 ? '0' : '*';
-      }
-    }
-
-    setSegments(newSegments);
-  }, [segments, value]);
+    setSegments((current) => (current.join(' ') === value ? current : toSegments(value)));
+  }, [value]);
 
   const setSegment = (index: number, value: string) => {
     const newSegments = [...segments.slice(0, index), value, ...segments.slice(index + 1)];
@@ -89,7 +91,7 @@ export default function CronInput({
     if (!cronValid) return null;
 
     try {
-      return cronstrue.toString(value, { locale: language });
+      return cronstrue.toString(value, { locale: cronstrueLocale(language) });
     } catch {
       return null;
     }

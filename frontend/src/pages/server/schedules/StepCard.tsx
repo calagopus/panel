@@ -14,9 +14,7 @@ import classNames from 'classnames';
 import { ComponentProps, useState } from 'react';
 import z from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import createScheduleStep from '@/api/server/schedules/steps/createScheduleStep.ts';
 import deleteScheduleStep from '@/api/server/schedules/steps/deleteScheduleStep.ts';
-import duplicateScheduleStep from '@/api/server/schedules/steps/duplicateScheduleStep.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Card from '@/elements/data-display/Card.tsx';
@@ -202,7 +200,7 @@ interface Props {
   dragHandleProps?: ComponentProps<'button'>;
   onStepUpdate?: (step: z.infer<typeof serverScheduleStepSchema>) => void;
   onStepDelete?: (stepUuid: string) => void;
-  onStepDuplicate?: (step: z.infer<typeof serverScheduleStepSchema>) => void;
+  onStepDuplicate?: (step: z.infer<typeof serverScheduleStepSchema>) => Promise<void>;
   onStepAddBranch?: (step: z.infer<typeof serverScheduleStepSchema>, type: 'else_if' | 'else') => Promise<void>;
   canAddElse?: boolean;
   remainingSteps?: number;
@@ -244,25 +242,6 @@ export default function StepCard({
       .catch((msg) => {
         addToast(httpErrorToHuman(msg), 'error');
       });
-  };
-
-  const doDuplicate = async () => {
-    try {
-      const duplicated = await duplicateScheduleStep(server.uuid, schedule.uuid, step.uuid);
-      addToast(t('pages.server.schedules.toast.step.duplicated', {}), 'success');
-      onStepDuplicate?.(duplicated);
-
-      if (duplicated.action.type === 'if') {
-        onStepDuplicate?.(
-          await createScheduleStep(server.uuid, schedule.uuid, {
-            order: duplicated.order + 1,
-            action: { type: 'end_if' },
-          }),
-        );
-      }
-    } catch (msg) {
-      addToast(httpErrorToHuman(msg), 'error');
-    }
   };
 
   const isBranchStart = step.action.type === 'if' || step.action.type === 'else_if';
@@ -324,7 +303,7 @@ export default function StepCard({
             icon: faClone,
             label: t('common.button.duplicate', {}),
             disabled: remainingSteps < (step.action.type === 'if' ? 2 : 1),
-            onClick: doDuplicate,
+            onClick: () => onStepDuplicate?.(step),
             color: 'gray',
           },
           {

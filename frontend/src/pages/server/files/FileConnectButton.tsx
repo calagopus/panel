@@ -28,6 +28,7 @@ export default function FileConnectButton({ file }: { file?: string }) {
     })),
   );
   const canSftp = useServerCan('files.sftp');
+  const canReadContent = useServerCan('files.read-content');
 
   const sftpUrl = `sftp://${user!.username}.${server.uuidShort}@${server.sftpHost}:${server.sftpPort}`;
   const vscodeUrl = vscodeConnectUrl(vscodeUriScheme, server.uuid, file);
@@ -58,7 +59,7 @@ export default function FileConnectButton({ file }: { file?: string }) {
       <ServerCan action='files.sftp'>
         <SftpDetailsModal opened={openModal === 'sftp'} onClose={doCloseModal} />
       </ServerCan>
-      <ServerCan action='files.read-content'>
+      <ServerCan action={['files.sftp', 'files.read-content']} matchAny>
         <ContextMenu
           menuProps={{ position: 'bottom-start' }}
           items={[
@@ -82,6 +83,7 @@ export default function FileConnectButton({ file }: { file?: string }) {
               label: t('pages.server.files.button.connectVscode', {}),
               onClick: () => openUrl(vscodeUrl),
               color: 'gray',
+              canAccess: canReadContent,
             },
           ]}
         >

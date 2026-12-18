@@ -66,6 +66,7 @@ export default function StepHttpRequest({
               size='input-sm'
               color='red'
               variant='light'
+              aria-label={t('common.button.remove', {})}
               onClick={() => form.removeListItem('action.headers', index)}
             >
               <FontAwesomeIcon icon={faMinus} />
