@@ -8,6 +8,7 @@ import Switch from '@/elements/input/Switch.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverScheduleStepUpdateSchema } from '@/lib/schemas/server/schedules.ts';
+import ForcedIgnoredFiles from '@/pages/server/backups/ForcedIgnoredFiles.tsx';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -67,6 +68,7 @@ export default function StepCreateBackup({
         value={form.getInputProps('action.ignoredFiles').value ?? []}
         onChange={(value) => form.setFieldValue('action.ignoredFiles', value)}
       />
+      <ForcedIgnoredFiles />
       <ScheduleDynamicParameterInput
         label={t('pages.server.schedules.steps.createBackup.form.outputInto', {})}
         allowNull

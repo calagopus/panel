@@ -5214,6 +5214,12 @@
                     "privateNetworkDescription": "Erlaubt Servern, dem privaten Netzwerk beizutreten und sich mit anderen Servern zu verbinden. Beim Deaktivieren werden sie aus dem Netzwerk entfernt, bis es wieder aktiviert wird."
                   }
                 },
+                "backups": {
+                  "title": "Backups",
+                  "form": {
+                    "ignoredFilesDescription": "Dateien und Verzeichnisse, die diesen Mustern entsprechen, werden aus allen Backups des Servers ausgeschlossen. Sie gelten auch für geplante und System-Backups und können von Benutzern nicht wieder eingeschlossen werden."
+                  }
+                },
                 "startup": {
                   "title": "Startup-Konfiguration",
                   "form": {
@@ -8686,6 +8692,7 @@
           "tooltip": {
             "evicts": "Dieser Server hat sein Limit erreicht ({items}). Beim Erstellen eines neuen wird {name} gelöscht, um Platz zu schaffen."
           },
+          "forcedIgnoredFiles": "Wird immer von Backups dieses Servers ausgeschlossen:",
           "table": {
             "columns": {
               "kind": "Art",

@@ -437,11 +437,24 @@ impl WingsClient {
         server: uuid::Uuid,
         data: &super::servers_server_backup::post::RequestBody,
     ) -> Result<super::servers_server_backup::post::Response, ApiHttpError> {
+        self.post_servers_server_backup_with(server, data, &Default::default())
+            .await
+    }
+
+    pub async fn post_servers_server_backup_with(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_backup::post::RequestBody,
+        extra: &super::servers_server_backup::post::Extra,
+    ) -> Result<super::servers_server_backup::post::Response, ApiHttpError> {
         request_impl(
             self,
             Method::POST,
             format!("/api/servers/{server}/backup"),
-            Some(data),
+            Some(&ServersServerBackupPostBody {
+                inner: data,
+                forced_ignore: &extra.forced_ignore,
+            }),
             None,
         )
         .await
@@ -2068,6 +2081,13 @@ struct BackupsBackupExportPostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::backups_backup_export::post::RequestBody,
     ignored: &'a Vec<compact_str::CompactString>,
+}
+
+#[derive(Serialize)]
+struct ServersServerBackupPostBody<'a> {
+    #[serde(flatten)]
+    inner: &'a super::servers_server_backup::post::RequestBody,
+    forced_ignore: &'a compact_str::CompactString,
 }
 
 #[derive(Serialize)]

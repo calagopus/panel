@@ -48,6 +48,7 @@ mod post {
         adapter: wings_api::BackupAdapter,
         uuid: uuid::Uuid,
         extension: Option<compact_str::CompactString>,
+        forced_ignore: compact_str::CompactString,
     }
 
     #[utoipa::path(post, path = "/", responses(
@@ -308,13 +309,20 @@ mod post {
             }
         }
 
-        let (ignored_files, metadata) = match &database_instance {
+        let (ignored_files, forced_ignore, metadata) = match &database_instance {
             Some(database_instance) => (
                 Vec::new(),
+                compact_str::CompactString::default(),
                 ServerBackup::generate_database_metadata(database_instance),
             ),
             None => (
                 data.ignored_files,
+                server
+                    .egg_configuration(&state.database)
+                    .await?
+                    .backup_ignored_files()
+                    .join("\n")
+                    .into(),
                 ServerBackup::generate_metadata(&state, &server).await?,
             ),
         };
@@ -383,6 +391,7 @@ mod post {
             extension: database_instance
                 .as_ref()
                 .map(|database_instance| database_instance.r#type.export_extension().into()),
+            forced_ignore,
         })
         .ok()
     }

@@ -1969,6 +1969,16 @@ impl CreatableModel for ServerBackup {
             .into());
         }
 
+        let forced_ignored_files = match options.database_instance {
+            Some(_) => Vec::new(),
+            None => options
+                .server
+                .egg_configuration(&state.database)
+                .await?
+                .backup_ignored_files()
+                .to_vec(),
+        };
+
         let mut transaction = state.database.write().begin().await?;
 
         let mut query_builder = InsertQueryBuilder::new("server_backups");
@@ -2021,9 +2031,11 @@ impl CreatableModel for ServerBackup {
         let ignored_files_str = options
             .ignored_files
             .iter()
+            .chain(&forced_ignored_files)
             .map(|s| s.as_str())
             .collect::<Vec<_>>()
             .join("\n");
+        let forced_ignored_files_str = forced_ignored_files.join("\n");
 
         tokio::spawn(async move {
             tracing::debug!(backup = %backup_uuid, "creating server backup");
@@ -2063,12 +2075,16 @@ impl CreatableModel for ServerBackup {
                     .await
                     .map(|_| ()),
                 None => api_client
-                    .post_servers_server_backup(
+                    .post_servers_server_backup_with(
                         server.uuid,
                         &wings_api::servers_server_backup::post::RequestBody {
                             adapter: backup_disk.to_wings_adapter(),
                             uuid: backup_uuid,
                             ignore: ignored_files_str.into(),
+                        },
+                        &wings_api::servers_server_backup::post::Extra {
+                            forced_ignore: forced_ignored_files_str.into(),
+                            ..Default::default()
                         },
                     )
                     .await

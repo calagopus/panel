@@ -213,6 +213,7 @@ mod patch {
 
                     "config_allocations": egg_configuration.config_allocations,
                     "config_routes": egg_configuration.config_routes,
+                    "config_backups": egg_configuration.config_backups,
                     "config_features": egg_configuration.config_features,
                 }),
             )

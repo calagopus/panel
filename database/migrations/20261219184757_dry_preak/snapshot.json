@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "352d2c13-12ab-4ffd-bf14-234849d97549",
+  "prevIds": [
+    "683fe60f-7254-45bd-bb68-bccad80d50a1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_configurations",
+        "config_backups"
+      ],
+      "writes": [
+        "s|col|public.egg_configurations.config_backups",
+        "n|col|public.egg_configurations.config_backups",
+        "e|col|public.egg_configurations.config_backups"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_configurations",
+        "name": "config_backups",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

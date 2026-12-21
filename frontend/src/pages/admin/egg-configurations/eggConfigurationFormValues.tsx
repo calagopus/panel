@@ -1,8 +1,9 @@
-import { faList, faNetworkWired, faPlay, faToggleOn } from '@fortawesome/free-solid-svg-icons';
+import { faBoxArchive, faList, faNetworkWired, faPlay, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { useMemo } from 'react';
 import { ServerRouteDefinition } from 'shared';
 import { z } from 'zod';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
+import IgnoredFilesInput from '@/elements/input/IgnoredFilesInput.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import SegmentedControl from '@/elements/layout/SegmentedControl.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -25,6 +26,7 @@ type EggConfigurationAllocations = NonNullable<AdminEggConfiguration['configAllo
 type EggConfigurationPrimaryAllocation = NonNullable<EggConfigurationAllocations['deployment']['primary']>;
 type EggConfigurationStartup = NonNullable<AdminEggConfiguration['configStartup']>;
 type EggConfigurationFeatures = NonNullable<AdminEggConfiguration['configFeatures']>;
+type EggConfigurationBackups = NonNullable<AdminEggConfiguration['configBackups']>;
 
 export const eggConfigurationEmptyFormValues: EggConfigFormValues = {
   name: '',
@@ -34,6 +36,7 @@ export const eggConfigurationEmptyFormValues: EggConfigFormValues = {
   configAllocations: null,
   configStartup: null,
   configRoutes: null,
+  configBackups: null,
   configFeatures: null,
 };
 
@@ -61,6 +64,10 @@ export const defaultEggConfigurationStartup: EggConfigurationStartup = {
   allowCustomStartupCommand: false,
 };
 
+export const defaultEggConfigurationBackups: EggConfigurationBackups = {
+  ignoredFiles: [],
+};
+
 export const defaultEggConfigurationFeatures: EggConfigurationFeatures = {
   firewall: null,
   privateNetwork: null,
@@ -79,6 +86,7 @@ export const eggConfigurationToFormValues = (
   configAllocations: eggConfiguration.configAllocations,
   configStartup: eggConfiguration.configStartup,
   configRoutes: eggConfiguration.configRoutes,
+  configBackups: eggConfiguration.configBackups,
   configFeatures: eggConfiguration.configFeatures,
 });
 
@@ -173,6 +181,26 @@ export function useEggConfigurationFormFields({
                 </div>
               ))}
             </Stack>
+          ) : null,
+      },
+      {
+        type: 'section',
+        name: 'configBackups',
+        colSpan: 'full',
+        icon: faBoxArchive,
+        title: t('pages.admin.eggConfigurations.tabs.general.page.backups.title', {}),
+        nullableDefault: defaultEggConfigurationBackups,
+        render: (f) =>
+          f.values.configBackups ? (
+            <IgnoredFilesInput
+              label={t('common.form.ignoredFiles', {})}
+              description={t(
+                'pages.admin.eggConfigurations.tabs.general.page.backups.form.ignoredFilesDescription',
+                {},
+              )}
+              value={f.values.configBackups.ignoredFiles}
+              onChange={(value) => f.setFieldValue('configBackups.ignoredFiles', value)}
+            />
           ) : null,
       },
       {

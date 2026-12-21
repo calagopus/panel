@@ -1171,6 +1171,7 @@ export const eggConfigurationsTable = pgTable(
     config_allocations: jsonb(),
     config_startup: jsonb(),
     config_routes: jsonb(),
+    config_backups: jsonb(),
     config_features: jsonb(),
     created: timestamp().defaultNow().notNull(),
   },

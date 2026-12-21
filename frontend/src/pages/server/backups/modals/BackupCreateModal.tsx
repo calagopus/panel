@@ -18,6 +18,7 @@ import { databaseAgentTypeLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverBackupCreateSchema } from '@/lib/schemas/server/backups.ts';
 import { serverDatabaseInstanceSchema } from '@/lib/schemas/server/databaseInstances.ts';
+import ForcedIgnoredFiles from '@/pages/server/backups/ForcedIgnoredFiles.tsx';
 import { useBackupCreateGate } from '@/pages/server/backups/useBackupCreateGate.ts';
 import DatabaseInstancePowerNotice from '@/pages/server/databases/instances/DatabaseInstancePowerNotice.tsx';
 import { useDatabaseInstancePowerState } from '@/pages/server/databases/instances/useDatabaseInstancePowerState.ts';
@@ -148,12 +149,15 @@ export default function BackupCreateModal({
         )}
 
         {!isDatabase && (
-          <IgnoredFilesInput
-            serverUuid={server.uuid}
-            label={t('common.form.ignoredFiles', {})}
-            value={form.values.ignoredFiles}
-            onChange={(value) => form.setFieldValue('ignoredFiles', value)}
-          />
+          <>
+            <IgnoredFilesInput
+              serverUuid={server.uuid}
+              label={t('common.form.ignoredFiles', {})}
+              value={form.values.ignoredFiles}
+              onChange={(value) => form.setFieldValue('ignoredFiles', value)}
+            />
+            <ForcedIgnoredFiles />
+          </>
         )}
 
         {createGate.atLimit && createGate.expendable && (

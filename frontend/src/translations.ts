@@ -5212,6 +5212,13 @@ const baseTranslations = defineTranslations({
                       'Lets servers join the private network and connect to other servers. Disabling removes them from the network until it is enabled again.',
                   },
                 },
+                backups: {
+                  title: 'Backups',
+                  form: {
+                    ignoredFilesDescription:
+                      'Files and directories matching these patterns will be excluded from all backups of the server. They also apply to scheduled and system backups and cannot be included by users.',
+                  },
+                },
                 startup: {
                   title: 'Startup Configuration',
                   form: {
@@ -8837,6 +8844,7 @@ const baseTranslations = defineTranslations({
           tooltip: {
             evicts: 'This server is at its limit of {items}. Creating one deletes {name} to make room.',
           },
+          forcedIgnoredFiles: 'Always excluded from backups of this server:',
           table: {
             columns: {
               kind: 'Kind',

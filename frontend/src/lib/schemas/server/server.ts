@@ -41,6 +41,7 @@ export const serverEggConfigurationSchema = z.looseObject({
   firewallEnabled: z.boolean(),
   privateNetworkEnabled: z.boolean(),
   routeOrder: z.array(eggConfigurationRouteItemSchema).nullable(),
+  backupIgnoredFiles: z.array(z.string()),
 });
 
 export const serverSchema = z.looseObject({

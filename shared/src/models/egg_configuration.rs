@@ -164,6 +164,17 @@ pub struct EggConfigRoutes {
     pub order: Vec<crate::settings::RouteOrderItem>,
 }
 
+#[derive(ToSchema, Validate, Serialize, Deserialize, Default, Clone)]
+pub struct EggConfigBackups {
+    #[garde(
+        length(max = 1024),
+        inner(length(chars, min = 1, max = 255)),
+        custom(crate::utils::validate_ignored_files)
+    )]
+    #[schema(max_items = 1024)]
+    pub ignored_files: Vec<compact_str::CompactString>,
+}
+
 /// Unlike the other sections this one merges per field: `None` leaves the value of an earlier
 /// configuration in place, so a broad configuration can disable a feature without a narrower one
 /// having to repeat it.
@@ -318,6 +329,7 @@ pub struct EggConfiguration {
     pub config_allocations: Option<EggConfigAllocations>,
     pub config_startup: Option<EggConfigStartup>,
     pub config_routes: Option<EggConfigRoutes>,
+    pub config_backups: Option<EggConfigBackups>,
     pub config_features: Option<EggConfigFeatures>,
 
     pub created: chrono::NaiveDateTime,
@@ -378,6 +390,10 @@ impl BaseModel for EggConfiguration {
                 compact_str::format_compact!("{prefix}config_routes"),
             ),
             (
+                "egg_configurations.config_backups",
+                compact_str::format_compact!("{prefix}config_backups"),
+            ),
+            (
                 "egg_configurations.config_features",
                 compact_str::format_compact!("{prefix}config_features"),
             ),
@@ -416,6 +432,11 @@ impl BaseModel for EggConfiguration {
             config_routes: row
                 .try_get::<Option<serde_json::Value>, _>(
                     compact_str::format_compact!("{prefix}config_routes").as_str(),
+                )?
+                .and_then(|v| serde_json::from_value(v).ok()),
+            config_backups: row
+                .try_get::<Option<serde_json::Value>, _>(
+                    compact_str::format_compact!("{prefix}config_backups").as_str(),
                 )?
                 .and_then(|v| serde_json::from_value(v).ok()),
             config_features: row
@@ -544,6 +565,9 @@ impl EggConfiguration {
             if configuration.config_routes.is_some() {
                 base.config_routes = configuration.config_routes.clone();
             }
+            if configuration.config_backups.is_some() {
+                base.config_backups = configuration.config_backups.clone();
+            }
             if let Some(features) = configuration.config_features {
                 if features.firewall.is_some() {
                     base.config_features.firewall = features.firewall;
@@ -665,6 +689,7 @@ impl IntoAdminApiObject for EggConfiguration {
                 config_allocations: self.config_allocations,
                 config_startup: self.config_startup,
                 config_routes: self.config_routes,
+                config_backups: self.config_backups,
                 config_features: self.config_features,
                 created: self.created.and_utc(),
             },
@@ -740,6 +765,9 @@ pub struct CreateEggConfigurationOptions {
     pub config_routes: Option<EggConfigRoutes>,
     #[garde(dive)]
     #[schema(inline)]
+    pub config_backups: Option<EggConfigBackups>,
+    #[garde(dive)]
+    #[schema(inline)]
     pub config_features: Option<EggConfigFeatures>,
 }
 
@@ -791,6 +819,14 @@ impl CreatableModel for EggConfiguration {
                 "config_routes",
                 options
                     .config_routes
+                    .as_ref()
+                    .map(serde_json::to_value)
+                    .transpose()?,
+            )
+            .set(
+                "config_backups",
+                options
+                    .config_backups
                     .as_ref()
                     .map(serde_json::to_value)
                     .transpose()?,
@@ -866,6 +902,14 @@ pub struct UpdateEggConfigurationOptions {
         skip_serializing_if = "Option::is_none",
         with = "::serde_with::rust::double_option"
     )]
+    pub config_backups: Option<Option<EggConfigBackups>>,
+    #[garde(dive)]
+    #[schema(inline)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "::serde_with::rust::double_option"
+    )]
     pub config_features: Option<Option<EggConfigFeatures>>,
 }
 
@@ -933,6 +977,14 @@ impl UpdatableModel for EggConfiguration {
                     .transpose()?,
             )
             .set(
+                "config_backups",
+                options
+                    .config_backups
+                    .as_ref()
+                    .map(|c| c.as_ref().map(serde_json::to_value).transpose())
+                    .transpose()?,
+            )
+            .set(
                 "config_features",
                 options
                     .config_features
@@ -964,6 +1016,9 @@ impl UpdatableModel for EggConfiguration {
         }
         if let Some(config_routes) = options.config_routes {
             self.config_routes = config_routes;
+        }
+        if let Some(config_backups) = options.config_backups {
+            self.config_backups = config_backups;
         }
         if let Some(config_features) = options.config_features {
             self.config_features = config_features;
@@ -1070,6 +1125,13 @@ impl DuplicableModel for EggConfiguration {
                     .transpose()?,
             )
             .set(
+                "config_backups",
+                self.config_backups
+                    .as_ref()
+                    .map(serde_json::to_value)
+                    .transpose()?,
+            )
+            .set(
                 "config_features",
                 self.config_features
                     .as_ref()
@@ -1111,6 +1173,8 @@ pub struct AdminApiEggConfiguration {
     #[schema(inline)]
     pub config_routes: Option<EggConfigRoutes>,
     #[schema(inline)]
+    pub config_backups: Option<EggConfigBackups>,
+    #[schema(inline)]
     pub config_features: Option<EggConfigFeatures>,
 
     pub created: chrono::DateTime<chrono::Utc>,
@@ -1121,6 +1185,7 @@ pub struct MergedEggConfiguration {
     pub config_allocations: Option<EggConfigAllocations>,
     pub config_startup: Option<EggConfigStartup>,
     pub config_routes: Option<EggConfigRoutes>,
+    pub config_backups: Option<EggConfigBackups>,
     pub config_features: EggConfigFeatures,
 }
 
@@ -1133,6 +1198,13 @@ impl MergedEggConfiguration {
     #[inline]
     pub fn private_network_enabled(&self) -> bool {
         self.config_features.private_network.unwrap_or(true)
+    }
+
+    #[inline]
+    pub fn backup_ignored_files(&self) -> &[compact_str::CompactString] {
+        self.config_backups
+            .as_ref()
+            .map_or(&[], |c| c.ignored_files.as_slice())
     }
 }
 
@@ -1165,6 +1237,10 @@ impl IntoApiObject for MergedEggConfiguration {
                 firewall_enabled: self.firewall_enabled(),
                 private_network_enabled: self.private_network_enabled(),
                 route_order: self.config_routes.map(|c| c.order),
+                backup_ignored_files: self
+                    .config_backups
+                    .map(|c| c.ignored_files)
+                    .unwrap_or_default(),
             },
             api_object,
             state
@@ -1186,6 +1262,7 @@ pub struct ApiEggConfiguration {
     pub firewall_enabled: bool,
     pub private_network_enabled: bool,
     pub route_order: Option<Vec<crate::settings::RouteOrderItem>>,
+    pub backup_ignored_files: Vec<compact_str::CompactString>,
 }
 
 #[cfg(test)]
@@ -1226,6 +1303,7 @@ mod tests {
                 allow_custom_startup_command,
             }),
             config_routes: None,
+            config_backups: None,
             config_features: features,
             created: chrono::NaiveDateTime::default(),
             extension_data: Vec::new(),

@@ -1533,6 +1533,14 @@ pub mod servers_server_backup {
         pub type Response409 = ApiError;
 
         pub type Response = Response202;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Extra {
+            pub forced_ignore: compact_str::CompactString,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod servers_server_backup_restore {

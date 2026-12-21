@@ -163,6 +163,11 @@ export const adminEggConfigurationSchema = z.looseObject({
       order: z.array(eggConfigurationRouteItemSchema),
     })
     .nullable(),
+  configBackups: z
+    .object({
+      ignoredFiles: z.array(z.string()),
+    })
+    .nullable(),
   configFeatures: z
     .object({
       firewall: z.boolean().nullable(),
