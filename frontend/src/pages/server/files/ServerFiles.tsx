@@ -67,12 +67,14 @@ import {
   isInputFocused,
   matchesActiveShortcut,
   useKeyboardShortcuts,
+  isActiveWindow,
 } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useQuickActions } from '@/plugins/quick-actions/useQuickActions.ts';
 import { useSelectionArea } from '@/plugins/selection/useSelectionArea.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { usePageBreakpoint } from '@/plugins/viewport/usePageBreakpoint.ts';
 import { useHideFooter } from '@/providers/contexts/footerVisibilityContext.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { FileManagerProvider } from '@/providers/FileManagerProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useFileManagerApi, useFileManagerStore } from '@/stores/fileManager.ts';
@@ -162,8 +164,12 @@ function FileBrowser() {
     [handleOpen, showFileTooLarge, store],
   );
 
+  const { id: windowId } = useCurrentWindow();
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isActiveWindow(windowId)) return;
+
       const state = store.getState();
 
       if (e.ctrlKey || e.metaKey || e.altKey || state.openModal !== null) return;
@@ -196,7 +202,7 @@ function FileBrowser() {
       window.removeEventListener('keydown', handleKeyDown);
       if (typeAheadTimeout.current) clearTimeout(typeAheadTimeout.current);
     };
-  }, [store]);
+  }, [store, windowId]);
 
   const moveSelection = (direction: -1 | 1) => {
     const state = store.getState();
@@ -502,11 +508,9 @@ function ServerFilesComponent() {
   const setSearchInfo = useFileManagerStore((state) => state.setSearchInfo);
   const [, setSearchParams] = useSearchParams();
   const [storedView, setView] = useState<FileManagerView>(getStoredFileManagerView);
-  const backupUuid = useMemo(() => {
-    const root = virtualRootOf(browsingDirectory);
-    return root?.type === 'backup' ? root.uuid : null;
-  }, [browsingDirectory]);
-  const view: FileManagerView = backupUuid ? 'list' : storedView;
+  const virtualRoot = useMemo(() => virtualRootOf(browsingDirectory), [browsingDirectory]);
+  const backupUuid = virtualRoot?.type === 'backup' ? virtualRoot.uuid : null;
+  const view: FileManagerView = virtualRoot ? 'list' : storedView;
   const viewTitle = t(view === 'tree' ? 'pages.server.files.view.tree' : 'pages.server.files.view.list', {});
   const titleHoisted = useNavbarPageHeader(
     backupUuid
@@ -556,7 +560,7 @@ function ServerFilesComponent() {
       category: CORE_QUICK_ACTION_CATEGORIES.page,
       label: () => t('pages.server.files.quickAction.switchToList', {}),
       icon: faFolderOpen,
-      isVisible: () => !backupUuid && view !== 'list',
+      isVisible: () => !virtualRoot && view !== 'list',
       perform: () => changeView('list'),
     },
     {
@@ -564,7 +568,7 @@ function ServerFilesComponent() {
       category: CORE_QUICK_ACTION_CATEGORIES.page,
       label: () => t('pages.server.files.quickAction.switchToTree', {}),
       icon: faCode,
-      isVisible: () => !backupUuid && view !== 'tree',
+      isVisible: () => !virtualRoot && view !== 'tree',
       perform: () => changeView('tree'),
     },
   ]);
@@ -614,33 +618,35 @@ function ServerFilesComponent() {
               </Tooltip>
             )}
 
-            <SegmentedControl
-              value={view}
-              onChange={changeView}
-              styles={{ label: { padding: 0 } }}
-              data={[
-                {
-                  value: 'list',
-                  label: (
-                    <Tooltip label={t('pages.server.files.view.list', {})}>
-                      <span className='block' style={{ padding: 'var(--sc-padding)' }}>
-                        <FontAwesomeIcon icon={faFolderOpen} aria-label={t('pages.server.files.view.list', {})} />
-                      </span>
-                    </Tooltip>
-                  ),
-                },
-                {
-                  value: 'tree',
-                  label: (
-                    <Tooltip label={t('pages.server.files.view.tree', {})}>
-                      <span className='block' style={{ padding: 'var(--sc-padding)' }}>
-                        <FontAwesomeIcon icon={faCode} aria-label={t('pages.server.files.view.tree', {})} />
-                      </span>
-                    </Tooltip>
-                  ),
-                },
-              ]}
-            />
+            {!virtualRoot && (
+              <SegmentedControl
+                value={view}
+                onChange={changeView}
+                styles={{ label: { padding: 0 } }}
+                data={[
+                  {
+                    value: 'list',
+                    label: (
+                      <Tooltip label={t('pages.server.files.view.list', {})}>
+                        <span className='block' style={{ padding: 'var(--sc-padding)' }}>
+                          <FontAwesomeIcon icon={faFolderOpen} aria-label={t('pages.server.files.view.list', {})} />
+                        </span>
+                      </Tooltip>
+                    ),
+                  },
+                  {
+                    value: 'tree',
+                    label: (
+                      <Tooltip label={t('pages.server.files.view.tree', {})}>
+                        <span className='block' style={{ padding: 'var(--sc-padding)' }}>
+                          <FontAwesomeIcon icon={faCode} aria-label={t('pages.server.files.view.tree', {})} />
+                        </span>
+                      </Tooltip>
+                    ),
+                  },
+                ]}
+              />
+            )}
 
             <FileOperationsProgress />
             <FileToolbar onCreateFile={createTreeFile} />
@@ -671,7 +677,7 @@ function ServerFilesComponent() {
               ref={treeWorkspaceRef}
               onDirtyStateChange={setTreeDirty}
               key={serverUuid}
-              initialDirectory={virtualRootOf(treeInitialDirectory)?.type === 'backup' ? '/' : treeInitialDirectory}
+              initialDirectory={virtualRootOf(treeInitialDirectory) ? '/' : treeInitialDirectory}
               fileTreeVisible={fileTreeVisible}
               onToggleFileTree={toggleFileTree}
             />

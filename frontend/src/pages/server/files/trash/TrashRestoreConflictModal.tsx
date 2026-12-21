@@ -17,7 +17,11 @@ import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { generateCopyName } from '@/lib/files/files.ts';
 import { bytesToString } from '@/lib/format/size.ts';
-import { serverDirectoryEntrySchema, serverTrashEntrySchema } from '@/lib/schemas/server/files.ts';
+import {
+  serverDirectoryEntrySchema,
+  serverTrashEntrySchema,
+  serverTrashRestoreNameSchema,
+} from '@/lib/schemas/server/files.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -113,7 +117,7 @@ export default function TrashRestoreConflictModal({ conflicts, onResolved, onUnd
     () =>
       conflicts.some((c) => {
         const key = c.entry.uuid;
-        return resolutions[key] === 'rename' && (!renames[key]?.trim() || renames[key].includes('/'));
+        return resolutions[key] === 'rename' && !serverTrashRestoreNameSchema.safeParse(renames[key]).success;
       }),
     [conflicts, resolutions, renames],
   );

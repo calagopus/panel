@@ -43,6 +43,7 @@ export default function ForgotPassword() {
 
   const submit = async () => {
     setLoading(true);
+    setError('');
     try {
       const token = await captcha.getToken();
       await forgotPassword(form.values, token);

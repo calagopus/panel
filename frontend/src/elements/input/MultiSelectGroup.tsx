@@ -1,5 +1,6 @@
 import { Badge, Checkbox, type ComboboxItem, Group, MultiSelect, type MultiSelectProps, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type GroupedData = {
   group: string;
@@ -22,6 +23,7 @@ interface Props extends Omit<MultiSelectProps, 'data' | 'value' | 'onChange'> {
 }
 
 export default function MultiSelectGroup({ data, value, defaultValue = [], onChange, ...rest }: Props) {
+  const { t } = useTranslations();
   const [internal, setInternal] = useState(defaultValue);
   const controlled = value !== undefined;
   const current = controlled ? value! : internal;
@@ -38,13 +40,13 @@ export default function MultiSelectGroup({ data, value, defaultValue = [], onCha
         items: [
           {
             value: toSelectAll(group),
-            label: `Select all of ${group}`,
+            label: t('common.elements.multiSelectGroup.selectAll', { group }),
             isSelectAll: true,
           },
           ...items,
         ] as SelectItem[],
       })),
-    [data],
+    [data, t],
   );
 
   const update = (next: string[]) => {

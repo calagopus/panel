@@ -1,7 +1,7 @@
 import { faCircleCheck, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import verifyEmail from '@/api/auth/verifyEmail.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import resendEmailVerification from '@/api/me/account/resendEmailVerification.ts';
@@ -13,6 +13,7 @@ import Center from '@/elements/layout/Center.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
+import { rememberPostLoginRedirect } from '@/lib/auth/postLoginRedirect.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -23,6 +24,7 @@ export default function VerifyEmail() {
   const { user, setUser } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const [searchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,11 @@ export default function VerifyEmail() {
       .catch((msg) => setError(httpErrorToHuman(msg)))
       .finally(() => setLoading(false));
   }, []);
+
+  const doLoginRedirect = () => {
+    rememberPostLoginRedirect(pathname + search);
+    navigate('/auth/login');
+  };
 
   const doResendVerification = () => {
     setResending(true);
@@ -81,7 +88,7 @@ export default function VerifyEmail() {
             ) : !user ? (
               <>
                 <Text c='dimmed'>{t('pages.auth.verifyEmail.loginRequired', {})}</Text>
-                <Button onClick={() => navigate('/auth/login')} size='md' fullWidth>
+                <Button onClick={doLoginRedirect} size='md' fullWidth>
                   {t('pages.auth.button.login', {})}
                 </Button>
               </>

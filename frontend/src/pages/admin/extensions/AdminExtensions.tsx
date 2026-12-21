@@ -41,29 +41,39 @@ export default function AdminExtensions() {
             >
               {t('pages.admin.extensions.button.viewBuildLogs', {})}
             </Button>
-            <ConditionalTooltip enabled={ext.isBuilding} label={t('pages.admin.extensions.tooltip.building', {})}>
-              <Button
-                color='blue'
-                leftSection={<FontAwesomeIcon icon={faUpload} />}
-                onClick={() => fileInputRef.current?.click()}
-                disabled={ext.isBuilding}
-              >
-                {t('pages.admin.extensions.button.install', {})}
-              </Button>
-            </ConditionalTooltip>
+            {ext.canInstall && (
+              <>
+                <ConditionalTooltip enabled={ext.isBuilding} label={t('pages.admin.extensions.tooltip.building', {})}>
+                  <Button
+                    color='blue'
+                    leftSection={<FontAwesomeIcon icon={faUpload} />}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={ext.isBuilding}
+                  >
+                    {t('pages.admin.extensions.button.install', {})}
+                  </Button>
+                </ConditionalTooltip>
 
-            <input type='file' accept='.zip' ref={fileInputRef} className='hidden' onChange={ext.handleFileUpload} />
+                <input
+                  type='file'
+                  accept='.zip'
+                  ref={fileInputRef}
+                  className='hidden'
+                  onChange={ext.handleFileUpload}
+                />
+              </>
+            )}
           </Group>
         </AdminCan>
       }
     >
       <BuildLogsModal opened={ext.openModal === 'logs'} buildId={ext.buildId} onClose={() => ext.setOpenModal(null)} />
       <LicenseModal
-        opened={!!ext.pendingLicense}
+        opened={!!ext.pendingLicense && !ext.acceptingLicense}
         packageName={ext.pendingLicense?.extension.metadataToml.packageName}
         licenseText={ext.pendingLicense?.extension.metadataToml.licenseText ?? ''}
         onAccept={ext.handleLicenseAccept}
-        onClose={() => ext.setPendingLicense(null)}
+        onClose={ext.dismissLicense}
       />
       <RemoveExtensionModal
         opened={!!ext.removalExtension}
@@ -94,8 +104,8 @@ export default function AdminExtensions() {
         adminExtensions={ext.adminExtensions}
         extensionStatus={ext.extensionStatus}
         failedExtensions={ext.failedExtensions}
-        onRemove={ext.setRemovalExtension}
-        onToggle={ext.handleToggle}
+        onRemove={ext.canInstall ? ext.setRemovalExtension : undefined}
+        onToggle={ext.canManage ? ext.handleToggle : undefined}
         isPending={ext.isPending}
         search={search}
       />
@@ -109,8 +119,8 @@ export default function AdminExtensions() {
           failedExtensions={ext.failedExtensions}
           cancellingBuild={ext.cancellingBuild}
           onCancelBuild={ext.handleCancelBuild}
-          onRebuild={ext.handleRebuild}
-          onRemove={ext.handleRemove}
+          onRebuild={ext.canInstall ? ext.handleRebuild : undefined}
+          onRemove={ext.canInstall ? ext.handleRemove : undefined}
           isPending={ext.isPending}
         />
       )}

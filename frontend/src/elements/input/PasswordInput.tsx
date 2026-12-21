@@ -9,6 +9,7 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import PasswordGeneratorPopover from '@/elements/input/PasswordGeneratorPopover.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const VisibilityToggleIcon = ({ reveal }: { reveal: boolean }) =>
   reveal ? (
@@ -45,6 +46,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     },
     ref,
   ) => {
+    const { t } = useTranslations();
     const inputRef = useRef<HTMLInputElement>(null);
     const mergedRef = useMergedRef(ref, inputRef);
 
@@ -88,7 +90,9 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
                     variant='subtle'
                     color='gray'
                     disabled={rest.disabled}
+                    aria-label={t('common.elements.passwordInput.toggleVisibility', {})}
                     aria-pressed={revealed}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setRevealed(!revealed)}
                   >
                     <VisibilityToggleIcon reveal={revealed} />

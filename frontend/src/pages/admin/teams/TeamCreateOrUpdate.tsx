@@ -14,6 +14,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminTeamCreateSchema, adminTeamSchema } from '@/lib/schemas/admin/teams.ts';
 import { adminFullUserSchema } from '@/lib/schemas/admin/users.ts';
 import { userTeamUpdateSchema } from '@/lib/schemas/user/teams.ts';
+import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
@@ -39,13 +40,20 @@ export default function TeamCreateOrUpdate({ contextTeam }: { contextTeam?: z.in
     form,
     createFn: () => createTeam(form.getTransformedValues()),
     updateFn: contextTeam ? () => updateTeam(contextTeam.uuid, form.getTransformedValues()) : undefined,
-    deleteFn: contextTeam ? () => deleteTeam(contextTeam.uuid, { force: deleteDoForce }) : undefined,
+    deleteFn: contextTeam
+      ? () =>
+          deleteTeam(contextTeam.uuid, { force: deleteDoForce }).then(() => {
+            form.resetDirty();
+            syncDraft();
+          })
+      : undefined,
     doUpdate: !!contextTeam,
     basePath: '/admin/teams',
     resourceName: t('pages.admin.teams.resourceName', {}),
   });
 
   useHydrateForm(form, contextTeam, teamToFormValues);
+  const syncDraft = useFormDraft(form, 'general');
 
   const users = useInfiniteSearchableResource<z.infer<typeof adminFullUserSchema>>({
     queryKey: queryKeys.admin.users.all(),

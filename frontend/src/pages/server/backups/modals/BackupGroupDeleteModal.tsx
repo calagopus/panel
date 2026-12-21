@@ -28,7 +28,8 @@ export default function BackupGroupDeleteModal({ group, ...props }: Props) {
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm({
     initialValues: { name: '', lockBackups: false },
     validate: {
-      name: (value) => (value !== group.name ? 'Name does not match' : null),
+      name: (value) =>
+        value !== group.name ? t('pages.server.backupGroups.modal.deleteGroup.nameMismatch', {}) : null,
     },
     onClose: props.onClose,
     onSubmit: async (values) => {

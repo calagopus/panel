@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import createEggRepository from '@/api/admin/egg-repositories/createEggRepository.ts';
 import deleteEggRepository from '@/api/admin/egg-repositories/deleteEggRepository.ts';
@@ -18,6 +18,7 @@ import { useHostAction } from '@/plugins/useHostAction.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import {
   eggRepositoryEmptyFormValues,
+  eggRepositoryFormSchema,
   eggRepositoryFormValuesToPayload,
   eggRepositoryToFormValues,
   useEggRepositoryFormFields,
@@ -34,8 +35,10 @@ export default function EggRepositoryCreateOrUpdate({
 
   const [openModal, setOpenModal] = useState<'delete' | null>(null);
 
+  const schema = useMemo(() => eggRepositoryFormSchema(contextEggRepository), [contextEggRepository]);
+
   const form = useFormEngine<EggRepositoryFormValues>('admin.eggRepositories.createOrUpdate', {
-    schema: adminEggRepositoryUpdateSchema.unwrap(),
+    schema,
     initialValues: eggRepositoryEmptyFormValues,
   });
 

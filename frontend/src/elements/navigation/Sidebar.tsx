@@ -181,7 +181,7 @@ function Link({ to, end, icon, customIcon, name, title = name, className, active
         onClick: () => {
           closeMobileMenu?.();
           addWindow(
-            title || 'Window',
+            title || t('elements.sidebar.window', {}),
             <MemoryRouter initialEntries={[to]}>
               <RouterRoutes isNormal={false} />
             </MemoryRouter>,

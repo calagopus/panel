@@ -19,7 +19,7 @@ export default function EggUpdateUrlModal({
 }: ModalProps & {
   nest: z.infer<typeof adminNestSchema>;
   egg: z.infer<typeof adminEggSchema>;
-  onUpdated: () => void;
+  onUpdated: () => void | Promise<void>;
 }) {
   const { t } = useTranslations();
 
@@ -28,7 +28,7 @@ export default function EggUpdateUrlModal({
     onClose: props.onClose,
     onSubmit: async ({ url }) => {
       await updateEggUsingUrl(nest.uuid, egg.uuid, url);
-      onUpdated();
+      await onUpdated();
     },
   });
 

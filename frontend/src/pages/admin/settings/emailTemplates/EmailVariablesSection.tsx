@@ -11,6 +11,7 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import LocalizedTextArea from '@/elements/input/LocalizedTextArea.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
@@ -72,7 +73,7 @@ function EmailVariableRow({
 
   useEffect(() => {
     setDraft(draftOf(variable));
-  }, [variable]);
+  }, [variable.value, JSON.stringify(variable.valueTranslations)]);
 
   const dirty = !sameDraft(draft, draftOf(variable));
   const missingValue = !variable.system && (draft.value === null || draft.value === '');
@@ -188,7 +189,13 @@ export default function EmailVariablesSection({
   const [createOpen, setCreateOpen] = useState(false);
   const [removing, setRemoving] = useState<EmailVariable | null>(null);
 
-  const { data: variables, invalidate } = useResource({
+  const {
+    data: variables,
+    loading,
+    error,
+    refetch,
+    invalidate,
+  } = useResource({
     queryKey: queryKeys.admin.emailTemplates.variables(templateIdentifier),
     queryFn: () => getEmailVariables(templateIdentifier),
   });
@@ -271,11 +278,15 @@ export default function EmailVariablesSection({
           </Text>
 
           {variables === undefined ? (
-            <Spinner.Centered />
+            error && !loading ? (
+              <ErrorState error={httpErrorToHuman(error)} onRetry={refetch} />
+            ) : (
+              <Spinner.Centered />
+            )
           ) : variables.length > 0 ? (
             variables.map((variable) => (
               <EmailVariableRow
-                key={variable.name}
+                key={`${templateIdentifier}:${variable.name}`}
                 templateIdentifier={templateIdentifier}
                 variable={variable}
                 languages={languages}

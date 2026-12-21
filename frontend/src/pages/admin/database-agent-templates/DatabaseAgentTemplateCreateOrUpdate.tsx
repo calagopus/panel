@@ -154,8 +154,8 @@ export default function DatabaseAgentTemplateCreateOrUpdate({
                 {t('common.button.saveAndStay', {})}
               </Button>
             )}
-            {contextDatabaseAgentTemplate && <ResourceExportMenu loading={loading} onExport={doExport} />}
           </AdminCan>
+          {contextDatabaseAgentTemplate && <ResourceExportMenu loading={loading} onExport={doExport} />}
           {contextDatabaseAgentTemplate && (
             <AdminCan action='database-agent-templates.create'>
               <Button variant='default' onClick={() => setOpenModal('duplicate')} loading={loading}>

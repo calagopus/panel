@@ -43,6 +43,7 @@ export default function OobeNodeConfigure({ onNext, onBack, canGoBack, skipFrom,
   const [verifyAfterPairing, setVerifyAfterPairing] = useState(false);
 
   const node = data.nodes[0] ?? null;
+  const hasNode = !!node;
   const { data: nodeToken } = useResource({
     queryKey: queryKeys.admin.nodes.token(node?.uuid ?? ''),
     queryFn: useCallback(() => getNodeToken(node!.uuid), [node]),
@@ -50,10 +51,8 @@ export default function OobeNodeConfigure({ onNext, onBack, canGoBack, skipFrom,
   });
 
   useEffect(() => {
-    if (!node) {
-      setError(t('pages.oobe.nodeConfiguration.error.noNodes', {}));
-    }
-  }, [node, t]);
+    setError(hasNode ? '' : t('pages.oobe.nodeConfiguration.error.noNodes', {}));
+  }, [hasNode]);
 
   const configurationParams = useMemo(() => {
     if (!node || !nodeToken) {
@@ -182,7 +181,7 @@ export default function OobeNodeConfigure({ onNext, onBack, canGoBack, skipFrom,
         </Text>
         {canGoBack && (
           <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-            Back
+            {t('common.button.back', {})}
           </Button>
         )}
         <Button variant='outline' onClick={() => skipFrom('nodeconfiguration')}>

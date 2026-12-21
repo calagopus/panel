@@ -143,6 +143,7 @@ export default function RecursiveGroupBuilder<T extends { type: string }>({
                 <ActionIcon
                   color='red'
                   variant='light'
+                  aria-label={t('common.button.remove', {})}
                   onClick={() =>
                     onChange(
                       withChildren(

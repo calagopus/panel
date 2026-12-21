@@ -58,7 +58,7 @@ import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { serverCreateEmptyFormValues, useEggDefaults, useServerFormFields } from './serverFormValues.tsx';
+import { serverCreateEmptyFormValues, useServerFormFields } from './serverFormValues.tsx';
 
 type ServerCreateFormValues = z.infer<typeof adminServerCreateFormSchema>;
 
@@ -137,7 +137,16 @@ export default function ServerCreate() {
       setSelectedNestUuid(item.nest.uuid);
     }
   });
-  form.watch('nodeUuid', ({ value }) => setSelectedNodeUuid(value));
+  form.watch('nodeUuid', ({ value, previousValue }) => {
+    setSelectedNodeUuid(value);
+
+    if (previousValue) {
+      form.setFieldValue('allocationUuid', null);
+      form.setFieldValue('allocationUuids', []);
+      availablePrimaryAllocations.setSearch('');
+      availableAllocations.setSearch('');
+    }
+  });
   form.watch('deployment', ({ value }) => setDeploying(!!value));
   form.watch('variables', ({ value }) => setVariableValues(value));
   const ruleValidator = useRuleValidator();
@@ -268,22 +277,29 @@ export default function ServerCreate() {
 
   const eggImages = eggs.items.find((egg) => egg.uuid === selectedEggUuid)?.dockerImages || {};
 
-  useEggDefaults(form, eggs, selectedEggUuid);
-
   useEffect(() => {
     if (!selectedNestUuid || !selectedEggUuid) {
       return;
     }
 
+    let stale = false;
+
+    setEggVariables([]);
     setEggVariablesLoading(true);
     getEggVariables(selectedNestUuid, selectedEggUuid)
       .then((variables) => {
-        setEggVariables(variables);
+        if (!stale) setEggVariables(variables);
       })
       .catch((err) => {
-        addToast(httpErrorToHuman(err), 'error');
+        if (!stale) addToast(httpErrorToHuman(err), 'error');
       })
-      .finally(() => setEggVariablesLoading(false));
+      .finally(() => {
+        if (!stale) setEggVariablesLoading(false);
+      });
+
+    return () => {
+      stale = true;
+    };
   }, [selectedNestUuid, selectedEggUuid]);
 
   const { basicInfoFields, serverAssignmentFields, resourceLimitsFields, serverConfigFields, featureLimitsFields } =
@@ -399,6 +415,7 @@ export default function ServerCreate() {
                       searchValue={availablePrimaryAllocations.search}
                       onSearchChange={availablePrimaryAllocations.setSearch}
                       infiniteScroll={availablePrimaryAllocations.infiniteScroll}
+                      loading={availablePrimaryAllocations.loading}
                       allowDeselect
                       key={form.key('allocationUuid')}
                       {...form.getInputProps('allocationUuid')}
@@ -416,6 +433,7 @@ export default function ServerCreate() {
                       searchValue={availableAllocations.search}
                       onSearchChange={availableAllocations.setSearch}
                       infiniteScroll={availableAllocations.infiniteScroll}
+                      loading={availableAllocations.loading}
                       key={form.key('allocationUuids')}
                       {...form.getInputProps('allocationUuids')}
                     />

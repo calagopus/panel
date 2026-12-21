@@ -51,9 +51,10 @@ export default function EmailTemplatesContainer() {
   const emailVerificationRequired = useAdminStore((state) => state.app.emailVerificationRequired);
 
   const [selectedIdentifier, setSelectedIdentifier] = useState<string | null>(null);
-  const [editorContent, setEditorContent] = useState<string>('');
+  const [editorContent, setEditorContent] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<{ identifier: string | null } | null>(null);
   const [view, setView] = useState<'editor' | 'preview'>('editor');
 
   const form = useForm<z.infer<typeof templateFormSchema>>({
@@ -109,21 +110,30 @@ export default function EmailTemplatesContainer() {
 
     form.setValues(values);
     form.resetDirty(values);
-    setEditorContent('');
+    setEditorContent(null);
   }, [template]);
 
-  const handleSelect = (identifier: string | null) => {
+  const savedContent = template ? (template.content ?? template.defaultContent) : '';
+  const effectiveContent = template ? (editorContent ?? savedContent) : '';
+  const isContentDirty = template !== undefined && editorContent !== null && editorContent !== savedContent;
+  const isDirty = isContentDirty || form.isDirty();
+
+  const doSelect = (identifier: string | null) => {
+    form.resetDirty();
+    setEditorContent(null);
     setSelectedIdentifier(identifier);
-    setEditorContent('');
+    setPendingSelection(null);
   };
 
-  const effectiveContent = template
-    ? editorContent !== ''
-      ? editorContent
-      : (template.content ?? template.defaultContent)
-    : '';
-  const isContentDirty =
-    template !== undefined && editorContent !== '' && editorContent !== (template.content ?? template.defaultContent);
+  const handleSelect = (identifier: string | null) => {
+    if (identifier === selectedIdentifier) return;
+
+    if (isDirty) {
+      setPendingSelection({ identifier });
+      return;
+    }
+    doSelect(identifier);
+  };
 
   const dependentFeature =
     selectedIdentifier === 'two_factor_code' && emailTwoFactorEnabled
@@ -132,7 +142,7 @@ export default function EmailTemplatesContainer() {
         ? t('pages.admin.settings.tabs.mailTemplates.page.alert.disabledVerification', {})
         : null;
 
-  const blocker = useUnsavedChanges('mailTemplates', isContentDirty || form.isDirty());
+  const blocker = useUnsavedChanges('mailTemplates', isDirty);
 
   const doSave = () => {
     if (!selectedIdentifier || !template) return;
@@ -168,7 +178,7 @@ export default function EmailTemplatesContainer() {
     })
       .then(() => {
         queryClient.invalidateQueries({ queryKey: queryKeys.admin.emailTemplates.detail(selectedIdentifier!) });
-        setEditorContent('');
+        setEditorContent(null);
         addToast(t('pages.admin.settings.tabs.mailTemplates.page.toast.reset', {}), 'success');
       })
       .catch((err) => addToast(httpErrorToHuman(err), 'error'))
@@ -254,6 +264,19 @@ export default function EmailTemplatesContainer() {
         {t('common.modal.unsavedChanges.content', {}).md()}
       </ConfirmationModal>
       <ConfirmationModal
+        title={t('common.modal.unsavedChanges.title', {})}
+        opened={pendingSelection !== null}
+        onClose={() => setPendingSelection(null)}
+        onConfirmed={() => {
+          if (pendingSelection) doSelect(pendingSelection.identifier);
+        }}
+        confirm={t('common.button.discard', {})}
+      >
+        {t('pages.admin.settings.tabs.mailTemplates.page.modal.discard.content', {
+          identifier: selectedIdentifier ?? '',
+        }).md()}
+      </ConfirmationModal>
+      <ConfirmationModal
         title={t('pages.admin.settings.tabs.mailTemplates.page.modal.reset.title', {})}
         opened={confirmReset}
         onClose={() => setConfirmReset(false)}
@@ -334,7 +357,7 @@ export default function EmailTemplatesContainer() {
                           <Button
                             size='xs'
                             loading={saving}
-                            disabled={!isContentDirty && !form.isDirty()}
+                            disabled={!isDirty || !form.isValid() || effectiveContent === ''}
                             onClick={doSave}
                           >
                             {t('common.button.save', {})}

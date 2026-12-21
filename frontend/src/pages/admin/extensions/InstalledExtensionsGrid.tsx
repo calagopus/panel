@@ -28,8 +28,8 @@ export default function InstalledExtensionsGrid({
   adminExtensions: AdminExtensionList | undefined;
   extensionStatus: ExtensionStatus | undefined;
   failedExtensions: string[];
-  onRemove: (extension: AdminBackendExtension) => void;
-  onToggle: (packageName: string, enabled: boolean) => void;
+  onRemove?: (extension: AdminBackendExtension) => void;
+  onToggle?: (packageName: string, enabled: boolean) => void;
   isPending: (key: string) => boolean;
   search: string;
 }) {
@@ -98,8 +98,8 @@ export default function InstalledExtensionsGrid({
             isPendingDisabled={adminExtensions.pendingDisabled.includes(extension.packageName)}
             isBuildFailed={failedExtensions.includes(extension.packageName)}
             isStartFailed={extension.packageName in adminExtensions.failed}
-            onRemove={extensionStatus && backendExtension ? () => onRemove(backendExtension) : undefined}
-            onToggle={backendExtension ? (enabled) => onToggle(extension.packageName, enabled) : undefined}
+            onRemove={onRemove && extensionStatus && backendExtension ? () => onRemove(backendExtension) : undefined}
+            onToggle={onToggle && backendExtension ? (enabled) => onToggle(extension.packageName, enabled) : undefined}
             busy={isPending(`toggle:${extension.packageName}`) || isPending(`remove:${extension.packageName}`)}
           />
         );
@@ -113,8 +113,8 @@ export default function InstalledExtensionsGrid({
           isPendingDisabled={adminExtensions.pendingDisabled.includes(backendExtension.metadataToml.packageName)}
           isBuildFailed={failedExtensions.includes(backendExtension.metadataToml.packageName)}
           isStartFailed={backendExtension.metadataToml.packageName in adminExtensions.failed}
-          onRemove={extensionStatus ? () => onRemove(backendExtension) : undefined}
-          onToggle={(enabled) => onToggle(backendExtension.metadataToml.packageName, enabled)}
+          onRemove={onRemove && extensionStatus ? () => onRemove(backendExtension) : undefined}
+          onToggle={onToggle ? (enabled) => onToggle(backendExtension.metadataToml.packageName, enabled) : undefined}
           busy={
             isPending(`toggle:${backendExtension.metadataToml.packageName}`) ||
             isPending(`remove:${backendExtension.metadataToml.packageName}`)

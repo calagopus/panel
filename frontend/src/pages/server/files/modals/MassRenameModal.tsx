@@ -4,6 +4,7 @@ import debounce from 'debounce';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
+import { httpErrorToHuman } from '@/api/axios.ts';
 import renameFiles from '@/api/server/files/renameFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
 import TextInput from '@/elements/input/TextInput.tsx';
@@ -184,7 +185,7 @@ export default function MassRenameModal({ files, ...props }: Props) {
             invalidateFilemanager,
             cannotUndoMessage: t('pages.server.files.toast.renameCouldNotBeUndone', {}),
             undoneMessage: t('pages.server.files.toast.renameUndone', {}),
-            onError: (err) => addToast(err instanceof Error ? err.message : String(err), 'error'),
+            onError: (err) => addToast(httpErrorToHuman(err), 'error'),
           },
         ),
       );
@@ -192,7 +193,7 @@ export default function MassRenameModal({ files, ...props }: Props) {
       doSelectFiles([]);
       props.onClose();
     } catch (err) {
-      addToast(err instanceof Error ? err.message : String(err), 'error');
+      addToast(httpErrorToHuman(err), 'error');
     }
     setLoading(false);
   };
@@ -292,6 +293,7 @@ export default function MassRenameModal({ files, ...props }: Props) {
           <MassRenamePreviewTable
             files={files}
             rows={rows}
+            excluded={excluded}
             blockingStatuses={blockingStatuses}
             statusLabel={statusLabel}
             toggleExcluded={toggleExcluded}

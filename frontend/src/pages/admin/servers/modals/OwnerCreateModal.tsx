@@ -9,7 +9,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
 import { ModalFooter } from '@/elements/modals/Modal.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminFullUserSchema, adminUserUpdateSchema } from '@/lib/schemas/admin/users.ts';
+import { adminFullUserSchema, adminUserCreateSchema } from '@/lib/schemas/admin/users.ts';
 import { roleSchema } from '@/lib/schemas/user.ts';
 import { userEmptyFormValues, useUserFormFields } from '@/pages/admin/users/userFormValues.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -20,7 +20,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 
-type UserFormValues = z.infer<typeof adminUserUpdateSchema>;
+type UserFormValues = z.infer<typeof adminUserCreateSchema>;
 
 interface OwnerCreateModalProps {
   opened: boolean;
@@ -43,7 +43,7 @@ export default function OwnerCreateModal({ opened, onClose, initialSearch, onCre
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<UserFormValues>({
     formId: 'admin.users.createOrUpdate',
-    schema: adminUserUpdateSchema.unwrap(),
+    schema: adminUserCreateSchema.unwrap(),
     initialValues: { ...userEmptyFormValues, language: settings.app.language },
     opened,
     onClose,
@@ -56,7 +56,7 @@ export default function OwnerCreateModal({ opened, onClose, initialSearch, onCre
         : { ...base, username: term };
     },
     onSubmit: async (values) => {
-      const created = await createUser(adminUserUpdateSchema.parse(values));
+      const created = await createUser(adminUserCreateSchema.parse(values));
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.users.all() });
       addToast(
         t('elements.resource.tooltip.created', { resource: t('pages.admin.users.resourceName', {}) }),

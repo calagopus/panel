@@ -1,4 +1,4 @@
-import { UseFormInput, UseFormReturnType, useForm } from '@mantine/form';
+import { FormErrors, UseFormInput, UseFormReturnType, useForm } from '@mantine/form';
 import { deepmerge } from 'deepmerge-ts';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useMemo } from 'react';
@@ -7,10 +7,17 @@ import { type ZodType, z } from 'zod';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { FormId } from './types.ts';
 
+type FormValidator = (values: Record<string, unknown>) => FormErrors;
+
 const formIds = new WeakMap<object, FormId>();
+const formValidators = new WeakMap<object, FormValidator>();
 
 export function getFormId(form: object): FormId | undefined {
   return formIds.get(form);
+}
+
+export function getValidationErrors(form: object, values: Record<string, unknown>): FormErrors | undefined {
+  return formValidators.get(form)?.(values);
 }
 
 export type ExtendableSchema = ZodType;
@@ -62,12 +69,12 @@ export function useFormEngine<T extends Record<string, unknown>, P = T>(
     validate: resolved.validate,
     transformValues: resolved.transformValues,
   });
-  formIds.set(form, formId);
 
-  return form;
+  return tagFormId(form, formId, resolved.validate);
 }
 
-export function tagFormId<T extends object>(form: T, formId: FormId): T {
+export function tagFormId<T extends object>(form: T, formId: FormId, validate?: FormValidator): T {
   formIds.set(form, formId);
+  if (validate) formValidators.set(form, validate);
   return form;
 }

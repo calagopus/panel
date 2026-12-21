@@ -45,16 +45,19 @@ export default function ServerAllocationRow({
     patch: (item: z.infer<typeof serverAllocationSchema>) => z.infer<typeof serverAllocationSchema>,
   ) => patchPaginatedItems(queryClient, queryKeys.admin.servers.allocations(server.uuid), patch);
 
-  const saveNotes = useDebouncedCallback((value: string) => {
-    updateServerAllocation(server.uuid, allocation.uuid, { notes: value || null })
-      .then(() => {
-        addToast(t('pages.admin.servers.tabs.allocations.page.toast.updated', {}), 'success');
-        patchAllocations((item) => (item.uuid === allocation.uuid ? { ...item, notes: value || null } : item));
-      })
-      .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
-      });
-  }, 500);
+  const saveNotes = useDebouncedCallback(
+    (value: string) => {
+      updateServerAllocation(server.uuid, allocation.uuid, { notes: value || null })
+        .then(() => {
+          addToast(t('pages.admin.servers.tabs.allocations.page.toast.updated', {}), 'success');
+          patchAllocations((item) => (item.uuid === allocation.uuid ? { ...item, notes: value || null } : item));
+        })
+        .catch((msg) => {
+          addToast(httpErrorToHuman(msg), 'error');
+        });
+    },
+    { delay: 500, flushOnUnmount: true },
+  );
 
   useEffect(() => {
     if (notes !== (allocation.notes ?? '')) {

@@ -34,7 +34,10 @@ export default function DatabaseInstanceCredentialsModal({ instance, user, datab
   const server = useServerStore((state) => state.server);
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+  const [rotated, setRotated] = useState<{ previous: string; password: string } | null>(null);
   const [selectedDatabase, setSelectedDatabase] = useState<string | null>(databases[0]?.uuid ?? null);
+
+  const password = rotated?.previous === user.password ? rotated.password : user.password;
 
   const aclOffline = offline && instance.type !== 'redis';
 
@@ -46,7 +49,7 @@ export default function DatabaseInstanceCredentialsModal({ instance, user, datab
     ? getJdbcConnectionString({
         type: instance.type,
         username: user.username,
-        password: user.password,
+        password,
         host: displayHost,
         database: database?.name ?? null,
       })
@@ -56,7 +59,8 @@ export default function DatabaseInstanceCredentialsModal({ instance, user, datab
     setLoading(true);
 
     rotateDatabaseInstanceUserPassword(server.uuid, instance.uuid, user.uuid)
-      .then(() => {
+      .then((next) => {
+        setRotated({ previous: user.password, password: next });
         addToast(t('pages.server.databases.instance.databases.toast.passwordRotated', {}), 'success');
         queryClient.invalidateQueries({
           queryKey: queryKeys.server(server.uuid).databases.instances.users(instance.uuid),
@@ -71,7 +75,7 @@ export default function DatabaseInstanceCredentialsModal({ instance, user, datab
       <Stack>
         {host && <TextInput label={t('common.table.columns.address', {})} value={displayHost} readOnly />}
         <TextInput label={t('common.form.username', {})} value={user.username} readOnly />
-        <TextInput label={t('common.form.password', {})} value={user.password} readOnly />
+        <TextInput label={t('common.form.password', {})} value={password} readOnly />
         {databases.length > 1 && (
           <Select
             label={t('pages.server.databases.instance.modal.credentials.form.database', {})}

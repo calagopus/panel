@@ -1,5 +1,5 @@
 import { Combobox, Input, Pill, PillsInput, Popover, Text, UnstyledButton, useCombobox } from '@mantine/core';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useId, useState } from 'react';
 import { makeComponentHookable } from 'shared';
 import Button from '@/elements/buttons/Button.tsx';
 import Autocomplete from '@/elements/input/Autocomplete.tsx';
@@ -117,6 +117,7 @@ const splitRules = (text: string, validator: RuleValidator): string[] => {
 
 function EggVariableRulesInput({ label, description, error, value = [], onChange, envVariables }: Props) {
   const { t } = useTranslations();
+  const labelId = useId();
   const validator = useRuleValidator();
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
 
@@ -390,7 +391,7 @@ function EggVariableRulesInput({ label, description, error, value = [], onChange
   return (
     <Stack gap={4}>
       <Group justify='space-between' align='center' gap='xs' wrap='nowrap'>
-        {label ? <Input.Label>{label}</Input.Label> : <span />}
+        {label ? <Input.Label id={labelId}>{label}</Input.Label> : <span />}
         <Group gap={6} wrap='nowrap' align='center'>
           {modes.map(({ value: modeValue, label: modeLabel }) => (
             <UnstyledButton key={modeValue} onClick={() => changeMode(modeValue)}>
@@ -409,6 +410,7 @@ function EggVariableRulesInput({ label, description, error, value = [], onChange
 
       {mode === 'text' ? (
         <TextArea
+          aria-labelledby={label ? labelId : undefined}
           description={t('common.elements.eggVariableRulesInput.textDescription', {})}
           placeholder='required|string|max:20'
           value={draft}
@@ -470,6 +472,7 @@ function EggVariableRulesInput({ label, description, error, value = [], onChange
                       })}
                       <Combobox.EventsTarget>
                         <PillsInput.Field
+                          aria-labelledby={label ? labelId : undefined}
                           value={search}
                           placeholder={
                             value.length === 0 ? t('common.elements.eggVariableRulesInput.addRule', {}) : undefined

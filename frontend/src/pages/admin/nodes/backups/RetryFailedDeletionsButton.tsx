@@ -20,7 +20,7 @@ export default function RetryFailedDeletionsButton({
 }: {
   failedDeletions: number;
   onRetry: (force: boolean) => Promise<number>;
-  action?: string;
+  action?: string | string[];
 }) {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();

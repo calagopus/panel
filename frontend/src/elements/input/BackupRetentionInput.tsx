@@ -2,7 +2,7 @@ import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Input } from '@mantine/core';
 import { UseFormReturnType } from '@mantine/form';
-import { ReactNode } from 'react';
+import { ReactNode, useId } from 'react';
 import Button from '@/elements/buttons/Button.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -25,14 +25,15 @@ export default function BackupRetentionInput<T extends Record<string, unknown>>(
   children,
 }: BackupRetentionInputProps<T>) {
   const { t } = useTranslations();
+  const labelId = useId();
 
   const f = form as UseFormReturnType<Record<string, unknown>>;
   const value = f.values[path] as BackupRetention;
 
   return (
-    <Stack gap='xs'>
+    <Stack gap='xs' role='group' aria-labelledby={label ? labelId : undefined}>
       <Group gap='xs'>
-        {label && <Input.Label>{label}</Input.Label>}
+        {label && <Input.Label id={labelId}>{label}</Input.Label>}
 
         <Popover position='bottom' withArrow shadow='md'>
           <Popover.Target>

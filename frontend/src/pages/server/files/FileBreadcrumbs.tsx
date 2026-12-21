@@ -51,7 +51,7 @@ export default function FileBreadcrumbs({ path, inFileEditor }: { path: string; 
   const rootSegments = pathSegments(rootDirectory).length;
 
   const rootName = !virtualRoot
-    ? 'container'
+    ? t('pages.server.files.breadcrumb.container', {})
     : virtualRoot.type === 'backup'
       ? (browsingBackup?.name ?? virtualRoot.uuid)
       : (virtualRoot.name ?? browsingTrashEntry?.name ?? virtualRoot.uuid);
@@ -68,9 +68,9 @@ export default function FileBreadcrumbs({ path, inFileEditor }: { path: string; 
         <FontAwesomeIcon icon={faBoxArchive} className='text-(--mantine-color-dimmed)' />
       </Tooltip>
     ) : virtualRoot?.type === 'trash' ? (
-      'trash'
+      t('pages.server.files.breadcrumb.trash', {})
     ) : (
-      'home'
+      t('pages.server.files.breadcrumb.home', {})
     ),
     <NavLink
       key='first-segment'

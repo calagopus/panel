@@ -33,6 +33,7 @@ interface Props {
   dragHandleProps?: ComponentProps<'button'>;
   onEdit?: () => void;
   onDuplicate?: () => void;
+  duplicateBlockedReason?: string;
   onDelete?: () => void;
 }
 
@@ -44,6 +45,7 @@ export default function FirewallRuleCard({
   dragHandleProps,
   onEdit,
   onDuplicate,
+  duplicateBlockedReason,
   onDelete,
 }: Props) {
   const { t } = useTranslations();
@@ -64,6 +66,8 @@ export default function FirewallRuleCard({
           icon: faClone,
           label: t('common.button.duplicate', {}),
           onClick: () => onDuplicate?.(),
+          disabled: !!duplicateBlockedReason,
+          tooltip: duplicateBlockedReason,
           color: 'gray',
           canAccess: editable,
         },

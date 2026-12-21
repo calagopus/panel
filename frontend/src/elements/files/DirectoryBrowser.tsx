@@ -53,7 +53,8 @@ export default function DirectoryBrowser({
 
   const pathSegments = path.split('/').filter(Boolean);
   const directories = data?.entries.data.filter((entry) => entry.directory) ?? [];
-  const hasNextPage = !!data && directories.length === data.entries.perPage;
+  const hasNextPage =
+    !!data && directories.length === data.entries.perPage && page * data.entries.perPage < data.entries.total;
   const canCreateDirectory = withCreateDirectory && !!data?.isFilesystemWritable;
 
   const handleCreateDirectory = async () => {

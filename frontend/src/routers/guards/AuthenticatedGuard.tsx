@@ -18,7 +18,9 @@ export default function AuthenticatedGuard() {
     ((user.requireTwoFactor && !user.twoFactorSatisfied) || (user.requireEmailVerification && !user.emailVerified));
   const onAccountSetupPage = pathname === '/account' || pathname === '/account/security-keys';
 
-  const pendingRedirect = user && !requirementsUnmet ? readPostLoginRedirect() : null;
+  const storedRedirect = user ? readPostLoginRedirect() : null;
+  const pendingRedirect =
+    !requirementsUnmet || storedRedirect?.startsWith('/auth/verify-email') ? storedRedirect : null;
 
   if (user) resumePostLoginRedirects();
 
@@ -31,12 +33,12 @@ export default function AuthenticatedGuard() {
     return <Navigate to='/auth/login' />;
   }
 
+  if (pendingRedirect && pendingRedirect !== target) return <Navigate to={pendingRedirect} replace />;
+
   if (requirementsUnmet && !onAccountSetupPage) {
     rememberPostLoginRedirect(target);
     return <Navigate to='/account' />;
   }
-
-  if (pendingRedirect && pendingRedirect !== target) return <Navigate to={pendingRedirect} replace />;
 
   return <Outlet />;
 }

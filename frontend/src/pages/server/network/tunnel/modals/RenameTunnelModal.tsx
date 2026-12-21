@@ -1,7 +1,6 @@
 import { ModalProps } from '@mantine/core';
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import renameTunnel from '@/api/server/tunnel/renameTunnel.ts';
 import Alert from '@/elements/feedback/Alert.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
@@ -30,14 +29,9 @@ export default function RenameTunnelModal({ name, alias, onRenamed, ...props }: 
     schema: serverTunnelRenameSchema,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      try {
-        await renameTunnel(server.uuid, values);
-        addToast(t('pages.server.tunnel.toast.renamed', {}), 'success');
-        onRenamed();
-        props.onClose();
-      } catch (error) {
-        addToast(httpErrorToHuman(error), 'error');
-      }
+      await renameTunnel(server.uuid, values);
+      addToast(t('pages.server.tunnel.toast.renamed', {}), 'success');
+      onRenamed();
     },
   });
 

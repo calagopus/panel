@@ -1,4 +1,4 @@
-import { UseFormReturnType } from '@mantine/form';
+import { FormErrors, UseFormReturnType } from '@mantine/form';
 import { useEffect, useId, useState } from 'react';
 import Collapse from '@/elements/layout/Collapse.tsx';
 import { DividerHeader } from './DividerHeader.tsx';
@@ -10,6 +10,7 @@ interface Props<T extends Record<string, unknown>> {
   divider: DividerFieldDef<T>;
   fields: FieldDef<T>[];
   formValid: boolean;
+  validationErrors?: FormErrors;
 }
 
 function fieldPaths<T extends Record<string, unknown>>(field: FieldDef<T>): string[] {
@@ -30,15 +31,16 @@ export function CollapsibleFieldGroup<T extends Record<string, unknown>>({
   divider,
   fields,
   formValid,
+  validationErrors,
 }: Props<T>) {
   const [collapsed, setCollapsed] = useState(divider.defaultCollapsed ?? false);
   const contentId = useId();
 
   const paths = [divider, ...fields].flatMap(fieldPaths);
-  const errorKeys = Object.keys(form.errors);
+  const errorKeys = Object.keys({ ...form.errors, ...validationErrors });
   const invalid =
     paths.some((path) => errorKeys.some((key) => pathOwnsError(path, key))) ||
-    (!formValid && paths.some((path) => form.isValid(path) === false));
+    (!formValid && !validationErrors && paths.some((path) => form.isValid(path) === false));
 
   useEffect(() => {
     if (invalid) setCollapsed(false);

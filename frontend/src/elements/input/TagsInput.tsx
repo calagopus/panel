@@ -9,7 +9,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Group, Input, Menu, Stack, StyleProp, Text } from '@mantine/core';
-import { ComponentProps, ReactNode, startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, startTransition, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { makeComponentHookable } from 'shared';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
@@ -59,13 +59,15 @@ function TagsInput({
   value,
   defaultValue = [],
   onChange,
-  placeholder = 'Add tag...',
+  placeholder: customPlaceholder,
   allowDuplicates = false,
   invalidTags,
   flex,
 }: TagsInputProps) {
   const { t } = useTranslations();
   const { addToast } = useToast();
+  const id = useId();
+  const placeholder = customPlaceholder ?? t('common.elements.tagsInput.placeholder', {});
 
   const [selectedTags, setSelectedTags] = useState<string[]>(value ?? defaultValue);
   const [newTag, setNewTag] = useState('');
@@ -203,14 +205,27 @@ function TagsInput({
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
+            aria-label={t('common.button.edit', {})}
             size='xs'
             className='flex-1'
             autoFocus
           />
-          <ActionIcon size='sm' variant='light' color='green' onClick={handleSaveEdit}>
+          <ActionIcon
+            size='sm'
+            variant='light'
+            color='green'
+            aria-label={t('common.button.save', {})}
+            onClick={handleSaveEdit}
+          >
             <FontAwesomeIcon icon={faCheck} size='xs' />
           </ActionIcon>
-          <ActionIcon size='sm' variant='light' color='gray' onClick={handleCancelEdit}>
+          <ActionIcon
+            size='sm'
+            variant='light'
+            color='gray'
+            aria-label={t('common.button.cancel', {})}
+            onClick={handleCancelEdit}
+          >
             <FontAwesomeIcon icon={faXmark} size='xs' />
           </ActionIcon>
         </Group>
@@ -222,10 +237,22 @@ function TagsInput({
           <Text size='xs' className='flex-1 min-w-0' c={invalidTags?.includes(item.value) ? 'red' : undefined}>
             <ScrollingText>{item.value}</ScrollingText>
           </Text>
-          <ActionIcon size='sm' variant='subtle' color='blue' onClick={() => handleStartEdit(index)}>
+          <ActionIcon
+            size='sm'
+            variant='subtle'
+            color='blue'
+            aria-label={t('common.button.edit', {})}
+            onClick={() => handleStartEdit(index)}
+          >
             <FontAwesomeIcon icon={faPencil} size='xs' />
           </ActionIcon>
-          <ActionIcon size='sm' variant='subtle' color='red' onClick={() => handleRemove(index)}>
+          <ActionIcon
+            size='sm'
+            variant='subtle'
+            color='red'
+            aria-label={t('common.button.remove', {})}
+            onClick={() => handleRemove(index)}
+          >
             <FontAwesomeIcon icon={faTrash} size='xs' />
           </ActionIcon>
         </Group>
@@ -236,11 +263,16 @@ function TagsInput({
   return (
     <Stack gap='xs' flex={flex}>
       <Stack gap={2}>
-        {label && <Input.Label required={withAsterisk}>{label}</Input.Label>}
+        {label && (
+          <Input.Label htmlFor={id} required={withAsterisk}>
+            {label}
+          </Input.Label>
+        )}
         {description && <Input.Description>{description}</Input.Description>}
         <Group gap='xs' wrap='nowrap'>
           <TextInput
             ref={inputRef}
+            id={id}
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -255,7 +287,7 @@ function TagsInput({
           </Button>
           <Menu shadow='md' width={200} position='bottom-end'>
             <Menu.Target>
-              <ActionIcon size='input-sm' variant='default'>
+              <ActionIcon size='input-sm' variant='default' aria-label={t('common.elements.tagsInput.clipboard', {})}>
                 <FontAwesomeIcon icon={faClipboard} />
               </ActionIcon>
             </Menu.Target>

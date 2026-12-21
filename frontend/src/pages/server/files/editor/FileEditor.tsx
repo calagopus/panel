@@ -12,12 +12,14 @@ import { ServerCan } from '@/elements/Can.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
 import { type PierreEditorHandle } from '@/elements/editors/PierreEditor.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { type OnMount } from '@/lib/editor/monacoLoader.ts';
 import { readFileDraft, removeFileDraft } from '@/lib/files/fileDrafts.ts';
+import { isActiveWindow } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useBlocker } from '@/plugins/useBlocker.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
@@ -70,7 +72,7 @@ function FileEditorComponent() {
     })),
   );
 
-  const { getParent } = useCurrentWindow();
+  const { id: windowId, getParent } = useCurrentWindow();
 
   const canCreate = useServerCan('files.create');
   const canUpdate = useServerCan('files.update');
@@ -79,6 +81,8 @@ function FileEditorComponent() {
   const writable = browsingWritableDirectory && !compressed;
 
   const [loading, setLoading] = useState(params.action !== 'new');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameModalOpen, setNameModalOpen] = useState(false);
@@ -107,6 +111,7 @@ function FileEditorComponent() {
   const objectUrlRef = useRef<string | null>(null);
   const collabActiveRef = useRef(false);
   const collabSavingRef = useRef(false);
+  const collabRevertingRef = useRef(false);
   const collabSaveTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
   const conflictModelsRef = useRef<{ dispose: () => void }[]>([]);
   const blocker = useBlocker(dirty, false, (tx) => {
@@ -117,6 +122,7 @@ function FileEditorComponent() {
   });
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const contentWrapRef = useRef<HTMLDivElement>(null);
+  const contentReady = !loading && loadError === null;
   const currentDraftPath = params.action === 'new' ? `new:${browsingDirectory}` : join(browsingDirectory, fileName);
   useFileDraftPersistence(server.uuid, currentDraftPath, dirty);
 
@@ -127,34 +133,44 @@ function FileEditorComponent() {
       !!browsingDirectory &&
       browsingPrimaryFilesystem &&
       !compressed &&
-      !loading,
+      contentReady,
     engine: editorEngine === 'pierre' ? 'pierre' : 'monaco',
     filePath: fileName && browsingDirectory ? join(browsingDirectory, fileName) : '',
     restoreContent: canUpdate && writable ? handoffContent : undefined,
     onRestoreContent: () => setHandoffContent(undefined),
     onActivated: (dirty) => {
       collabActiveRef.current = true;
-      if (collabSaveTimerRef.current) clearTimeout(collabSaveTimerRef.current);
-
-      if (collabSavingRef.current) {
-        collabSavingRef.current = false;
-        setSaving(false);
-      }
 
       if (!dirty && hasEditor()) setSavedContent(getEditorValue());
       setDirty(dirty);
+
+      if (collabRevertingRef.current) {
+        collabRevertingRef.current = false;
+        removeFileDraft(server.uuid, currentDraftPath);
+        setPendingDraft(null);
+      }
     },
-    onSaved: () => {
+    onSaved: ({ savedContent }) => {
       if (collabSaveTimerRef.current) clearTimeout(collabSaveTimerRef.current);
-      setDirty(false);
-      if (hasEditor()) setSavedContent(getEditorValue());
-      removeFileDraft(server.uuid, currentDraftPath);
+      const value = hasEditor() ? getEditorValue() : contentRef.current;
+      const stillDirty = savedContent !== undefined;
+      setSavedContent(savedContent ?? value);
+      setDirty(stillDirty);
+      persistDraft(currentDraftPath, value, { dirty: stillDirty, preserve: pendingDraft !== null });
 
       if (collabSavingRef.current) {
         collabSavingRef.current = false;
         setSaving(false);
         addToast(t('pages.server.files.toast.fileSaved', {}), 'success');
       }
+    },
+    onSaveLost: (content) => {
+      if (collabSaveTimerRef.current) clearTimeout(collabSaveTimerRef.current);
+      collabSavingRef.current = false;
+      setSaving(false);
+      persistDraft(currentDraftPath, content, { dirty: true });
+      setPendingDraft({ content, hashMismatch: true });
+      addToast(t('pages.server.files.toast.collabSaveLost', {}), 'error');
     },
     onConflict: (conflict) => {
       if (conflict && collabSavingRef.current) {
@@ -164,6 +180,7 @@ function FileEditorComponent() {
       }
     },
     onError: (message) => {
+      collabRevertingRef.current = false;
       if (collabSaveTimerRef.current) clearTimeout(collabSaveTimerRef.current);
 
       if (collabSavingRef.current) {
@@ -208,9 +225,10 @@ function FileEditorComponent() {
 
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     trackActivity(getFileContent(server.uuid, join(browsingDirectory, fileName)))
       .then((content) => {
-        if (matchedFileEditorAction?.contentType === 'blob') {
+        if (matchedFileEditorAction?.contentType === 'blob' || cancelled) {
           return content;
         }
 
@@ -250,13 +268,13 @@ function FileEditorComponent() {
       })
       .catch((msg) => {
         if (cancelled) return;
-        addToast(httpErrorToHuman(msg), 'error');
+        setLoadError(httpErrorToHuman(msg));
         setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [fileName, browsingDirectory]);
+  }, [fileName, browsingDirectory, loadAttempt]);
 
   useEffect(() => {
     contentRef.current = content;
@@ -302,6 +320,7 @@ function FileEditorComponent() {
     if (editorEngine !== 'pierre' || (params.action !== 'new' && params.action !== 'edit')) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!isActiveWindow(windowId)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveShortcutRef.current();
@@ -310,7 +329,7 @@ function FileEditorComponent() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editorEngine, params.action]);
+  }, [editorEngine, params.action, windowId]);
 
   const forceCollabSave = () => {
     if (!collab.conflict) return;
@@ -355,10 +374,8 @@ function FileEditorComponent() {
   const revertToDisk = async () => {
     const path = join(browsingDirectory, fileName);
 
-    removeFileDraft(server.uuid, path);
-    setPendingDraft(null);
-
     if (collabActiveRef.current && collab.reload()) {
+      collabRevertingRef.current = true;
       return;
     }
 
@@ -372,6 +389,8 @@ function FileEditorComponent() {
         setSavedContent(text);
         setEditorValue(text);
         setDirty(false);
+        removeFileDraft(server.uuid, path);
+        setPendingDraft(null);
       })
       .catch((msg) => addToast(httpErrorToHuman(msg), 'error'));
   };
@@ -390,8 +409,8 @@ function FileEditorComponent() {
       });
   };
 
-  const saveFile = (name?: string) => {
-    if ((!hasEditor() && !matchedFileEditorAction) || !writable || saving) return;
+  const saveFile = async (name?: string) => {
+    if (!contentReady || (!hasEditor() && !matchedFileEditorAction) || !writable || saving) return;
 
     if (!name && collabActiveRef.current) {
       if (collab.save()) {
@@ -422,7 +441,7 @@ function FileEditorComponent() {
     const savedPath = join(browsingDirectory, name ?? fileName);
     setSaving(true);
 
-    saveFileContent(server.uuid, savedPath, currentContent)
+    await saveFileContent(server.uuid, savedPath, currentContent)
       .then(() => {
         if (!mountedRef.current) return;
         startTransition(() => {
@@ -445,6 +464,7 @@ function FileEditorComponent() {
       .catch((msg) => {
         if (!mountedRef.current) return;
         setSaving(false);
+        if (name) throw msg;
         addToast(httpErrorToHuman(msg), 'error');
       });
   };
@@ -460,6 +480,7 @@ function FileEditorComponent() {
   });
 
   useFileEditorQuickActions({
+    loading: !contentReady,
     action: params.action,
     fileName,
     writable,
@@ -495,6 +516,14 @@ function FileEditorComponent() {
     );
   }
 
+  if (params.action !== 'new' && !searchParams.get('file')) {
+    return (
+      <ServerContentContainer title={t('pages.server.files.fileNotSpecified.title', {})} hideTitleComponent>
+        <ScreenBlock title='404' content={t('pages.server.files.fileNotSpecified.content', {})} />
+      </ServerContentContainer>
+    );
+  }
+
   const showRevertAction =
     (collab.active ? canUpdate : canReadContent) &&
     dirty &&
@@ -503,7 +532,12 @@ function FileEditorComponent() {
     writable &&
     !collab.conflict?.deleted;
   const showHistoryAction =
-    canReadContent && params.action === 'edit' && !!fileName && browsingPrimaryFilesystem && !compressed;
+    canReadContent &&
+    params.action === 'edit' &&
+    !!fileName &&
+    browsingPrimaryFilesystem &&
+    !compressed &&
+    loadError === null;
 
   return (
     <ServerContentContainer
@@ -525,6 +559,7 @@ function FileEditorComponent() {
         fileName={fileName}
         writable={writable}
         saving={saving}
+        saveDisabled={!contentReady}
         onSave={() => saveFile()}
         onCreateClick={() => setNameModalOpen(true)}
       />
@@ -606,6 +641,8 @@ function FileEditorComponent() {
         <div className='w-full h-full flex items-center justify-center'>
           <Spinner size={48} />
         </div>
+      ) : loadError !== null ? (
+        <ErrorState error={loadError} onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : (
         <div ref={contentWrapRef} className='flex flex-col relative'>
           <FileNameModal

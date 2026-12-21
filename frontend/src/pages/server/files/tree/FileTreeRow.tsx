@@ -43,6 +43,7 @@ interface FileTreeRowProps {
   menuPosition: { x: number; y: number } | null;
   openMassMenu: (x: number, y: number) => void;
   onOpenContextMenu: (item: TreeSelectionItem, x: number, y: number) => void;
+  onCloseContextMenu: (position: { x: number; y: number }) => void;
   onOpen: (item: TreeSelectionItem) => void;
   onSelect: (item: TreeSelectionItem) => void;
   onToggleSelection: (item: TreeSelectionItem) => void;
@@ -55,9 +56,11 @@ interface FileTreeRowProps {
 function ContextMenuOpener({
   position,
   openMenu,
+  onUnmount,
 }: {
   position: { x: number; y: number };
   openMenu: (x: number, y: number) => void;
+  onUnmount: (position: { x: number; y: number }) => void;
 }) {
   const openMenuRef = useRef(openMenu);
 
@@ -67,7 +70,9 @@ function ContextMenuOpener({
 
   useEffect(() => {
     openMenuRef.current(position.x, position.y);
-  }, [position]);
+
+    return () => onUnmount(position);
+  }, [position, onUnmount]);
 
   return null;
 }
@@ -92,6 +97,7 @@ function FileTreeRow({
   menuPosition,
   openMassMenu,
   onOpenContextMenu,
+  onCloseContextMenu,
   onOpen,
   onSelect,
   onToggleSelection,
@@ -353,7 +359,9 @@ function FileTreeRow({
             canCreateInside && onCreateDirectoryIn ? () => onCreateDirectoryIn(row.path, directoryWritable) : undefined
           }
         >
-          {({ openMenu }) => <ContextMenuOpener position={menuPosition} openMenu={openMenu} />}
+          {({ openMenu }) => (
+            <ContextMenuOpener position={menuPosition} openMenu={openMenu} onUnmount={onCloseContextMenu} />
+          )}
         </FileRowContextMenu>
       )}
     </>

@@ -46,25 +46,28 @@ export default function CommandHistoryDrawer({ opened, onClose, ...props }: Draw
   const state = useServerStore((state) => state.state);
   const socketInstance = useServerStore((state) => state.socketInstance);
   const canSendCommand = useServerCan('control.console');
+  const canRequest = useServerCan('activity.read') && !isConflictingState(server, user);
 
   const [selectedCommand, setSelectedCommand] = useState<CommandDetail | null>(null);
 
   const {
     data: activities = getEmptyPaginationSet<z.infer<typeof serverActivitySchema>>(),
     loading,
+    error,
     setPage,
     refetch,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).activity.byEvent(null, 'server:console.command'),
     fetcher: (page) => getServerActivity(server.uuid, null, page, 'server:console.command'),
     modifyParams: false,
-    canRequest: useServerCan('activity.read') && !isConflictingState(server, user),
+    canRequest,
   });
 
   useEffect(() => {
-    if (opened) {
-      refetch();
-    }
+    if (!opened) return;
+
+    setSelectedCommand(null);
+    if (canRequest) refetch();
   }, [opened]);
 
   const handleRowClick = (activity: z.infer<typeof serverActivitySchema>) => {
@@ -134,7 +137,7 @@ export default function CommandHistoryDrawer({ opened, onClose, ...props }: Draw
               <ServerCan action='control.console'>
                 <Button
                   onClick={handleSendCommand}
-                  disabled={state === 'offline' || !socketInstance}
+                  disabled={state !== 'running' || !socketInstance}
                   leftSection={<FontAwesomeIcon icon={faPaperPlane} />}
                   className='flex-1'
                 >
@@ -155,7 +158,7 @@ export default function CommandHistoryDrawer({ opened, onClose, ...props }: Draw
           <ScrollArea className='flex-1' offsetScrollbars>
             {activities.total > activities.perPage && (
               <>
-                <Pagination data={activities} onPageSelect={setPage} />
+                <Pagination data={activities} onPageSelect={setPage} error={error} />
                 <Divider my='md' />
               </>
             )}
@@ -207,7 +210,7 @@ export default function CommandHistoryDrawer({ opened, onClose, ...props }: Draw
             {activities.total > activities.perPage && (
               <>
                 <Divider my='md' />
-                <Pagination data={activities} onPageSelect={setPage} />
+                <Pagination data={activities} onPageSelect={setPage} error={error} />
               </>
             )}
           </ScrollArea>

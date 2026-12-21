@@ -18,6 +18,7 @@ import { hasAvailableTwoFactorMethod } from '@/lib/auth/twoFactor.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminRoleUpdateSchema } from '@/lib/schemas/admin/roles.ts';
 import { roleSchema } from '@/lib/schemas/user.ts';
+import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
 import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
 import { useAvailablePermissions } from '@/plugins/useAvailablePermissions.ts';
@@ -45,13 +46,20 @@ export default function RoleCreateOrUpdate({ contextRole }: { contextRole?: z.in
     form,
     createFn: () => createRole(form.getTransformedValues()),
     updateFn: contextRole ? () => updateRole(contextRole.uuid, form.getTransformedValues()) : undefined,
-    deleteFn: contextRole ? () => deleteRole(contextRole.uuid) : undefined,
+    deleteFn: contextRole
+      ? () =>
+          deleteRole(contextRole.uuid).then(() => {
+            form.resetDirty();
+            syncDraft();
+          })
+      : undefined,
     doUpdate: !!contextRole,
     basePath: '/admin/roles',
     resourceName: t('pages.admin.roles.resourceName', {}),
   });
 
   useHydrateForm(form, contextRole, roleToFormValues);
+  const syncDraft = useFormDraft(form, 'general');
 
   const twoFactorUnsatisfiable = !hasAvailableTwoFactorMethod(settings.app.twoFactorAcceptedMethods, {
     webauthnEnabled: settings.webauthn.enabled,

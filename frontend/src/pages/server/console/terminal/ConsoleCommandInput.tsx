@@ -157,6 +157,9 @@ export default function ConsoleCommandInput({
               inputValueCompletedRef.current = true;
               inputValueRef.current = snippet.command;
               setInputValue(snippet.command);
+              setTimeout(() => {
+                inputValueCompletedRef.current = false;
+              });
             }
           }}
         />

@@ -155,9 +155,15 @@ export default function ScheduleCreateOrUpdateModal({ propSchedule, onScheduleUp
                   }
                 />
 
-                <TriggerInlineForm form={form} index={index} />
+                <TriggerInlineForm form={form} index={index} scheduleUuid={propSchedule?.uuid} />
 
-                <ActionIcon size='input-sm' color='red' variant='light' onClick={() => removeTrigger(index)}>
+                <ActionIcon
+                  size='input-sm'
+                  color='red'
+                  variant='light'
+                  aria-label={t('common.button.remove', {})}
+                  onClick={() => removeTrigger(index)}
+                >
                   <FontAwesomeIcon icon={faMinus} />
                 </ActionIcon>
               </div>

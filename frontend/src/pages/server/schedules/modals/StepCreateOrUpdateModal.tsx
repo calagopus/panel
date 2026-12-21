@@ -1,7 +1,6 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { ModalProps } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import getDatabaseInstances from '@/api/server/databases/instances/getDatabaseInstances.ts';
 import createScheduleStep from '@/api/server/schedules/steps/createScheduleStep.ts';
@@ -98,6 +97,18 @@ export default function StepCreateOrUpdateModal({
     },
     schema: serverScheduleStepUpdateSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () =>
+      propStep
+        ? {
+            order: propStep.order,
+            action:
+              (propStep.action.type === 'create_backup' || propStep.action.type === 'create_database_backup') &&
+              !propStep.action.name
+                ? { ...propStep.action, name: null }
+                : propStep.action,
+          }
+        : { order: nextStepOrder ?? 1, action: scheduleStepDefaultMapping.send_command },
     onSubmit: async (values) => {
       if (propStep) {
         await updateScheduleStep(server.uuid, schedule.uuid, propStep.uuid, values);
@@ -118,22 +129,6 @@ export default function StepCreateOrUpdateModal({
       }
     },
   });
-
-  useEffect(() => {
-    if (propStep && props.opened) {
-      const values = {
-        order: propStep.order,
-        action:
-          (propStep.action.type === 'create_backup' || propStep.action.type === 'create_database_backup') &&
-          !propStep.action.name
-            ? { ...propStep.action, name: null }
-            : propStep.action,
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   const canReadInstances = useServerCan('database-instances.read');
   const { data: instancePage } = useQuery({

@@ -2,9 +2,10 @@ import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { ModalProps } from '@mantine/core';
 import classNames from 'classnames';
 import { resolve } from 'pathe';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
+import { httpErrorToHuman } from '@/api/axios.ts';
 import pullFile from '@/api/server/files/pullFile.ts';
 import queryFilePull from '@/api/server/files/queryFilePull.ts';
 import Button from '@/elements/buttons/Button.tsx';
@@ -32,6 +33,7 @@ export default function PullFileModal({ ...props }: ModalProps) {
   const browsingDirectory = useFileManager((state) => state.browsingDirectory);
 
   const [queryLoading, setQueryLoading] = useState(false);
+  const queryId = useRef(0);
   const [queryResult, setQueryResult] = useState<null | z.infer<typeof serverFilesPullQueryResultSchema>>(null);
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<z.infer<typeof serverFilesPullSchema>>({
@@ -52,22 +54,29 @@ export default function PullFileModal({ ...props }: ModalProps) {
   });
 
   useEffect(() => {
+    queryId.current++;
+    setQueryLoading(false);
     setQueryResult(null);
   }, [form.values.url]);
 
   const doQueryFilePull = () => {
+    const query = ++queryId.current;
+    const { url } = form.values;
     setQueryLoading(true);
 
-    queryFilePull(server.uuid, form.values.url)
+    queryFilePull(server.uuid, url)
       .then((data) => {
+        if (query !== queryId.current) return;
         addToast(t('pages.server.files.toast.fileInfoRetrieved', {}), 'success');
         setQueryResult(data);
-        form.setFieldValue('name', data.fileName || form.values.url.split('/').pop() || '');
+        form.setFieldValue('name', data.fileName || url.split('/').pop() || '');
       })
       .catch((msg) => {
-        addToast(msg?.message ?? String(msg), 'error');
+        if (query === queryId.current) addToast(httpErrorToHuman(msg), 'error');
       })
-      .finally(() => setQueryLoading(false));
+      .finally(() => {
+        if (query === queryId.current) setQueryLoading(false);
+      });
   };
 
   const freeBytes = freeDiskBytes(server.limits.disk, diskBytes);

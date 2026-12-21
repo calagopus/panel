@@ -1,8 +1,7 @@
 import { faStar, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQueryClient } from '@tanstack/react-query';
-import debounce from 'debounce';
-import { forwardRef, useEffect, useMemo, useState } from 'react';
+import { forwardRef, useState } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -19,6 +18,7 @@ import RedactedText from '@/elements/typography/RedactedText.tsx';
 import { patchPaginatedItems, removePaginatedItems } from '@/lib/queryCache.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverAllocationSchema } from '@/lib/schemas/server/allocations.ts';
+import { useLatestSave } from '@/plugins/form/useLatestSave.ts';
 import { useRedactedAddress } from '@/plugins/privacy/useRedactAddresses.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -61,26 +61,16 @@ const AllocationRow = forwardRef<HTMLTableRowElement, AllocationRowProps>(functi
     patch: (item: z.infer<typeof serverAllocationSchema>) => z.infer<typeof serverAllocationSchema>,
   ) => patchPaginatedItems(queryClient, queryKeys.server(server.uuid).network.all(), patch);
 
-  const setDebouncedNotes = useMemo(
-    () =>
-      debounce((notes: string) => {
-        updateAllocation(server.uuid, allocation.uuid, { notes: notes || null })
-          .then(() => {
-            addToast(t('pages.server.network.toast.updated', {}), 'success');
-            patchAllocations((item) => (item.uuid === allocation.uuid ? { ...item, notes: notes || null } : item));
-          })
-          .catch((msg) => {
-            addToast(httpErrorToHuman(msg), 'error');
-          });
-      }, 500),
-    [server.uuid, allocation.uuid, t, addToast, queryClient],
-  );
-
-  useEffect(() => {
-    if (notes !== (allocation.notes ?? '')) {
-      setDebouncedNotes(notes);
-    }
-  }, [notes]);
+  const { requestSave: requestNotesSave, cancelSave: cancelNotesSave } = useLatestSave({
+    saved: allocation.notes ?? '',
+    delay: 500,
+    save: async (notes) => {
+      await updateAllocation(server.uuid, allocation.uuid, { notes: notes || null });
+      addToast(t('pages.server.network.toast.updated', {}), 'success');
+      patchAllocations((item) => (item.uuid === allocation.uuid ? { ...item, notes: notes || null } : item));
+    },
+    onError: (error) => addToast(httpErrorToHuman(error), 'error'),
+  });
 
   const doSetPrimary = () =>
     updateAllocation(server.uuid, allocation.uuid, { primary: true })
@@ -112,6 +102,7 @@ const AllocationRow = forwardRef<HTMLTableRowElement, AllocationRowProps>(functi
   const doRemove = async () => {
     await deleteAllocation(server.uuid, allocation.uuid)
       .then(() => {
+        cancelNotesSave();
         removePaginatedItems(
           queryClient,
           queryKeys.server(server.uuid).network.all(),
@@ -205,7 +196,10 @@ const AllocationRow = forwardRef<HTMLTableRowElement, AllocationRowProps>(functi
           <TextArea
             rows={Math.min(3, notes.split('\n').length)}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              requestNotesSave(e.target.value);
+            }}
             placeholder={t('common.table.columns.notes', {})}
             disabled={!canUpdate}
             className='min-w-32'

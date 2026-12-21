@@ -1,5 +1,6 @@
 import { CronDate, CronExpressionParser } from 'cron-parser';
 import cronstrue from 'cronstrue';
+import { cronstrueLocale } from '@/lib/cronstrueLocale.ts';
 import { getTranslations } from '@/providers/TranslationProvider.tsx';
 
 export const CRON_WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
@@ -152,7 +153,7 @@ export function getCronOccurrence(
 }
 
 export function describeCron(schedule: string, weekInterval: number, language: string): string {
-  const description = cronstrue.toString(schedule, { locale: language });
+  const description = cronstrue.toString(schedule, { locale: cronstrueLocale(language) });
   if (weekInterval <= 1) return description;
 
   return `${description}, ${getTranslations().t('pages.server.schedules.triggers.cron.everyWeeks', { weeks: weekInterval })}`;

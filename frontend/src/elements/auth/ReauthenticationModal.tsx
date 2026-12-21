@@ -15,6 +15,7 @@ import ResendCodeButton, { RESEND_CODE_COOLDOWN } from '@/elements/auth/ResendCo
 import Button from '@/elements/buttons/Button.tsx';
 import Avatar from '@/elements/data-display/Avatar.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
 import PasswordInput from '@/elements/input/PasswordInput.tsx';
@@ -55,7 +56,12 @@ function ReauthenticationFlow({ level, onConfirmed }: ReauthenticationFlowProps)
   const { user } = useAuth();
   const location = useLocation();
 
-  const { data: status, fetchedAfterMount } = useResource({
+  const {
+    data: status,
+    fetchedAfterMount,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useResource({
     queryKey: queryKeys.user.reauthentication.all(),
     queryFn: getReauthentication,
   });
@@ -210,6 +216,10 @@ function ReauthenticationFlow({ level, onConfirmed }: ReauthenticationFlowProps)
   };
 
   if (!methods) {
+    if (fetchedAfterMount && statusError) {
+      return <ErrorState error={httpErrorToHuman(statusError)} onRetry={refetchStatus} />;
+    }
+
     return <Spinner.Centered />;
   }
 

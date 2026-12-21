@@ -39,11 +39,11 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function splitName(name: string, directory: boolean): { base: string; ext: string } {
+function splitName(name: string, directory: boolean): { base: string; ext: string | null } {
   const lastDot = name.lastIndexOf('.');
 
   if (directory || lastDot <= 0) {
-    return { base: name, ext: '' };
+    return { base: name, ext: null };
   }
 
   return { base: name.slice(0, lastDot), ext: name.slice(lastDot + 1) };
@@ -89,7 +89,7 @@ function computeNewBasename(
   index: number,
 ): { newName: string; invalidRegex: boolean } {
   const { base, ext } = splitName(entry.name, entry.directory);
-  let target = options.scope === 'name' ? base : options.scope === 'extension' ? ext : entry.name;
+  let target = options.scope === 'name' ? base : options.scope === 'extension' ? (ext ?? '') : entry.name;
 
   if (options.find !== '') {
     const flags = `${options.caseSensitive ? '' : 'i'}${options.allOccurrences ? 'g' : ''}`;
@@ -119,11 +119,11 @@ function computeNewBasename(
   }
 
   if (options.scope === 'name') {
-    return { newName: ext ? `${target}.${ext}` : target, invalidRegex: false };
+    return { newName: ext !== null ? `${target}.${ext}` : target, invalidRegex: false };
   }
 
   if (options.scope === 'extension') {
-    return { newName: target ? `${base}.${target}` : base, invalidRegex: false };
+    return { newName: target || ext === '' ? `${base}.${target}` : base, invalidRegex: false };
   }
 
   return { newName: target, invalidRegex: false };

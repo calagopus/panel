@@ -255,7 +255,7 @@ export default function UploadsCard() {
             })}
 
             {group.files.map(([key, file]) => {
-              if (group.folders.size > 0 && file.filePath.includes('/')) {
+              if (uploadFolderKey(file) !== null && file.status !== 'paused') {
                 return null;
               }
 

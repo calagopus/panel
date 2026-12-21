@@ -1,4 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import getSchedule from '@/api/server/schedules/getSchedule.ts';
 import Card from '@/elements/data-display/Card.tsx';
@@ -17,7 +18,7 @@ import {
 } from '@/lib/enums.ts';
 import { bytesToString } from '@/lib/format/size.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { serverScheduleTriggerSchema } from '@/lib/schemas/server/schedules.ts';
+import { serverScheduleTriggerCronSchema, serverScheduleTriggerSchema } from '@/lib/schemas/server/schedules.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { getTranslations, useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -35,14 +36,59 @@ function cronTooltip(cron: string, weekInterval: number) {
   return description;
 }
 
+type CronTrigger = z.infer<typeof serverScheduleTriggerCronSchema>;
+
+const MAX_REFRESH_MS = 60_000;
+
+function cronOccurrence(trigger: CronTrigger, timezone: string, from: Date, direction: 'next' | 'prev') {
+  try {
+    return getCronOccurrence(trigger.schedule, timezone, from, direction, trigger.weekInterval, trigger.weekAnchor);
+  } catch {
+    return null;
+  }
+}
+
+function CronTriggerContent({ timezone, trigger }: { timezone: string; trigger: CronTrigger }) {
+  const { tReact } = useTranslations();
+  const [now, setNow] = useState(() => new Date());
+
+  const { next, last } = useMemo(
+    () => ({
+      next: cronOccurrence(trigger, timezone, now, 'next'),
+      last: cronOccurrence(trigger, timezone, now, 'prev'),
+    }),
+    [trigger, timezone, now],
+  );
+
+  useEffect(() => {
+    const untilNext = next ? Math.max(next.getTime() - Date.now(), 0) + 50 : MAX_REFRESH_MS;
+    const timeout = setTimeout(() => setNow(new Date()), Math.min(untilNext, MAX_REFRESH_MS));
+
+    return () => clearTimeout(timeout);
+  }, [now, next]);
+
+  return (
+    <Text component='div' className='mr-1!'>
+      {tReact('pages.server.schedules.triggers.cron.card.content', {
+        schedule: (
+          <Tooltip label={cronTooltip(trigger.schedule, trigger.weekInterval)} className='inline-block'>
+            <Code>{trigger.schedule}</Code>
+          </Tooltip>
+        ),
+        timestamp: <FormattedTimestamp timestamp={next} precise tooltipClassName='inline-block' />,
+        lastTimestamp: <FormattedTimestamp timestamp={last} precise tooltipClassName='inline-block' />,
+      })}
+    </Text>
+  );
+}
+
 interface TriggerCardProps {
-  date: Date;
   timezone: string;
   trigger: z.infer<typeof serverScheduleTriggerSchema>;
 }
 
-export default function TriggerCard({ date, timezone, trigger }: TriggerCardProps) {
-  const { t, tReact } = useTranslations();
+export default function TriggerCard({ timezone, trigger }: TriggerCardProps) {
+  const { t } = useTranslations();
   const server = useServerStore((state) => state.server);
 
   const completionScheduleUuid = trigger.type === 'schedule_completion' ? trigger.schedule : null;
@@ -59,45 +105,7 @@ export default function TriggerCard({ date, timezone, trigger }: TriggerCardProp
           <FontAwesomeIcon icon={scheduleTriggerIconMapping[trigger.type]} />
         </ThemeIcon>
         {trigger.type === 'cron' ? (
-          <Text component='div' className='mr-1!'>
-            {tReact('pages.server.schedules.triggers.cron.card.content', {
-              schedule: (
-                <Tooltip label={cronTooltip(trigger.schedule, trigger.weekInterval)} className='inline-block'>
-                  <Code>{trigger.schedule}</Code>
-                </Tooltip>
-              ),
-              timestamp: (
-                <FormattedTimestamp
-                  timestamp={getCronOccurrence(
-                    trigger.schedule,
-                    timezone,
-                    date,
-                    'next',
-                    trigger.weekInterval,
-                    trigger.weekAnchor,
-                  )}
-                  autoUpdate={false}
-                  precise
-                  tooltipClassName='inline-block'
-                />
-              ),
-              lastTimestamp: (
-                <FormattedTimestamp
-                  timestamp={getCronOccurrence(
-                    trigger.schedule,
-                    timezone,
-                    date,
-                    'prev',
-                    trigger.weekInterval,
-                    trigger.weekAnchor,
-                  )}
-                  autoUpdate={false}
-                  precise
-                  tooltipClassName='inline-block'
-                />
-              ),
-            })}
-          </Text>
+          <CronTriggerContent timezone={timezone} trigger={trigger} />
         ) : trigger.type === 'power_action' ? (
           <Text component='div'>
             {t('pages.server.schedules.triggers.powerAction.card.content', {

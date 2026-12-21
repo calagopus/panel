@@ -5,6 +5,7 @@ import { useReducedMotion } from '@mantine/hooks';
 import { CSSProperties, PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { makeComponentHookable } from 'shared';
 import { CHART_TICK, CHART_WINDOW, StreamChartProps, StreamChartSeries } from '@/lib/chart.ts';
+import { formatRelativeSeconds } from '@/lib/format/time.ts';
 import { useChartSync } from '@/providers/contexts/chartSyncContext.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -19,7 +20,7 @@ const COMPACT_GUTTER = 16;
 
 function formatOffset(at: number, end: number): string {
   const seconds = Math.round((at - end) / 1000);
-  return seconds >= 0 ? 'now' : `${seconds}s`;
+  return formatRelativeSeconds(seconds >= 0 ? 0 : seconds);
 }
 
 function chartLinesKey(series: StreamChartSeries[]): string {

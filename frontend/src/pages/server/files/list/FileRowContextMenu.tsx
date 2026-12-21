@@ -30,7 +30,7 @@ import { z } from 'zod';
 import downloadFiles from '@/api/server/files/downloadFiles.ts';
 import ContextMenu, { ContextMenuItem } from '@/elements/overlays/ContextMenu.tsx';
 import { isTrashEnabled } from '@/lib/domain/server.ts';
-import { fileOpenUrl, isArchiveType } from '@/lib/files/files.ts';
+import { fileOpenUrl, isArchiveType, isViewableArchive } from '@/lib/files/files.ts';
 import {
   cancelFileUpload,
   canResumeInSession,
@@ -105,7 +105,9 @@ export default function FileRowContextMenu({
   const browsingDirectory = useFileManagerStore((state) => state.browsingDirectory);
   const browsingWritableDirectory = useFileManagerStore((state) => state.browsingWritableDirectory);
   const maxFileManagerViewSize = useGlobalStore((state) => state.settings.server.maxFileManagerViewSize);
+  const browsingFastDirectory = useFileManagerStore((state) => state.browsingFastDirectory);
   const canReadContent = useServerCan('files.read-content');
+  const canOpen = canReadContent || file.directory || isViewableArchive(file, browsingFastDirectory);
   const canCreate = useServerCan('files.create');
   const canUpdate = useServerCan('files.update');
   const canArchive = useServerCan('files.archive');
@@ -247,7 +249,7 @@ export default function FileRowContextMenu({
                       onClick: openInNewTab,
                     },
                   ],
-              canAccess: canReadContent,
+              canAccess: canOpen,
             }
           : {
               type: 'action',
@@ -257,7 +259,7 @@ export default function FileRowContextMenu({
               disabled: tooLarge,
               tooltip: tooLargeTooltip,
               onClick: openInNewTab,
-              canAccess: canReadContent,
+              canAccess: canOpen,
             },
         {
           type: 'action',

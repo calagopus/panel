@@ -21,7 +21,7 @@ import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import ApiKeyRedirectShell, { ApiKeyRedirectDone } from './ApiKeyRedirectShell.tsx';
-import { PERMISSION_GROUPS, resolvePermissionSets } from './redirectParams.ts';
+import { callbackUrlLabel, PERMISSION_GROUPS, resolvePermissionSets } from './redirectParams.ts';
 import { RequestedPermissionGroups } from './RequestedPermissions.tsx';
 import { useApiKeyRedirectParams } from './useApiKeyRedirectParams.ts';
 
@@ -31,7 +31,7 @@ export default function DashboardApiKeysUpdate() {
   const { user } = useAuth();
   const toastAction = useToastAction();
   const navigate = useNavigate();
-  const { searchParams, callbackUrl, requestedPermissions } = useApiKeyRedirectParams();
+  const { searchParams, callbackUrl, requestedPermissions, droppedPermissions } = useApiKeyRedirectParams();
 
   const [loading, setLoading] = useState(false);
   const [updated, setUpdated] = useState(false);
@@ -91,6 +91,13 @@ export default function DashboardApiKeysUpdate() {
 
             return (
               <Stack>
+                {droppedPermissions.length > 0 && (
+                  <Alert color='yellow' icon={faExclamationTriangle}>
+                    {t('pages.account.apiKeys.create.alert.droppedPermissions', {
+                      permissions: droppedPermissions.join(', '),
+                    })}
+                  </Alert>
+                )}
                 {hasAddedAdmin && (
                   <Alert color='red' icon={faExclamationTriangle}>
                     {t('pages.account.apiKeys.create.alert.adminPermissions', {}).md()}
@@ -103,7 +110,7 @@ export default function DashboardApiKeysUpdate() {
                 )}
                 {callbackUrl && (
                   <Alert color='yellow' icon={faExclamationTriangle}>
-                    {t('pages.account.apiKeys.update.alert.callbackUrl', { url: callbackUrl.origin }).md()}
+                    {t('pages.account.apiKeys.update.alert.callbackUrl', { url: callbackUrlLabel(callbackUrl) }).md()}
                   </Alert>
                 )}
 

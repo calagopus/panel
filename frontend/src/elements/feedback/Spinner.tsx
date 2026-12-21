@@ -1,7 +1,7 @@
 import { useMergedRef } from '@mantine/hooks';
 import classNames from 'classnames';
-import { CSSProperties, forwardRef, ReactNode, Suspense, SyntheticEvent } from 'react';
-import { makeComponentHookable } from 'shared';
+import { CSSProperties, forwardRef, ReactNode, Suspense, SyntheticEvent, useContext } from 'react';
+import { makeComponentHookable, TranslationContext } from 'shared';
 import '@/elements/feedback/spinner.css';
 
 const bootStartTime = document.querySelector('#root .spinner')?.getAnimations()[0]?.startTime;
@@ -18,13 +18,15 @@ function syncSpinnerAnimations(element: HTMLElement | null) {
 const syncSpinnerAnimationsOnStart = (event: SyntheticEvent<HTMLElement>) => syncSpinnerAnimations(event.currentTarget);
 
 function Spinner({ size }: { size?: number }) {
+  const translations = useContext(TranslationContext);
+
   return (
     <span
       ref={syncSpinnerAnimations}
       onAnimationStart={syncSpinnerAnimationsOnStart}
       className='spinner'
       style={size !== undefined ? ({ '--loader-size': `${size}px` } as CSSProperties) : undefined}
-      aria-label='Loading Spinner'
+      aria-label={translations?.t('common.elements.spinner.loading', {}) ?? 'Loading'}
       data-testid='loader'
     />
   );

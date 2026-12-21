@@ -79,7 +79,7 @@ export default function CronTriggerExtraForm({ form, index }: TriggerFormProps) 
     if (!simple || !('hour' in simple)) return;
 
     const [hour, minute] = value.split(':').map(Number);
-    if (Number.isNaN(hour) || Number.isNaN(minute)) return;
+    if (!Number.isInteger(hour) || !Number.isInteger(minute)) return;
 
     setSimple({ ...simple, hour, minute });
   };

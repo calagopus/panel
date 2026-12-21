@@ -39,7 +39,7 @@ export interface OobeData {
   servers: z.infer<typeof adminServerSchema>[];
   eggRepositories: z.infer<typeof adminEggRepositorySchema>[];
   isLoading: boolean;
-  refetch: () => void;
+  refetch: () => Promise<void>;
 }
 
 export interface OobeComponentProps {
@@ -111,13 +111,17 @@ export default function OobeRouter() {
       nodeAllocationsLoading ||
       serversLoading ||
       eggReposLoading,
-    refetch: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.locations.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.backupConfigurations.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.all() });
-      if (nodeUuid) queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.allocations(nodeUuid) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.servers.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggRepositories.all() });
+    refetch: async () => {
+      await Promise.all(
+        [
+          queryKeys.admin.locations.all(),
+          queryKeys.admin.backupConfigurations.all(),
+          queryKeys.admin.nodes.all(),
+          ...(nodeUuid ? [queryKeys.admin.nodes.allocations(nodeUuid)] : []),
+          queryKeys.admin.servers.all(),
+          queryKeys.admin.eggRepositories.all(),
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
   };
 
@@ -224,8 +228,8 @@ export default function OobeRouter() {
           {filteredSteps.map((step, index) => (
             <Stepper.Step
               key={index}
-              label={step.label}
-              description={step.description}
+              label={step.label?.()}
+              description={step.description?.()}
               icon={step.icon ? <FontAwesomeIcon icon={step.icon} /> : null}
               style={{
                 cursor: index <= allowedStepIndex && !(step.preAuth && !!user) ? 'pointer' : 'default',
@@ -235,7 +239,7 @@ export default function OobeRouter() {
         </Stepper>
       </Sidebar>
       <div className='max-w-[100vw] flex-1 lg:ml-0'>
-        <ContentContainer title={`Setting up ${settings.app.name}`}>
+        <ContentContainer title={t('pages.oobe.title', { name: settings.app.name })}>
           <div className='flex flex-col gap-4 items-center justify-center min-h-screen p-4'>
             <div className='flex flex-col items-center gap-2'>
               <img src='/icon.svg' className='h-48' alt='Calagopus Icon' />

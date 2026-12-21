@@ -21,6 +21,7 @@ export default function ServerActivity() {
   const [searchParams] = useSearchParams();
   const { filterUserUuid, setFilterUserUuid } = useUserFilter();
   const canReadConsole = useServerCan('control.read-console');
+  const canReadContent = useServerCan('files.read-content');
 
   const {
     data: activities,
@@ -42,7 +43,10 @@ export default function ServerActivity() {
         {activities?.data.map((activity, index) => {
           const fileWriteData = activity.data as { file?: string; revision_id?: string } | null;
           const diffHref =
-            activity.event === 'server:file.write' && fileWriteData?.file && fileWriteData?.revision_id
+            canReadContent &&
+            activity.event === 'server:file.write' &&
+            fileWriteData?.file &&
+            fileWriteData?.revision_id
               ? `/server/${server.uuidShort}/files/diff?file=${encodeURIComponent(fileWriteData.file)}&revision=${fileWriteData.revision_id}`
               : null;
           const crashData = activity.data as { crash?: number | null } | null;

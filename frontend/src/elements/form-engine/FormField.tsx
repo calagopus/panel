@@ -2,7 +2,7 @@ import { faCircleQuestion } from '@fortawesome/free-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { UseFormReturnType } from '@mantine/form';
 import classNames from 'classnames';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import Autocomplete from '@/elements/input/Autocomplete.tsx';
 import Checkbox from '@/elements/input/Checkbox.tsx';
@@ -23,8 +23,9 @@ import TextArea from '@/elements/input/TextArea.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import TimezoneInput from '@/elements/input/TimezoneInput.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { DividerHeader } from './DividerHeader.tsx';
-import { FieldDef, FieldOption, resolveString } from './types.ts';
+import { FieldDef, FieldOption, NumberTagsFieldDef, resolveString } from './types.ts';
 
 interface Props<T extends Record<string, unknown>> {
   form: UseFormReturnType<T>;
@@ -53,6 +54,47 @@ function fieldLabel<T extends Record<string, unknown>>(field: FieldDef<T>): Reac
         <FontAwesomeIcon icon={faCircleQuestion} className='text-(--mantine-color-dimmed) cursor-help' size='xs' />
       </Tooltip>
     </span>
+  );
+}
+
+function NumberTagsField<T extends Record<string, unknown>>({
+  form,
+  field,
+}: {
+  form: UseFormReturnType<Record<string, unknown>>;
+  field: NumberTagsFieldDef<T>;
+}) {
+  const { t } = useTranslations();
+  const [rejected, setRejected] = useState<string[]>([]);
+
+  const rawValue = getByPath(form.getValues(), field.name);
+  const { min = 0, max } = field;
+  const isAllowed = (n: number) => Number.isInteger(n) && n >= min && (max === undefined || n <= max);
+
+  const rejectedError =
+    rejected.length === 0
+      ? undefined
+      : max === undefined
+        ? t('elements.formEngine.numberTags.invalidMin', { values: rejected.join(', '), min })
+        : t('elements.formEngine.numberTags.invalidRange', { values: rejected.join(', '), min, max });
+
+  return (
+    <TagsInput
+      label={fieldLabel(field)}
+      description={resolveString(field.description)}
+      withAsterisk={field.required}
+      allowReordering={field.allowReordering}
+      placeholder={resolveString(field.placeholder)}
+      value={Array.isArray(rawValue) ? rawValue.map(String) : []}
+      onChange={(tags) => {
+        setRejected(tags.filter((tag) => !isAllowed(Number(tag))));
+        (form.setFieldValue as (n: string, v: unknown) => void)(
+          field.name,
+          Array.from(new Set(tags.map(Number).filter(isAllowed))),
+        );
+      }}
+      error={rejectedError ?? (form.errors[field.name] as ReactNode)}
+    />
   );
 }
 
@@ -267,29 +309,12 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
       );
     }
 
-    case 'numberTags': {
-      const rawValue = getByPath(f.getValues(), field.name);
-      const { min = 0, max } = field;
+    case 'numberTags':
       return (
         <div className={colSpanClass}>
-          <TagsInput
-            label={fieldLabel(field)}
-            description={resolveString(field.description)}
-            withAsterisk={field.required}
-            allowReordering={field.allowReordering}
-            placeholder={resolveString(field.placeholder)}
-            value={Array.isArray(rawValue) ? rawValue.map(String) : []}
-            onChange={(tags) => {
-              const numbers = tags
-                .map(Number)
-                .filter((n) => Number.isInteger(n) && n >= min && (max === undefined || n <= max));
-              (f.setFieldValue as (n: string, v: unknown) => void)(field.name, Array.from(new Set(numbers)));
-            }}
-            error={f.errors[field.name] as ReactNode}
-          />
+          <NumberTagsField form={f} field={field} />
         </div>
       );
-    }
 
     case 'size': {
       const rawValue = getByPath(f.getValues(), field.name);

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import getSettings from '@/api/admin/settings/getSettings.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
+import { getFormId } from '@/elements/form-engine/useFormEngine.ts';
 import { adminSettingsSchema } from '@/lib/schemas/admin/settings.ts';
 import { publicSettingsSchema } from '@/lib/schemas/settings.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -74,26 +75,28 @@ export function useSettingsSection<T extends Record<string, unknown>>({
   const [loading, setLoading] = useState(false);
   const [confirmOpened, setConfirmOpened] = useState(false);
 
+  const parseValues = (): T =>
+    getFormId(form) ? form.getTransformedValues() : { ...form.getValues(), ...schema.parse(form.getValues()) };
+
   const persist = (values: T) => {
     setLoading(true);
 
     const submittedValues = form.getValues();
 
     update(values)
-      .then(() => {
+      .then(async () => {
         form.resetDirty(submittedValues);
         addToast(successMessage, 'success');
-        if (refetch) {
-          getSettings()
-            .then((settings) => updateAdminSettings({ [storeKey]: settings[storeKey] } as Partial<AdminSettings>))
-            .catch(console.error);
-        } else {
-          updateAdminSettings({ [storeKey]: values } as Partial<AdminSettings>);
-        }
         if (syncGlobalKey) {
           updateGlobalSettings({
             [syncGlobalKey]: { ...globalSettings[syncGlobalKey], ...values },
           } as Partial<PublicSettings>);
+        }
+        if (refetch) {
+          const settings = await getSettings();
+          updateAdminSettings({ [storeKey]: settings[storeKey] } as Partial<AdminSettings>);
+        } else {
+          updateAdminSettings({ [storeKey]: values } as Partial<AdminSettings>);
         }
       })
       .catch((error) => addToast(httpErrorToHuman(error), 'error'))
@@ -101,7 +104,7 @@ export function useSettingsSection<T extends Record<string, unknown>>({
   };
 
   const submit = () => {
-    const values = schema.parse(form.getValues());
+    const values = parseValues();
     if (confirmBeforeSave?.(values)) {
       setConfirmOpened(true);
       return;
@@ -111,7 +114,7 @@ export function useSettingsSection<T extends Record<string, unknown>>({
 
   const confirmSave = () => {
     setConfirmOpened(false);
-    persist(schema.parse(form.getValues()));
+    persist(parseValues());
   };
 
   return {

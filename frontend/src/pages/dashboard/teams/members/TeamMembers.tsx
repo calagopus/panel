@@ -10,6 +10,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { userTeamSchema } from '@/lib/schemas/user/teams.ts';
 import { dashboardTeamMemberTableColumns } from '@/lib/tableColumns.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
@@ -41,9 +42,13 @@ export default function TeamMembers({ team }: { team: z.infer<typeof userTeamSch
     shortcuts: canManage,
   });
 
+  const total =
+    useUnfilteredTotal(queryKeys.user.teams.members(team.uuid), (page, search, perPage) =>
+      getTeamMembers(team.uuid, page, search, perPage),
+    ) ?? members?.total;
   const limit = useAccountLimit({
     setting: 'maxTeamMemberCount',
-    total: members?.total,
+    total,
     itemKey: 'teamMember',
     scope: 'team',
     usage: 'invited',

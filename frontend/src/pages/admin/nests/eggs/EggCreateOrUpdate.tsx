@@ -1,6 +1,7 @@
 import { faPlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useForm } from '@mantine/form';
+import { useQueryClient } from '@tanstack/react-query';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { ChangeEvent, useState } from 'react';
 import { z } from 'zod';
@@ -63,6 +64,7 @@ export default function EggCreateOrUpdate({
 }) {
   const { addToast } = useToast();
   const { t, tItem } = useTranslations();
+  const queryClient = useQueryClient();
 
   const [isValid, setIsValid] = useState(false);
   const [openModal, setOpenModal] = useState<'move' | 'delete' | 'duplicate' | 'updateUrl' | null>(null);
@@ -149,12 +151,16 @@ export default function EggCreateOrUpdate({
   const applyEggUpdate = () => {
     if (!contextEgg) return;
 
-    trackActivity(getEgg(contextNest.uuid, contextEgg.uuid))
+    addToast(t('pages.admin.nests.tabs.eggs.page.tabs.general.page.toast.updated', {}), 'success');
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.nests.eggs(contextNest.uuid) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggs.list() });
+
+    return trackActivity(getEgg(contextNest.uuid, contextEgg.uuid))
       .then((egg) => {
         const values = eggToFormValues(egg);
         form.resetDirty({ ...form.getValues(), ...values });
         form.setValues(values);
-        addToast(t('pages.admin.nests.tabs.eggs.page.tabs.general.page.toast.updated', {}), 'success');
+        queryClient.setQueryData(queryKeys.admin.eggs.detail(contextEgg.uuid), egg);
       })
       .catch((msg) => {
         addToast(httpErrorToHuman(msg), 'error');

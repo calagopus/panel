@@ -48,7 +48,7 @@ export default function EggConfigurationCreateOrUpdate({
   const { t } = useTranslations();
   const languages = useGlobalStore((state) => state.languages);
 
-  const { eggOptions, loading: eggsLoading } = useGroupedEggOptions();
+  const { eggOptions, loaded: eggsLoaded, loading: eggsLoading } = useGroupedEggOptions();
 
   const [openModal, setOpenModal] = useState<'delete' | 'duplicate' | null>(null);
   const [defaultRoutes, setDefaultRoutes] = useState<{
@@ -147,11 +147,14 @@ export default function EggConfigurationCreateOrUpdate({
         />
       )}
 
-      {!eggsLoading && eggOptions.length === 0 && eggConfigurationMatcherUsesEggs(form.values.matcher) && (
-        <Alert color='yellow' mb='xs' icon={faTriangleExclamation}>
-          {t('pages.admin.eggConfigurations.tabs.general.page.form.eggsEmpty', {})}
-        </Alert>
-      )}
+      {eggsLoaded &&
+        !eggsLoading &&
+        eggOptions.length === 0 &&
+        eggConfigurationMatcherUsesEggs(form.values.matcher) && (
+          <Alert color='yellow' mb='xs' icon={faTriangleExclamation}>
+            {t('pages.admin.eggConfigurations.tabs.general.page.form.eggsEmpty', {})}
+          </Alert>
+        )}
 
       <form onSubmit={form.onSubmit(() => doCreateOrUpdate(false, queryKeys.admin.eggConfigurations.all()))}>
         <FormEngine form={form} fields={fields} />

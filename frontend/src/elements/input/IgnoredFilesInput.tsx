@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Input, Text } from '@mantine/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import debounce from 'debounce';
-import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import countIgnoreMatches from '@/api/server/files/countIgnoreMatches.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
@@ -195,6 +195,7 @@ interface Props {
 
 export default function IgnoredFilesInput({ serverUuid, label, description, value, onChange }: Props) {
   const { t } = useTranslations();
+  const id = useId();
 
   const [text, setText] = useState(() => value.join('\n'));
   const [settledText, setSettledText] = useState(text);
@@ -226,11 +227,12 @@ export default function IgnoredFilesInput({ serverUuid, label, description, valu
   return (
     <Stack gap='xs'>
       <Stack gap={2}>
-        {label && <Input.Label>{label}</Input.Label>}
+        {label && <Input.Label htmlFor={id}>{label}</Input.Label>}
         {description && <Input.Description>{description}</Input.Description>}
 
         <div className='flex items-stretch border border-(--mantine-color-default-border) rounded-md overflow-hidden'>
           <TextArea
+            id={id}
             className='flex-1 min-w-0'
             variant='unstyled'
             autosize

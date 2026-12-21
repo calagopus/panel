@@ -1,5 +1,5 @@
 import { ModalProps } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import Button from '@/elements/buttons/Button.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -18,6 +18,10 @@ export default function RemoveExtensionModal({ extension, onRemove, removing, ..
   const { t } = useTranslations();
   const [removeMigrations, setRemoveMigrations] = useState(false);
 
+  useEffect(() => {
+    if (props.opened) setRemoveMigrations(false);
+  }, [props.opened]);
+
   return (
     <Modal title={t('pages.admin.extensions.modal.remove.title', {})} {...props}>
       {t('pages.admin.extensions.modal.remove.content', {
@@ -28,7 +32,7 @@ export default function RemoveExtensionModal({ extension, onRemove, removing, ..
         <Switch
           label={t('pages.admin.extensions.modal.remove.form.removeMigrations', {})}
           name='remove_migrations'
-          defaultChecked={removeMigrations}
+          checked={removeMigrations}
           onChange={(e) => setRemoveMigrations(e.target.checked)}
         />
       </Stack>

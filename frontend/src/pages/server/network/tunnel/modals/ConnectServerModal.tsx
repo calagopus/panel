@@ -200,7 +200,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
             getAvailableTunnelServers(server.uuid, page, search, showOthers)
           }
           value={selected}
-          selectedItem={selectedServer}
+          selectedItem={peerServer}
           onChange={(uuid, item) => {
             setSelected(uuid);
             setSelectedServer(item);

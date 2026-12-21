@@ -48,7 +48,11 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [createdNest, setCreatedNest] = useState<z.infer<typeof adminNestSchema> | null>(null);
-  const [installedEgg, setInstalledEgg] = useState<z.infer<typeof adminEggSchema> | null>(null);
+  const [installedEgg, setInstalledEgg] = useState<{
+    repositoryEggUuid: string;
+    nestUuid: string | null;
+    egg: z.infer<typeof adminEggSchema>;
+  } | null>(null);
   const [openModal, setOpenModal] = useState<'confirm-no-allocation' | null>(null);
 
   const node = data.nodes[0] ?? null;
@@ -112,23 +116,25 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
     setLoading(true);
 
     try {
-      const nest = needsNest
-        ? (createdNest ??
-          (await createNest({
-            author: user!.email,
-            name: form.getValues().nestName!,
-            description: null,
-          })))
-        : null;
-      setCreatedNest(nest);
+      let nestUuid: string | null = null;
+      if (needsNest) {
+        const nestName = form.getValues().nestName!;
+        const nest =
+          createdNest?.name === nestName
+            ? createdNest
+            : await createNest({ author: user!.email, name: nestName, description: null });
+        setCreatedNest(nest);
+        nestUuid = nest.uuid;
+      }
 
-      let egg = installedEgg;
+      const repositoryEggUuid = selectedEgg!.uuid;
+      let egg =
+        installedEgg?.repositoryEggUuid === repositoryEggUuid && installedEgg.nestUuid === nestUuid
+          ? installedEgg.egg
+          : null;
       if (!egg) {
-        const installed = await installEgg(selectedEggRepositoryUuid!, selectedEgg!.uuid, nest?.uuid ?? null).then(
-          (result) => result.egg,
-        );
-        setInstalledEgg(installed);
-        egg = installed;
+        egg = (await installEgg(selectedEggRepositoryUuid!, repositoryEggUuid, nestUuid)).egg;
+        setInstalledEgg({ repositoryEggUuid, nestUuid, egg });
       }
 
       await createServer({
@@ -167,7 +173,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
         variables: [],
       });
 
-      data.refetch();
+      await data.refetch();
       onNext();
     } catch (msg) {
       setError(httpErrorToHuman(msg));
@@ -182,7 +188,10 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
         onClose={() => setOpenModal(null)}
         title={t('pages.admin.servers.tabs.general.page.modal.confirmNoAllocation.title', {})}
         confirm={t('pages.admin.servers.tabs.general.page.modal.confirmNoAllocation.button.confirm', {})}
-        onConfirmed={() => onSubmit()}
+        onConfirmed={() => {
+          setOpenModal(null);
+          onSubmit();
+        }}
       >
         {t('pages.admin.servers.tabs.general.page.modal.confirmNoAllocation.content', {})}
       </ConfirmationModal>
@@ -228,7 +237,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   <Select
                     withAsterisk
                     className='flex-1'
-                    label='Egg Repository'
+                    label={t('pages.oobe.server.egg.form.eggRepository', {})}
                     data={data.eggRepositories.map((repo) => ({
                       label: repo.name,
                       value: repo.uuid,
@@ -242,7 +251,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   <Select
                     withAsterisk
                     className='flex-1'
-                    label='Egg'
+                    label={t('common.form.egg', {})}
                     data={eggs.items.map((egg) => ({
                       label: egg.exportedEgg.name,
                       value: egg.uuid,
@@ -263,7 +272,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                     <Text size='sm'>{t('pages.oobe.server.egg.nestDescription', {})}</Text>
                     <TextInput
                       withAsterisk
-                      label='Nest Name'
+                      label={t('pages.oobe.server.egg.form.nestName', {})}
                       key={form.key('nestName')}
                       {...form.getInputProps('nestName')}
                     />
@@ -278,8 +287,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
 
                 <TextInput
                   withAsterisk
-                  label='Server Name'
-                  placeholder='My Game Server'
+                  label={t('common.form.serverName', {})}
+                  placeholder={t('pages.admin.servers.tabs.general.page.form.serverNamePlaceholder', {})}
                   key={form.key('name')}
                   {...form.getInputProps('name')}
                 />
@@ -288,8 +297,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   <NumberInput
                     withAsterisk
                     className='flex-1'
-                    label='CPU Limit (%)'
-                    description='The CPU Limit in % that the server can use, 1 thread = 100%'
+                    label={t('pages.admin.servers.tabs.general.page.form.cpuLimit', {})}
+                    description={`${t('pages.admin.servers.tabs.general.page.form.cpuLimitDescription', {})} ${t('pages.admin.servers.tabs.general.page.form.cpuLimitTooltip', {})}`}
                     placeholder='100'
                     min={0}
                     key={form.key('limits.cpu')}
@@ -297,8 +306,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <SizeInput
                     withAsterisk
-                    label='Swap'
-                    description='The amount of swap to give this server, -1 will not set a limit'
+                    label={t('pages.admin.servers.tabs.general.page.form.swap', {})}
+                    description={`${t('pages.admin.servers.tabs.general.page.form.swapDescription', {})} ${t('pages.admin.servers.tabs.general.page.form.swapTooltip', {})}`}
                     mode='mb'
                     min={-1}
                     className='flex-1'
@@ -310,8 +319,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                 <div className='flex flex-col sm:flex-row gap-2'>
                   <SizeInput
                     withAsterisk
-                    label='Memory'
-                    description='The Memory limit of the server container, 0 will not set a limit'
+                    label={t('common.form.memory', {})}
+                    description={`${t('pages.admin.servers.tabs.general.page.form.memoryDescription', {})} ${t('common.form.unlimitedHint', {})}`}
                     mode='mb'
                     min={0}
                     className='flex-1'
@@ -320,8 +329,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <SizeInput
                     withAsterisk
-                    label='Disk Space'
-                    description='The disk limit of the server, this is a soft-limit unless disk limiter configured on wings'
+                    label={t('pages.admin.servers.tabs.general.page.form.diskSpace', {})}
+                    description={`${t('pages.admin.servers.tabs.general.page.form.diskSpaceDescription', {})} ${t('pages.admin.servers.tabs.general.page.form.diskSpaceTooltip', {})}`}
                     mode='mb'
                     min={0}
                     className='flex-1'
@@ -332,7 +341,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
 
                 <Select
                   withAsterisk
-                  label='Docker Image'
+                  label={t('common.form.dockerImage', {})}
                   placeholder='ghcr.io/...'
                   data={Object.entries(selectedEgg?.exportedEgg.dockerImages || {}).map(([label, value]) => ({
                     label,
@@ -345,8 +354,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                 />
 
                 <Switch
-                  label='Start on Completion'
-                  description='Start server after installation completes'
+                  label={t('pages.admin.servers.tabs.general.page.form.startOnCompletion', {})}
+                  description={t('pages.admin.servers.tabs.general.page.form.startOnCompletionDescription', {})}
                   key={form.key('startOnCompletion')}
                   {...form.getInputProps('startOnCompletion', { type: 'checkbox' })}
                 />
@@ -354,7 +363,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                 <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
                   <NumberInput
                     withAsterisk
-                    label='Allocations'
+                    label={t('pages.admin.servers.tabs.general.page.form.allocationsLimit', {})}
                     placeholder='0'
                     min={0}
                     key={form.key('featureLimits.allocations')}
@@ -362,7 +371,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <NumberInput
                     withAsterisk
-                    label='Databases'
+                    label={t('pages.admin.servers.tabs.general.page.form.databasesLimit', {})}
                     placeholder='0'
                     min={0}
                     key={form.key('featureLimits.databases')}
@@ -370,7 +379,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <NumberInput
                     withAsterisk
-                    label='Backups'
+                    label={t('pages.admin.servers.tabs.general.page.form.backupsLimit', {})}
                     placeholder='0'
                     min={0}
                     key={form.key('featureLimits.backups')}
@@ -378,7 +387,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <NumberInput
                     withAsterisk
-                    label='Schedules'
+                    label={t('pages.admin.servers.tabs.general.page.form.schedulesLimit', {})}
                     placeholder='0'
                     min={0}
                     key={form.key('featureLimits.schedules')}
@@ -406,7 +415,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                   />
                   <MultiSelect
                     className='flex-1'
-                    label='Additional Allocations'
+                    label={t('common.form.additionalAllocations', {})}
                     data={availableAllocations.items
                       .filter((alloc) => alloc.uuid !== form.getValues().allocationUuid)
                       .map((alloc) => ({
@@ -429,7 +438,7 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
         <Group justify='flex-end'>
           {canGoBack && (
             <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-              Back
+              {t('common.button.back', {})}
             </Button>
           )}
           {!existingServer && (

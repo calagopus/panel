@@ -1,7 +1,7 @@
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useMemo, useRef, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import checkpointLogin from '@/api/auth/checkpointLogin.ts';
 import sendCheckpointEmailCode from '@/api/auth/sendCheckpointEmailCode.ts';
@@ -17,29 +17,29 @@ import Stack from '@/elements/layout/Stack.tsx';
 import { StepItem, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { authTotpSchema } from '@/lib/schemas/auth.ts';
-import { type twoFactorMethod, userSchema } from '@/lib/schemas/user.ts';
+import { twoFactorMethod, userSchema } from '@/lib/schemas/user.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { AuthAlerts, StepCard, StepHeader, useRouteDirection } from '../AuthMotion.tsx';
 import AuthWrapper from '../AuthWrapper.tsx';
 
-interface TwoFactorInformation {
-  user: z.infer<typeof userSchema>;
-  token: string;
-  methods: z.infer<typeof twoFactorMethod>[];
-}
+const twoFactorInformationSchema = z.object({
+  user: userSchema.pick({ username: true, avatar: true }),
+  token: z.string().nonempty(),
+  methods: z.array(twoFactorMethod),
+});
 
 const viewOrder = ['totp', 'email', 'email-sent', 'totp-recovery'] as const;
 
-function parseTwoFactorInformation(data: string | null): TwoFactorInformation | null | 'invalid' {
+function parseTwoFactorInformation(data: string | null): z.infer<typeof twoFactorInformationSchema> | null {
   if (!data) return null;
 
   try {
-    return JSON.parse(atob(data.replaceAll('-', '+').replaceAll('_', '/')));
+    return twoFactorInformationSchema.parse(JSON.parse(atob(data.replaceAll('-', '+').replaceAll('_', '/'))));
   } catch (err) {
     console.error('Failed to parse checkpoint data', err);
-    return 'invalid';
+    return null;
   }
 }
 
@@ -47,12 +47,10 @@ export default function LoginCheckpoint() {
   const { doLogin } = useAuth();
   const { t } = useTranslations();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const parsedInformation = useMemo(() => parseTwoFactorInformation(params.get('data')), [params]);
-  const twoFactorInformation = parsedInformation === 'invalid' ? null : parsedInformation;
+  const twoFactorInformation = useMemo(() => parseTwoFactorInformation(params.get('data')), [params]);
   const [step, setStep] = useState<'totp' | 'totp-recovery' | 'email'>(() =>
     twoFactorInformation?.methods &&
     !twoFactorInformation.methods.includes('totp') &&
@@ -75,10 +73,6 @@ export default function LoginCheckpoint() {
   const routeDirection = useRouteDirection();
   const direction = useStepDirection(viewOrder, view, routeDirection);
 
-  useEffect(() => {
-    if (parsedInformation === 'invalid') navigate('/auth/login');
-  }, [parsedInformation, navigate]);
-
   const form = useForm({
     initialValues: {
       code: '',
@@ -86,6 +80,8 @@ export default function LoginCheckpoint() {
     ...liveValidation,
     validate: zod4Resolver(authTotpSchema),
   });
+
+  if (!twoFactorInformation) return <Navigate to='/auth/login' replace />;
 
   const goToStep = (next: typeof step) => {
     form.reset();
@@ -97,7 +93,7 @@ export default function LoginCheckpoint() {
     setSendingCode(true);
     setError('');
 
-    sendCheckpointEmailCode({ confirmation_token: twoFactorInformation?.token ?? '' })
+    sendCheckpointEmailCode({ confirmation_token: twoFactorInformation.token })
       .then(() => {
         setCodeSent(true);
         setResendAt(Date.now() + RESEND_CODE_COOLDOWN);
@@ -120,7 +116,7 @@ export default function LoginCheckpoint() {
       const response = await checkpointLogin({
         code,
         method: step === 'totp-recovery' ? undefined : step,
-        confirmation_token: twoFactorInformation?.token ?? '',
+        confirmation_token: twoFactorInformation.token,
       });
 
       doLogin(response.user);
@@ -137,10 +133,10 @@ export default function LoginCheckpoint() {
 
   const welcome = (
     <div className='flex items-center gap-3'>
-      <Avatar size={56} src={twoFactorInformation?.user.avatar} name={twoFactorInformation?.user.username} />
+      <Avatar size={56} src={twoFactorInformation.user.avatar} name={twoFactorInformation.user.username} />
       <span className='text-(--mantine-color-dimmed)'>
         {t('pages.auth.login.step.totp.welcomeBack', {
-          username: twoFactorInformation?.user.username ?? '',
+          username: twoFactorInformation.user.username,
         })}
       </span>
     </div>
@@ -204,7 +200,7 @@ export default function LoginCheckpoint() {
           }
         })}
       >
-        <HiddenUsernameInput username={twoFactorInformation?.user.username ?? ''} />
+        <HiddenUsernameInput username={twoFactorInformation.user.username} />
         <Stack>
           <StepHeader
             stepKey={view === 'totp-recovery' ? view : 'checkpoint'}

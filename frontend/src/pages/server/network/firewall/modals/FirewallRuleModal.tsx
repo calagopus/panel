@@ -129,7 +129,7 @@ export default function FirewallRuleModal({ rule, onSave, ...props }: Props) {
           <TagsInput
             label={t('pages.server.firewall.form.sources', {})}
             description={t('pages.server.firewall.form.sourcesDescription', {})}
-            placeholder='e.g. 203.0.113.4 or 10.0.0.0/8'
+            placeholder={t('pages.server.firewall.form.sourcesPlaceholder', {})}
             allowReordering={false}
             value={form.getValues().sources}
             onChange={(sources) => form.setFieldValue('sources', splitEntries(sources))}
@@ -145,7 +145,7 @@ export default function FirewallRuleModal({ rule, onSave, ...props }: Props) {
           serverUuid={serverUuid}
           label={t('pages.server.firewall.form.sourceFile', {})}
           description={t('pages.server.firewall.form.sourceFileDescription', {})}
-          placeholder='e.g. firewall/allowed.txt'
+          placeholder={t('pages.server.firewall.form.sourceFilePlaceholder', {})}
           value={form.getValues().sourceFile ?? ''}
           onChange={(value) => form.setFieldValue('sourceFile', value === '' ? null : value)}
           error={form.errors.sourceFile}
@@ -154,7 +154,7 @@ export default function FirewallRuleModal({ rule, onSave, ...props }: Props) {
         <TagsInput
           label={t('pages.server.firewall.form.ports', {})}
           description={t('pages.server.firewall.form.portsDescription', {})}
-          placeholder='e.g. 25565 or 25565-25570'
+          placeholder={t('pages.server.firewall.form.portsPlaceholder', {})}
           allowReordering={false}
           value={portEntries}
           onChange={(entries) => {

@@ -97,25 +97,27 @@ export default function ServerFirewall() {
   const [confirmingImport, setConfirmingImport] = useState(false);
   const pendingImport = useRef<{ rules: Rule[]; resolve: () => void; reject: (error: unknown) => void } | null>(null);
   const blocker = useBlocker(dirty);
+  const editCount = useRef(0);
 
   useEffect(() => {
-    if (!firewall.data) return;
+    if (!firewall.data || dirty) return;
 
     setRules(firewall.data.rules.map((rule, index) => ({ id: `rule-${index}`, rule })));
-    setDirty(false);
   }, [firewall.data]);
 
   const replace = useCallback((next: DndRule[]) => {
+    editCount.current++;
     setRules(next);
     setDirty(true);
   }, []);
 
   const doSave = async () => {
     setSaving(true);
+    const savedEditCount = editCount.current;
 
     try {
       await updateFirewall(server.uuid, { rules: rules.map((item) => item.rule) });
-      setDirty(false);
+      if (editCount.current === savedEditCount) setDirty(false);
       addToast(t('pages.server.firewall.toast.saved', {}), 'success');
       firewall.invalidate();
     } catch (error) {
@@ -125,11 +127,14 @@ export default function ServerFirewall() {
     setSaving(false);
   };
 
+  const atRuleLimit = rules.length >= maxRuleCount;
+  const ruleLimitReached = t('common.tooltip.limitReached.server', { items: tItem('firewallRule', maxRuleCount) });
+
   const appendRule = (rule: Rule) => replace([...rules, { id: `rule-new-${uuidv4()}`, rule }]);
 
   const duplicateRule = (id: string) => {
     const index = rules.findIndex((item) => item.id === id);
-    if (index === -1) return;
+    if (index === -1 || atRuleLimit) return;
 
     replace(rules.toSpliced(index + 1, 0, { id: `rule-new-${uuidv4()}`, rule: rules[index].rule }));
   };
@@ -179,7 +184,7 @@ export default function ServerFirewall() {
     schema: serverFirewallEditSchema,
     create: async (data) => {
       if (data.rules.length > maxRuleCount) {
-        throw new Error(t('common.tooltip.limitReached.server', { items: tItem('firewallRule', maxRuleCount) }));
+        throw new Error(ruleLimitReached);
       }
       if (data.rules.some((rule) => rule.sources.length > maxSourceCount)) {
         throw new Error(t('pages.server.firewall.form.tooManySources', { max: maxSourceCount }));
@@ -298,15 +303,17 @@ export default function ServerFirewall() {
                       <Group gap='sm' align='center' wrap='nowrap'>
                         <span className='flex-1'>{t('pages.server.firewall.alert.fallthrough', {}).md()}</span>
                         <ServerCan action='firewall.update'>
-                          <Button
-                            size='xs'
-                            variant='default'
-                            className='shrink-0'
-                            leftSection={<FontAwesomeIcon icon={faBan} />}
-                            onClick={() => appendRule(denyAllRule)}
-                          >
-                            {t('pages.server.firewall.button.addDenyAll', {})}
-                          </Button>
+                          <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached} className='shrink-0'>
+                            <Button
+                              size='xs'
+                              variant='default'
+                              disabled={atRuleLimit}
+                              leftSection={<FontAwesomeIcon icon={faBan} />}
+                              onClick={() => appendRule(denyAllRule)}
+                            >
+                              {t('pages.server.firewall.button.addDenyAll', {})}
+                            </Button>
+                          </ConditionalTooltip>
                         </ServerCan>
                       </Group>
                     )}
@@ -340,12 +347,9 @@ export default function ServerFirewall() {
                   }
                 >
                   <ServerCan action='firewall.update'>
-                    <ConditionalTooltip
-                      enabled={rules.length >= maxRuleCount}
-                      label={t('common.tooltip.limitReached.server', { items: tItem('firewallRule', maxRuleCount) })}
-                    >
+                    <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached}>
                       <Button
-                        disabled={rules.length >= maxRuleCount}
+                        disabled={atRuleLimit}
                         onClick={() => setCreating(true)}
                         leftSection={<FontAwesomeIcon icon={faPlus} />}
                       >
@@ -383,6 +387,7 @@ export default function ServerFirewall() {
                               dragHandleProps={dragHandleProps as unknown as ComponentProps<'button'>}
                               onEdit={() => setEditing(item)}
                               onDuplicate={() => duplicateRule(item.id)}
+                              duplicateBlockedReason={atRuleLimit ? ruleLimitReached : undefined}
                               onDelete={() => setDeleting(item)}
                             />
                           )}
@@ -396,12 +401,9 @@ export default function ServerFirewall() {
               {rules.length > 0 && (
                 <ServerCan action='firewall.update'>
                   <Group justify='center'>
-                    <ConditionalTooltip
-                      enabled={rules.length >= maxRuleCount}
-                      label={t('common.tooltip.limitReached.server', { items: tItem('firewallRule', maxRuleCount) })}
-                    >
+                    <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached}>
                       <Button
-                        disabled={rules.length >= maxRuleCount}
+                        disabled={atRuleLimit}
                         onClick={() => setCreating(true)}
                         leftSection={<FontAwesomeIcon icon={faPlus} />}
                       >

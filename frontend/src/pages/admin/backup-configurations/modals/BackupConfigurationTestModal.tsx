@@ -18,6 +18,7 @@ import {
 } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -31,6 +32,7 @@ export default function BackupConfigurationTestModal({
 }) {
   const { t } = useTranslations();
   const { addToast } = useToast();
+  const canReadNodes = useAdminCan('nodes.read');
 
   const [nodeUuid, setNodeUuid] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -39,6 +41,7 @@ export default function BackupConfigurationTestModal({
   const nodes = useInfiniteSearchableResource<z.infer<typeof adminNodeSchema>>({
     queryKey: queryKeys.admin.nodes.all(),
     fetcher: (page, search) => getNodes(page, search),
+    canRequest: canReadNodes && props.opened,
   });
 
   useEffect(() => {
@@ -81,6 +84,7 @@ export default function BackupConfigurationTestModal({
           onSearchChange={nodes.setSearch}
           infiniteScroll={nodes.infiniteScroll}
           filter={({ options }) => options}
+          disabled={!canReadNodes}
           loading={nodes.loading}
         />
 

@@ -2,7 +2,7 @@ import { ModalProps } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { join } from 'pathe';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getFileFingerprint from '@/api/server/files/getFileFingerprint.ts';
@@ -31,6 +31,7 @@ export default function FileFingerprintsModal({ file, ...props }: Props) {
 
   const [fingerprint, setFingerprint] = useState('');
   const [loading, setLoading] = useState(false);
+  const requestId = useRef(0);
 
   const form = useForm<z.infer<typeof serverFilesFingerprintSchema>>({
     initialValues: {
@@ -40,19 +41,29 @@ export default function FileFingerprintsModal({ file, ...props }: Props) {
     validate: zod4Resolver(serverFilesFingerprintSchema),
   });
 
+  useEffect(() => {
+    requestId.current++;
+    setFingerprint('');
+    setLoading(false);
+  }, [props.opened, server.uuid, browsingDirectory, file?.name, form.values.algorithm]);
+
   const doGetFingerprint = () => {
     if (!file) return;
+
+    const request = ++requestId.current;
 
     setLoading(true);
 
     getFileFingerprint(server.uuid, join(browsingDirectory, file.name), form.values.algorithm)
       .then((fingerprint) => {
-        setFingerprint(fingerprint);
+        if (request === requestId.current) setFingerprint(fingerprint);
       })
       .catch((msg) => {
-        addToast(httpErrorToHuman(msg), 'error');
+        if (request === requestId.current) addToast(httpErrorToHuman(msg), 'error');
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (request === requestId.current) setLoading(false);
+      });
   };
 
   return (

@@ -28,6 +28,7 @@ export interface CollabParticipant {
 export interface CollabSavedPayload {
   user: string;
   revisionId: number | null;
+  savedContent?: string;
 }
 
 export interface CollabConflict {
@@ -44,6 +45,7 @@ interface UseFileCollabOptions {
   onRestoreContent?: () => void;
   onActivated: (dirty: boolean) => void;
   onSaved: (payload: CollabSavedPayload) => void;
+  onSaveLost: (content: string) => void;
   onConflict: (conflict: CollabConflict | null) => void;
   onError: (message: string) => void;
 }
@@ -61,6 +63,7 @@ export default function useFileCollab({
   onRestoreContent,
   onActivated,
   onSaved,
+  onSaveLost,
   onConflict,
   onError,
 }: UseFileCollabOptions) {
@@ -82,7 +85,7 @@ export default function useFileCollab({
   const styleRef = useRef<HTMLStyleElement | null>(null);
   const subscribedRef = useRef(false);
   const authGappedRef = useRef(false);
-  const pendingSaveRef = useRef<string[] | null>(null);
+  const pendingSaveRef = useRef<{ args: string[]; content: string | undefined } | null>(null);
   const pierreChangeHandlerRef = useRef<((event: PierreFileChangeEvent) => void) | null>(null);
   const pierreSelectionHandlerRef = useRef<((selection: PierreLocalSelection | null) => void) | null>(null);
   const restoreContentRef = useRef(restoreContent);
@@ -98,9 +101,9 @@ export default function useFileCollab({
     epoch: string | null;
   } | null>(null);
 
-  const callbacksRef = useRef({ onActivated, onSaved, onConflict, onError });
+  const callbacksRef = useRef({ onActivated, onSaved, onSaveLost, onConflict, onError });
   useEffect(() => {
-    callbacksRef.current = { onActivated, onSaved, onConflict, onError };
+    callbacksRef.current = { onActivated, onSaved, onSaveLost, onConflict, onError };
     onRestoreContentRef.current = onRestoreContent;
     restoreOnlyIfCleanRef.current = restoreOnlyIfClean;
   });
@@ -108,6 +111,8 @@ export default function useFileCollab({
   useEffect(() => {
     restoreContentRef.current = restoreContent;
   }, [restoreContent]);
+
+  const getDocText = useCallback(() => docRef.current?.getText('content').toString(), []);
 
   const destroySession = useCallback(() => {
     bindingRef.current?.destroy();
@@ -169,6 +174,13 @@ export default function useFileCollab({
       }
     };
 
+    const resendPendingSave = () => {
+      if (!pendingSaveRef.current) return;
+
+      pendingSaveRef.current.content = getDocText();
+      socket.send(SocketRequest.FILE_COLLAB_SAVE, pendingSaveRef.current.args);
+    };
+
     const onSync = (syncPath: string, state: unknown, meta?: unknown, rawPath?: string, stateVector?: unknown) => {
       if (!(rawPath !== undefined && normalizePath(rawPath) === normalizePath(path)) && !matchesSession(syncPath)) {
         return;
@@ -215,9 +227,7 @@ export default function useFileCollab({
         // as saved
         setConflict(syncConflict);
 
-        if (pendingSaveRef.current) {
-          socket.send(SocketRequest.FILE_COLLAB_SAVE, pendingSaveRef.current);
-        }
+        resendPendingSave();
 
         return;
       }
@@ -226,6 +236,7 @@ export default function useFileCollab({
       const model = monacoEditor?.getModel() ?? null;
       if (engine === 'monaco' && !model) return;
 
+      const replacedContent = getDocText();
       destroySession();
       sessionKey = normalizePath(syncPath);
       syncedEpoch = epoch;
@@ -321,6 +332,15 @@ export default function useFileCollab({
 
       setConflict(syncConflict);
       callbacksRef.current.onActivated(dirty);
+
+      if (!pendingSaveRef.current) return;
+
+      if (replacedContent === undefined || replacedContent === text.toString()) {
+        resendPendingSave();
+      } else {
+        pendingSaveRef.current = null;
+        callbacksRef.current.onSaveLost(replacedContent);
+      }
     };
 
     const onUpdate = (updatePath: string, update: unknown) => {
@@ -355,11 +375,18 @@ export default function useFileCollab({
     const onSavedEvent = (savedPath: string, data: unknown) => {
       if (!matchesSession(savedPath)) return;
 
-      pendingSaveRef.current = null;
+      const pending = pendingSaveRef.current;
       setConflict(null);
       try {
         const payload = structuredArg<{ user: string; revision_id?: number | null }>(data);
-        callbacksRef.current.onSaved({ user: payload.user, revisionId: payload.revision_id ?? null });
+        if (pending && payload.user !== user?.uuid) return;
+
+        pendingSaveRef.current = null;
+        callbacksRef.current.onSaved({
+          user: payload.user,
+          revisionId: payload.revision_id ?? null,
+          savedContent: pending?.content === getDocText() ? undefined : pending?.content,
+        });
       } catch {
         // ignore
       }
@@ -374,7 +401,7 @@ export default function useFileCollab({
       } catch {
         // ignore malformed payloads
       }
-      pendingSaveRef.current = null;
+      if (parsed) pendingSaveRef.current = null;
       setConflict(parsed);
       callbacksRef.current.onConflict(parsed);
     };
@@ -399,8 +426,8 @@ export default function useFileCollab({
       pendingUpdates = [];
 
       // a resync keeps the document so the sync it triggers can merge into it, preserving
-      // edits the daemon never received. onSync still replaces it when the epoch changed,
-      // and re-issues the save that the daemon refused while it was missing updates
+      // edits the daemon never received, and re-issues the save that the daemon refused
+      // while it was missing updates. onSync still replaces it when the epoch changed
       if (message === 'resync') {
         socket.send(SocketRequest.FILE_COLLAB_SUBSCRIBE, [path, editorId]);
         return;
@@ -468,12 +495,12 @@ export default function useFileCollab({
       // kept so a save wings refuses because it is missing updates can be re-issued once a
       // resync has pushed them back
       const args = force ? (expectedHash ? [filePath, '1', expectedHash] : [filePath, '1']) : [filePath];
-      pendingSaveRef.current = args;
+      pendingSaveRef.current = { args, content: getDocText() };
       socketInstance.send(SocketRequest.FILE_COLLAB_SAVE, args);
 
       return true;
     },
-    [socketInstance, filePath],
+    [socketInstance, filePath, getDocText],
   );
 
   const reload = useCallback(() => {

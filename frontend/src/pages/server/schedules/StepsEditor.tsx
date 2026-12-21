@@ -5,6 +5,7 @@ import { ComponentProps, CSSProperties, memo, startTransition, useCallback, useM
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import createScheduleStep from '@/api/server/schedules/steps/createScheduleStep.ts';
+import duplicateScheduleStep from '@/api/server/schedules/steps/duplicateScheduleStep.ts';
 import updateScheduleStepsOrder from '@/api/server/schedules/steps/updateScheduleStepsOrder.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import { DndContainer, DndItem, SortableItem } from '@/elements/dnd/DragAndDrop.tsx';
@@ -51,6 +52,50 @@ export function stepIndents(steps: z.infer<typeof serverScheduleStepSchema>[]): 
 
     return indent;
   });
+}
+
+function sortSteps(steps: z.infer<typeof serverScheduleStepSchema>[]) {
+  return [...steps].sort((a, b) => a.order - b.order);
+}
+
+function findBlockEnd(
+  steps: z.infer<typeof serverScheduleStepSchema>[],
+  startIndex: number,
+  stopAtBranch: boolean,
+): number {
+  let depth = 0;
+
+  for (let i = startIndex + 1; i < steps.length; i++) {
+    const type = steps[i].action.type;
+
+    if (type === 'if') depth++;
+    else if (type === 'end_if') {
+      if (depth === 0) return i;
+      depth--;
+    } else if (depth === 0 && stopAtBranch && (type === 'else_if' || type === 'else')) return i;
+  }
+
+  return steps.length;
+}
+
+function duplicateInsertIndex(steps: z.infer<typeof serverScheduleStepSchema>[], index: number): number {
+  switch (steps[index].action.type) {
+    case 'if':
+      return Math.min(findBlockEnd(steps, index, false) + 1, steps.length);
+    case 'else_if':
+    case 'else':
+      return findBlockEnd(steps, index, true);
+    default:
+      return index + 1;
+  }
+}
+
+function insertSteps(
+  steps: z.infer<typeof serverScheduleStepSchema>[],
+  index: number,
+  inserted: z.infer<typeof serverScheduleStepSchema>[],
+) {
+  return [...steps.slice(0, index), ...inserted, ...steps.slice(index)].map((step, i) => ({ ...step, order: i + 1 }));
 }
 
 function stepBlockIssues(steps: z.infer<typeof serverScheduleStepSchema>[]): {
@@ -121,27 +166,11 @@ export default function StepsEditor({ schedule }: { schedule: z.infer<typeof ser
 
   const handleStepAddBranch = useCallback(
     async (step: z.infer<typeof serverScheduleStepSchema>, type: 'else_if' | 'else') => {
-      const steps = [...storeApi.getState().scheduleSteps].sort((a, b) => a.order - b.order);
+      const steps = sortSteps(storeApi.getState().scheduleSteps);
       const startIndex = steps.findIndex((s) => s.uuid === step.uuid);
       if (startIndex === -1) return;
 
-      let insertIndex = steps.length;
-      let depth = 0;
-      for (let i = startIndex + 1; i < steps.length; i++) {
-        const actionType = steps[i].action.type;
-
-        if (actionType === 'if') depth++;
-        else if (actionType === 'end_if') {
-          if (depth === 0) {
-            insertIndex = i;
-            break;
-          }
-          depth--;
-        } else if (depth === 0 && type === 'else_if' && (actionType === 'else_if' || actionType === 'else')) {
-          insertIndex = i;
-          break;
-        }
-      }
+      const insertIndex = findBlockEnd(steps, startIndex, type === 'else_if');
 
       try {
         const created = await createScheduleStep(server.uuid, schedule.uuid, {
@@ -149,10 +178,7 @@ export default function StepsEditor({ schedule }: { schedule: z.infer<typeof ser
           action: scheduleStepDefaultMapping[type],
         });
 
-        const reordered = [...steps.slice(0, insertIndex), created, ...steps.slice(insertIndex)].map((s, index) => ({
-          ...s,
-          order: index + 1,
-        }));
+        const reordered = insertSteps(steps, insertIndex, [created]);
         setScheduleSteps(reordered);
         addToast(t('pages.server.schedules.toast.step.created', {}), 'success');
 
@@ -163,6 +189,45 @@ export default function StepsEditor({ schedule }: { schedule: z.infer<typeof ser
         );
       } catch (err) {
         addToast(httpErrorToHuman(err), 'error');
+      }
+    },
+    [server.uuid, schedule.uuid, storeApi, setScheduleSteps, addToast, t],
+  );
+
+  const handleStepDuplicate = useCallback(
+    async (step: z.infer<typeof serverScheduleStepSchema>) => {
+      const created: z.infer<typeof serverScheduleStepSchema>[] = [];
+      let steps = sortSteps(storeApi.getState().scheduleSteps);
+
+      try {
+        created.push(await duplicateScheduleStep(server.uuid, schedule.uuid, step.uuid));
+        if (step.action.type === 'if') {
+          created.push(
+            await createScheduleStep(server.uuid, schedule.uuid, {
+              order: step.order + 1,
+              action: { type: 'end_if' },
+            }),
+          );
+        }
+
+        steps = sortSteps(storeApi.getState().scheduleSteps);
+        const sourceIndex = steps.findIndex((s) => s.uuid === step.uuid);
+        const reordered = insertSteps(
+          steps,
+          sourceIndex === -1 ? steps.length : duplicateInsertIndex(steps, sourceIndex),
+          created,
+        );
+        setScheduleSteps(reordered);
+
+        await updateScheduleStepsOrder(
+          server.uuid,
+          schedule.uuid,
+          reordered.map((s) => s.uuid),
+        );
+        addToast(t('pages.server.schedules.toast.step.duplicated', {}), 'success');
+      } catch (err) {
+        addToast(httpErrorToHuman(err), 'error');
+        if (created.length > 0) setScheduleSteps([...steps, ...created]);
       }
     },
     [server.uuid, schedule.uuid, storeApi, setScheduleSteps, addToast, t],
@@ -201,7 +266,7 @@ export default function StepsEditor({ schedule }: { schedule: z.infer<typeof ser
     [server.uuid, schedule.uuid, scheduleSteps, setScheduleSteps, addToast],
   );
 
-  const sortedSteps = useMemo(() => [...scheduleSteps].sort((a, b) => a.order - b.order), [scheduleSteps]);
+  const sortedSteps = useMemo(() => sortSteps(scheduleSteps), [scheduleSteps]);
   const blockIssues = useMemo(() => stepBlockIssues(sortedSteps), [sortedSteps]);
   const variableIssues = useMemo(() => analyzeScheduleVariables(schedule, sortedSteps).steps, [schedule, sortedSteps]);
 
@@ -332,7 +397,7 @@ export default function StepsEditor({ schedule }: { schedule: z.infer<typeof ser
                             variableIssues={variableIssues.get(step.id)}
                             onStepUpdate={handleStepUpdate}
                             onStepDelete={handleStepDelete}
-                            onStepDuplicate={handleStepCreate}
+                            onStepDuplicate={handleStepDuplicate}
                             onStepAddBranch={handleStepAddBranch}
                             canAddElse={canAddElseMap.get(step.id) ?? false}
                             remainingSteps={remainingSteps}

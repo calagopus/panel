@@ -1,6 +1,6 @@
 import { useMergedRef } from '@mantine/hooks';
 import classNames from 'classnames';
-import { RefObject, useId } from 'react';
+import { RefObject, useEffect, useId, useRef } from 'react';
 import { FileEditorActionContext } from 'shared/src/registries/pages/server/files';
 import { useShallow } from 'zustand/react/shallow';
 import MonacoEditor from '@/elements/editors/MonacoEditor.tsx';
@@ -82,6 +82,10 @@ export default function FileEditorContent({
       markdownPreviewMode: state.markdownPreviewMode,
     })),
   );
+  const handleContentChangeRef = useRef(handleContentChange);
+  useEffect(() => {
+    handleContentChangeRef.current = handleContentChange;
+  });
   const mergedContainerRef = useMergedRef(containerRef, useEditorFontSizeZoom());
   const wide = usePageBreakpoint('md');
   const markdownPreview = !matchedFileEditorAction && action === 'edit' && isMarkdownFile(fileName);
@@ -126,7 +130,7 @@ export default function FileEditorContent({
           editorRef.current = editor;
           attachEditor(editor);
           editor.onDidChangeModelContent(() => {
-            handleContentChange(editor.getValue());
+            handleContentChangeRef.current(editor.getValue());
           });
           addEditorSaveAction(editor, monaco, t('common.button.save', {}), () => saveShortcutRef.current());
           registerTomlLanguage(monaco);

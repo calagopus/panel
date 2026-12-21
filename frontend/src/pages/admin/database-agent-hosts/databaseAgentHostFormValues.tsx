@@ -53,11 +53,13 @@ const typeEnabled = (type: string) => (values: DatabaseAgentHostFormValues) =>
 export function useDatabaseAgentHostFormFields({
   urlValue,
   backupConfigurations,
+  canReadBackupConfigurations = true,
 }: {
   urlValue: string;
   backupConfigurations: ReturnType<
     typeof useInfiniteSearchableResource<z.infer<typeof adminBackupConfigurationSchema>>
   >;
+  canReadBackupConfigurations?: boolean;
 }): FieldDef<DatabaseAgentHostFormValues>[] {
   const { t } = useTranslations();
 
@@ -122,6 +124,7 @@ export function useDatabaseAgentHostFormFields({
         infiniteScroll: backupConfigurations.infiniteScroll,
         allowDeselect: true,
         clearable: true,
+        disabled: !canReadBackupConfigurations,
         loading: backupConfigurations.loading,
       },
     },

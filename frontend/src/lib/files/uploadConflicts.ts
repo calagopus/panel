@@ -6,7 +6,6 @@ import { serverDirectoryEntrySchema } from '@/lib/schemas/server/files.ts';
 type DirectoryEntry = z.infer<typeof serverDirectoryEntrySchema>;
 
 const STAT_CHUNK_SIZE = 250;
-const MAX_CHECKED_FILES = 1000;
 
 export type UploadConflict =
   | { kind: 'file'; path: string; entry: DirectoryEntry; file: File }
@@ -41,8 +40,7 @@ export async function findUploadConflicts(
     }
   }
 
-  const names = Array.from(folders.keys());
-  if (individual.size <= MAX_CHECKED_FILES) names.push(...individual.keys());
+  const names = [...folders.keys(), ...individual.keys()];
   if (names.length === 0) return [];
 
   const entries: DirectoryEntry[] = [];
@@ -91,7 +89,7 @@ export function applyUploadResolutions(
       continue;
     }
 
-    const renamed = renames[key];
+    const renamed = Object.hasOwn(renames, key) ? renames[key] : null;
     if (!renamed) continue;
 
     resolved.push(withUploadPath(file, slash === -1 ? renamed : renamed + path.slice(slash)));

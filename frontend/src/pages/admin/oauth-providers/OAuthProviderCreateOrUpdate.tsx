@@ -54,6 +54,7 @@ export default function OAuthProviderCreateOrUpdate({
   const isRootAdmin = !!user?.admin;
 
   const [isValid, setIsValid] = useState(false);
+  const [tokenUrl, setTokenUrl] = useState(contextOAuthProvider?.tokenUrl ?? '');
   const [openModal, setOpenModal] = useState<'delete' | 'duplicate' | 'discover' | null>(null);
 
   const form = useFormEngine<OAuthFormValues>('admin.oAuthProviders.createOrUpdate', {
@@ -62,6 +63,7 @@ export default function OAuthProviderCreateOrUpdate({
     initialValues: oauthProviderEmptyFormValues,
     onValuesChange: () => setIsValid(form.isValid()),
   });
+  form.watch('tokenUrl', ({ value }) => setTokenUrl(value));
 
   const { loading, doCreateOrUpdate, doDelete } = useResourceForm<
     OAuthFormValues,
@@ -98,8 +100,7 @@ export default function OAuthProviderCreateOrUpdate({
   const { fieldsTop, fieldsMain } = useOAuthProviderFormFields({
     lockIdentity: !isRootAdmin && !!contextOAuthProvider,
     lockApiLinkable: !isRootAdmin,
-    clientSecretKept:
-      !!contextOAuthProvider?.clientSecret && sameUrlOrigin(form.values.tokenUrl, contextOAuthProvider.tokenUrl),
+    clientSecretKept: !!contextOAuthProvider?.clientSecret && sameUrlOrigin(tokenUrl, contextOAuthProvider.tokenUrl),
   });
 
   return (

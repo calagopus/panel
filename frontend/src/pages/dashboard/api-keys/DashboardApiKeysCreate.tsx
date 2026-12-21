@@ -19,7 +19,7 @@ import { useAccountLimit } from '@/plugins/useAccountLimit.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import ApiKeyRedirectShell, { ApiKeyRedirectDone } from './ApiKeyRedirectShell.tsx';
-import { PERMISSION_GROUPS } from './redirectParams.ts';
+import { callbackUrlLabel, PERMISSION_GROUPS } from './redirectParams.ts';
 import { RequestedPermissionGroups } from './RequestedPermissions.tsx';
 import { useApiKeyRedirectParams } from './useApiKeyRedirectParams.ts';
 
@@ -99,7 +99,7 @@ export default function DashboardApiKeysCreate() {
             )}
             {callbackUrl && (
               <Alert color='yellow' icon={faExclamationTriangle}>
-                {t('pages.account.apiKeys.create.alert.callbackUrl', { url: callbackUrl.origin }).md()}
+                {t('pages.account.apiKeys.create.alert.callbackUrl', { url: callbackUrlLabel(callbackUrl) }).md()}
               </Alert>
             )}
 

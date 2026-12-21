@@ -1,4 +1,4 @@
-import { MouseEvent, useCallback, useState } from 'react';
+import { MouseEvent, useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { ObjectSet } from '@/lib/objectSet.ts';
 import { serverSchema } from '@/lib/schemas/server/server.ts';
@@ -8,9 +8,19 @@ type Server = z.infer<typeof serverSchema>;
 
 const emptySelection = () => new ObjectSet<Server, 'uuid'>('uuid');
 
-export function useServerSelection() {
+export function useServerSelection(items?: readonly Server[]) {
   const [selected, setSelected] = useState(emptySelection);
   const sKeyPressedRef = useSelectKeyHeld();
+
+  useEffect(() => {
+    if (!items) return;
+
+    setSelected((previous) => {
+      const visible = items.filter((server) => previous.has(server));
+
+      return visible.length === previous.size ? previous : emptySelection().add(...visible);
+    });
+  }, [items]);
 
   const toggleMany = useCallback((servers: Server[], isSelected: boolean) => {
     setSelected((previous) => {

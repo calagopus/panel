@@ -1,6 +1,6 @@
 import { ModalProps } from '@mantine/core';
 import { load } from 'js-yaml';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import YamlEditor from '@/elements/editors/YamlEditor.tsx';
@@ -13,22 +13,29 @@ export interface BulkYamlConfigLabels {
   title: string;
   applyButton: string;
   applied: (count: number) => string;
+  appliedPartial?: (applied: number, failed: number) => string;
 }
 
 export default function BulkYamlConfigModal({
   applyFn,
   onApplied,
+  selectedCount,
   labels,
   ...props
 }: Omit<ModalProps, 'children'> & {
   applyFn: (config: object) => Promise<{ applied: number; ignoredPaths: string[] }>;
   onApplied: () => void;
+  selectedCount?: number;
   labels: BulkYamlConfigLabels;
 }) {
   const { t } = useTranslations();
   const { addToast } = useToast();
   const [yaml, setYaml] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!props.opened) setYaml('');
+  }, [props.opened]);
 
   const doApply = () => {
     let parsed: object;
@@ -42,10 +49,20 @@ export default function BulkYamlConfigModal({
     setLoading(true);
     applyFn(parsed)
       .then(({ applied, ignoredPaths }) => {
-        addToast(labels.applied(applied), 'success');
+        const failed = Math.max((selectedCount ?? applied) - applied, 0);
+        if (failed > 0) {
+          addToast(
+            labels.appliedPartial?.(applied, failed) ?? labels.applied(applied),
+            applied === 0 ? 'error' : 'warning',
+          );
+        } else {
+          addToast(labels.applied(applied), 'success');
+        }
         if (ignoredPaths.length > 0) {
           addToast(t('elements.lockedConfigPaths.toast.ignored', { paths: ignoredPaths.join(', ') }), 'warning');
         }
+        if (failed > 0 && applied === 0) return;
+
         onApplied();
         props.onClose();
       })

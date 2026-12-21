@@ -1,12 +1,13 @@
 import { AxiosError } from 'axios';
 import { basename, join } from 'pathe';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import querySqliteFile from '@/api/server/files/querySqliteFile.ts';
 import sendPowerAction from '@/api/server/sendPowerAction.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { createSqliteExplorerApi } from '@/lib/files/sqliteExplorer.ts';
@@ -24,9 +25,27 @@ interface FileSqliteQueryProps {
 }
 
 export default function FileSqliteQuery({ filePath: filePathProp, onMissing }: FileSqliteQueryProps) {
-  const server = useServerStore((state) => state.server);
+  const { t } = useTranslations();
+  const serverUuid = useServerStore((state) => state.server.uuid);
   const [searchParams] = useSearchParams();
-  const canQueryRaw = useServerCan('files.query-raw');
+  const canQuery = useServerCan(['files.read-content', 'files.query-raw'], false);
+
+  if (!canQuery) {
+    return (
+      <ScreenBlock
+        title={t('elements.screenBlock.permissionDenied.title', {})}
+        content={t('elements.screenBlock.permissionDenied.content', {})}
+      />
+    );
+  }
+
+  const filePath = filePathProp ?? join(searchParams.get('directory') || '/', searchParams.get('file') || '');
+
+  return <SqliteExplorer key={`${serverUuid}:${filePath}`} filePath={filePath} onMissing={onMissing} />;
+}
+
+function SqliteExplorer({ filePath, onMissing }: { filePath: string; onMissing?: () => void }) {
+  const server = useServerStore((state) => state.server);
   const canUpdate = useServerCan('files.update');
   const canStop = useServerCan('control.stop');
   const { t } = useTranslations();
@@ -41,14 +60,17 @@ export default function FileSqliteQuery({ filePath: filePathProp, onMissing }: F
       .finally(() => setStopping(false));
   };
 
-  const filePath = filePathProp ?? join(searchParams.get('directory') || '/', searchParams.get('file') || '');
+  const onMissingRef = useRef(onMissing);
+  useEffect(() => {
+    onMissingRef.current = onMissing;
+  }, [onMissing]);
 
   const runQuery = async (data: Parameters<typeof querySqliteFile>[1]) => {
     try {
       return await querySqliteFile(server.uuid, data);
     } catch (error) {
-      if (error instanceof AxiosError && error.response?.status === 404 && onMissing) {
-        onMissing();
+      if (error instanceof AxiosError && error.response?.status === 404 && onMissingRef.current) {
+        onMissingRef.current();
         return [];
       }
 
@@ -72,13 +94,13 @@ export default function FileSqliteQuery({ filePath: filePathProp, onMissing }: F
           rows: [...queryKeys.server(server.uuid).files.all(), 'sqlite', filePath, 'rows'],
           columnTypes: [...queryKeys.server(server.uuid).files.all(), 'sqlite', filePath, 'column-types'],
         },
-        can: (action) => (action === 'query-raw' ? canQueryRaw : canQueryRaw && canUpdate),
+        can: (action) => action === 'query-raw' || canUpdate,
         engine: 'sqlite',
         typeLabel: 'SQLite',
         name: basename(filePath),
       }}
     >
-      {canQueryRaw && canUpdate && serverState !== 'offline' && (
+      {canUpdate && serverState !== 'offline' && (
         <Alert color='yellow' mb='sm'>
           <Group justify='space-between' wrap='nowrap'>
             <Text size='sm'>{t('pages.server.files.sqlite.serverRunning', {})}</Text>
@@ -96,7 +118,7 @@ export default function FileSqliteQuery({ filePath: filePathProp, onMissing }: F
           </Group>
         </Alert>
       )}
-      <DatabaseExplorer key={filePath} />
+      <DatabaseExplorer />
     </DatabaseExplorerContext.Provider>
   );
 }

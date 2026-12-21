@@ -6,6 +6,7 @@ import {
   faPlug,
   faStopwatch,
   faTrash,
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ import Badge from '@/elements/data-display/Badge.tsx';
 import StatCard from '@/elements/data-display/StatCard.tsx';
 import Table, { TableData, TableHeaderProps, TableRow } from '@/elements/data-display/Table.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import Alert from '@/elements/feedback/Alert.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -141,6 +143,7 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
   const { addToast } = useToast();
 
   const [live, setLive] = useState<z.infer<typeof adminNodeTunnelMetricsSchema> | null>(null);
+  const [connectionLost, setConnectionLost] = useState(false);
 
   const {
     data: initial,
@@ -152,13 +155,16 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
     queryFn: () => getNodeTunnelMetrics(nodeUuid),
   });
 
-  useWebsocket({
+  const { status } = useWebsocket({
     path: `/api/admin/nodes/${nodeUuid}/tunnel/metrics/ws`,
     schema: adminNodeTunnelMetricsSchema,
     reconnectDelay: 5000,
-    onMessage: setLive,
+    onMessage: (metrics) => {
+      setLive(metrics);
+      setConnectionLost(false);
+    },
     onConnectionLost: () => {
-      setLive(null);
+      setConnectionLost(true);
       addToast(t('pages.admin.nodes.tabs.tunnel.page.toast.connectionLost', {}), 'error');
     },
   });
@@ -179,6 +185,12 @@ export default function AdminNodeTunnelMetrics({ nodeUuid }: { nodeUuid: string 
 
   return (
     <Stack>
+      {(connectionLost || status === 'disconnected') && (
+        <Alert color='yellow' icon={faTriangleExclamation}>
+          {t('pages.admin.nodes.tabs.tunnel.page.metrics.stale', {})}
+        </Alert>
+      )}
+
       <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4'>
         <StatCard
           icon={faDiagramProject}

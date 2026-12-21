@@ -99,6 +99,7 @@ const adminServerBaseOmit = adminServerSchema.omit({
 
 export const adminServerCreateSchema = z.lazy(() =>
   adminServerBaseOmit.extend({
+    name: z.string().min(3).max(255),
     startOnCompletion: z.boolean(),
     skipInstaller: z.boolean(),
     nodeUuid: z.string(),
@@ -124,9 +125,15 @@ export const adminServerDeploymentSchema = z.object({
 });
 
 export const adminServerCreateFormSchema = z.lazy(() =>
-  adminServerCreateSchema.unwrap().extend({
-    deployment: adminServerDeploymentSchema.nullable(),
-  }),
+  adminServerCreateSchema
+    .unwrap()
+    .extend({
+      deployment: adminServerDeploymentSchema.nullable(),
+    })
+    .refine((data) => !!data.deployment || !!data.nodeUuid, {
+      message: 'A node is required',
+      path: ['nodeUuid'],
+    }),
 );
 
 export const adminServerDeploySchema = z.lazy(() =>
@@ -142,6 +149,12 @@ export const adminServerUpdateSchema = z.lazy(() =>
     backupConfigurationUuid: z.uuid().nullable(),
     suspended: z.boolean().optional(),
     trash: serverTrashSettingsSchema.nullable().optional(),
+  }),
+);
+
+export const adminServerUpdateFormSchema = z.lazy(() =>
+  adminServerUpdateSchema.unwrap().extend({
+    nestUuid: z.string(),
   }),
 );
 
@@ -253,6 +266,7 @@ export type AdminServerCreate = z.infer<typeof adminServerCreateSchema>;
 export type AdminServerCreateForm = z.infer<typeof adminServerCreateFormSchema>;
 export type AdminServerDeploy = z.infer<typeof adminServerDeploySchema>;
 export type AdminServerUpdate = z.infer<typeof adminServerUpdateSchema>;
+export type AdminServerUpdateForm = z.infer<typeof adminServerUpdateFormSchema>;
 export type AdminServerBackup = z.infer<typeof adminServerBackupSchema>;
 export type AdminServerDatabase = z.infer<typeof adminServerDatabaseSchema>;
 export type AdminServerServerDatabase = z.infer<typeof adminServerServerDatabaseSchema>;

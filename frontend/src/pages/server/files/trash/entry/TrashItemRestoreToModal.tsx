@@ -109,7 +109,7 @@ export default function TrashItemRestoreToModal({ entry, targets, onFinished, ..
                 />
                 <FilePathPreview
                   label={(path) => tReact('pages.server.files.trash.modal.restoreTo.restoredAs', { path })}
-                  path={resolve('/', form.values.destination, form.values.names[i] ?? '')}
+                  path={resolve('/', form.values.destination, form.values.names[i]?.trim() ?? '')}
                 />
               </div>
             ))}

@@ -334,13 +334,14 @@ export const serverTrashSelectorSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('all') }),
 ]);
 
+export const serverTrashRestoreNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .refine((val) => !val.includes('/') && val !== '.' && val !== '..');
+
 export const serverTrashRestoreToSchema = z.object({
   destination: z.string().min(1).max(255),
-  names: z.array(
-    z
-      .string()
-      .min(1)
-      .max(255)
-      .refine((val) => !val.includes('/')),
-  ),
+  names: z.array(serverTrashRestoreNameSchema),
 });

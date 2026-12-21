@@ -1,6 +1,6 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import getDatabaseAgentHosts from '@/api/admin/database-agent-hosts/getDatabaseAgentHosts.ts';
 import createLocationDatabaseAgentHost from '@/api/admin/locations/database-agent-hosts/createLocationDatabaseAgentHost.ts';
@@ -32,6 +32,13 @@ export default function LocationDatabaseAgentHostCreateModal({
     fetcher: (page, search) => getDatabaseAgentHosts(page, search),
   });
 
+  useEffect(() => {
+    if (!props.opened) {
+      setDatabaseAgentHost(null);
+      databaseAgentHosts.setSearch('');
+    }
+  }, [props.opened]);
+
   const doCreate = () => {
     if (!databaseAgentHost) {
       return;
@@ -58,7 +65,7 @@ export default function LocationDatabaseAgentHostCreateModal({
         <Select
           withAsterisk
           label={t('common.form.databaseAgentHost', {})}
-          value={databaseAgentHost?.uuid}
+          value={databaseAgentHost?.uuid ?? null}
           onChange={(value) =>
             setDatabaseAgentHost(databaseAgentHosts.items.find((host) => host.uuid === value) ?? null)
           }

@@ -21,6 +21,7 @@ import Avatar from '@/elements/data-display/Avatar.tsx';
 import MonacoEditor from '@/elements/editors/MonacoEditor.tsx';
 import PierreEditor, { type PierreEditorHandle } from '@/elements/editors/PierreEditor.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
@@ -51,7 +52,9 @@ import { FileTreeEditorSelection, getFileTreeEditorDraftPath } from '@/pages/ser
 import FileTreeRevisionComparison, {
   type FileRevisionComparison,
 } from '@/pages/server/files/tree/FileTreeRevisionComparison.tsx';
+import { isActiveWindow } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
@@ -113,6 +116,8 @@ export default function FileTreeEditorTabContent({
     })),
   );
   const [loading, setLoading] = useState(!['new', 'sqlite'].includes(selection.action));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(draftContent !== undefined);
@@ -127,6 +132,7 @@ export default function FileTreeEditorTabContent({
   const [restoreOnConnect, setRestoreOnConnect] = useState<string | undefined>();
   const [blobContent, setBlobContent] = useState(new Blob());
   const contentRef = useRef('');
+  const blobContentRef = useRef(blobContent);
   const mountedRef = useRef(true);
   const instanceId = useId();
   const initialDraftContentRef = useRef(draftContent);
@@ -163,8 +169,19 @@ export default function FileTreeEditorTabContent({
     workspace: { paneId, paneIndex, paneCount, active },
   };
   const matchedAction = findFileEditorAction(selection.action);
-  const editableText =
-    selection.action === 'new' || selection.action === 'edit' || matchedAction?.contentType === 'string';
+  const blobAction = matchedAction?.contentType === 'blob';
+  const editable = selection.action === 'new' || selection.action === 'edit' || !!matchedAction;
+  const [hadStoredDraft] = useState(
+    () =>
+      (selection.action === 'edit' || matchedAction?.contentType === 'string') &&
+      !blobAction &&
+      readFileDraft(server.uuid, draftPath) !== null,
+  );
+  const draftUnresolved = pendingDraft !== null || (hadStoredDraft && (loading || loadError !== null));
+  const updateBlobContent = (value: Blob) => {
+    blobContentRef.current = value;
+    setBlobContent(value);
+  };
   const reportFileError = (error: unknown) => {
     if (error instanceof AxiosError && error.response?.status === 404) {
       onMissingRef.current(tabId);
@@ -182,7 +199,7 @@ export default function FileTreeEditorTabContent({
   const compressed = !selection.file.editable && selection.file.innerEditable;
   const writable = selection.writable && !compressed;
   const collab = useFileCollab({
-    enabled: selection.action === 'edit' && selection.primary && !compressed && !loading,
+    enabled: selection.action === 'edit' && selection.primary && !compressed && !loading && loadError === null,
     engine: editorEngine,
     filePath,
     restoreContent:
@@ -199,14 +216,21 @@ export default function FileTreeEditorTabContent({
       setDirty(serverDirty);
       if (!pendingDraft) publishDraft(contentRef.current, serverDirty);
     },
-    onSaved: () => {
-      setSavedContent(contentRef.current);
-      setDirty(false);
-      publishDraft(contentRef.current, false);
+    onSaved: ({ savedContent }) => {
+      const stillDirty = savedContent !== undefined;
+      setSavedContent(savedContent ?? contentRef.current);
+      setDirty(stillDirty);
+      publishDraft(contentRef.current, stillDirty);
 
       if (stopCollabSave()) {
         addToast(t('pages.server.files.toast.fileSaved', {}), 'success');
       }
+    },
+    onSaveLost: (content) => {
+      stopCollabSave();
+      persistDraft(draftPath, content, { dirty: true });
+      setPendingDraft({ content, hashMismatch: true });
+      addToast(t('pages.server.files.toast.collabSaveLost', {}), 'error');
     },
     onConflict: (conflict) => {
       if (!conflict || !collabSavingRef.current) return;
@@ -217,8 +241,8 @@ export default function FileTreeEditorTabContent({
       addToast(message, 'error');
     },
   });
-  const contentWritable = writable && (collab.active ? canUpdate : canCreate);
-  const canEdit = contentWritable && editableText;
+  const contentWritable = writable && loadError === null && (collab.active ? canUpdate : canCreate);
+  const canEdit = contentWritable && editable;
   const canSave =
     canEdit &&
     revisionComparison?.previousRevisionId === undefined &&
@@ -229,8 +253,8 @@ export default function FileTreeEditorTabContent({
   }, [collab.active]);
 
   useEffect(() => {
-    onDirtyChange(tabId, dirty);
-  }, [tabId, dirty, onDirtyChange]);
+    onDirtyChange(tabId, dirty || draftUnresolved);
+  }, [tabId, dirty, draftUnresolved, onDirtyChange]);
 
   useEffect(() => {
     if (visible && !wasVisibleRef.current && active) focusEditorRef.current?.();
@@ -242,7 +266,8 @@ export default function FileTreeEditorTabContent({
       setDirty(nextDirty);
       contentRef.current = '';
       setContent('');
-      setBlobContent(new Blob());
+      updateBlobContent(new Blob());
+      setLoadError(null);
     };
 
     if (selection.action === 'sqlite') {
@@ -268,7 +293,7 @@ export default function FileTreeEditorTabContent({
 
     trackActivity(getFileContent(server.uuid, filePath))
       .then(async (blob) => {
-        if (matchedAction?.contentType === 'blob') return blob;
+        if (cancelled || matchedAction?.contentType === 'blob') return blob;
         if (selection.action === 'image' || selection.action === 'audio') {
           nextMediaUrl = URL.createObjectURL(blob);
           return nextMediaUrl;
@@ -279,7 +304,7 @@ export default function FileTreeEditorTabContent({
         if (cancelled) return;
 
         if (loaded instanceof Blob) {
-          setBlobContent(loaded);
+          updateBlobContent(loaded);
         } else if (selection.action === 'image' || selection.action === 'audio') {
           setContent(loaded);
         } else {
@@ -304,8 +329,10 @@ export default function FileTreeEditorTabContent({
           setContent(draft);
           setDirty(true);
           addToast(httpErrorToHuman(error), 'error');
+        } else if (error instanceof AxiosError && error.response?.status === 404) {
+          onMissingRef.current(tabId);
         } else {
-          reportFileError(error);
+          setLoadError(httpErrorToHuman(error));
         }
       })
       .finally(() => {
@@ -316,7 +343,7 @@ export default function FileTreeEditorTabContent({
       cancelled = true;
       if (nextMediaUrl) URL.revokeObjectURL(nextMediaUrl);
     };
-  }, [server.uuid, filePath, selection.action, matchedAction?.contentType, addToast, tabId]);
+  }, [server.uuid, filePath, selection.action, matchedAction?.contentType, addToast, tabId, loadAttempt]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -380,14 +407,18 @@ export default function FileTreeEditorTabContent({
     if (collabActiveRef.current && beginCollabSave()) return;
 
     setSaving(true);
-    const submittedContent = contentRef.current;
+    const submittedContent = blobAction ? blobContentRef.current : contentRef.current;
     try {
       await saveFileContent(server.uuid, filePath, submittedContent);
       if (!mountedRef.current) return;
-      setSavedContent(submittedContent);
-      const stillDirty = hasChanges(contentRef.current);
-      setDirty(stillDirty);
-      publishDraft(contentRef.current, stillDirty);
+      if (typeof submittedContent === 'string') {
+        setSavedContent(submittedContent);
+        const stillDirty = hasChanges(contentRef.current);
+        setDirty(stillDirty);
+        publishDraft(contentRef.current, stillDirty);
+      } else {
+        setDirty(blobContentRef.current !== submittedContent);
+      }
       addToast(t('pages.server.files.toast.fileSaved', {}), 'success');
     } catch (error) {
       if (!mountedRef.current) return;
@@ -419,19 +450,28 @@ export default function FileTreeEditorTabContent({
 
     setLoading(true);
     try {
-      const loaded = await getFileContent(server.uuid, filePath).then((blob) => blob.text());
-      setSavedContent(loaded);
-      replaceEditorContent(loaded, false);
+      const blob = await getFileContent(server.uuid, filePath);
+      if (blobAction) {
+        updateBlobContent(blob);
+        setDirty(false);
+      } else {
+        const loaded = await blob.text();
+        setSavedContent(loaded);
+        replaceEditorContent(loaded, false);
+      }
     } catch (error) {
       reportFileError(error);
     }
     setLoading(false);
   };
 
+  const { id: windowId } = useCurrentWindow();
+
   useEffect(() => {
     if (!active || !canSave || editorEngine !== 'pierre') return;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isActiveWindow(windowId)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         saveRef.current();
@@ -440,7 +480,7 @@ export default function FileTreeEditorTabContent({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, canSave, editorEngine]);
+  }, [active, canSave, editorEngine, windowId]);
 
   useFileEditorQuickActions({
     enabled: active,
@@ -666,6 +706,8 @@ export default function FileTreeEditorTabContent({
             <div className='flex h-full items-center justify-center'>
               <Spinner size={48} />
             </div>
+          ) : loadError !== null ? (
+            <ErrorState error={loadError} onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
           ) : unavailableAction ? (
             <div className='p-4'>
               <Alert color='yellow'>{t('pages.server.files.tree.noEditorAvailable', {})}</Alert>
@@ -686,7 +728,7 @@ export default function FileTreeEditorTabContent({
           ) : matchedAction?.contentType === 'blob' ? (
             <matchedAction.content
               content={blobContent}
-              setContent={setBlobContent}
+              setContent={updateBlobContent}
               dirty={dirty}
               setDirty={setDirty}
               readOnly={!contentWritable}

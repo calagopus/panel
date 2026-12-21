@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { countryFlagCodes } from 'virtual:country-flags';
 import { z } from 'zod';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
@@ -30,6 +31,15 @@ export function useLocationFormFields(
   canReadBackupConfigurations: boolean,
 ): FieldDef<LocationFormValues>[] {
   const { t, language } = useTranslations();
+
+  const flagOptions = useMemo(() => {
+    const regionNames = new Intl.DisplayNames([language], { type: 'region' });
+
+    return countryFlagCodes.map((countryCode) => ({
+      label: regionNames.of(countryCode.toUpperCase()) || countryCode,
+      value: countryCode,
+    }));
+  }, [language]);
 
   return [
     { type: 'text', name: 'name', label: t('common.form.name', {}), required: true },
@@ -64,13 +74,7 @@ export function useLocationFormFields(
               <span className='truncate'>{option.label}</span>
             </div>
           )}
-          data={countryFlagCodes.map((countryCode) => {
-            const regionNames = new Intl.DisplayNames([language], { type: 'region' });
-            return {
-              label: regionNames.of(countryCode.toUpperCase()) || countryCode,
-              value: countryCode,
-            };
-          })}
+          data={flagOptions}
           clearable
           searchable
           key={f.key('flag')}

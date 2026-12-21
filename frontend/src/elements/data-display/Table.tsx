@@ -17,8 +17,9 @@ import Checkbox from '@/elements/input/Checkbox.tsx';
 import Select from '@/elements/input/Select.tsx';
 import { isOverlayKeyEvent } from '@/lib/dom/overlayFocus.ts';
 import { type LazyString, resolveString } from '@/lib/lazy.ts';
-import { matchesShortcut } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
+import { isActiveWindow, matchesShortcut } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { TABLE_PER_PAGE_OPTIONS } from '@/plugins/resource/useTablePerPage.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 import { getTranslations, useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export interface TableHeaderProps {
@@ -105,16 +106,20 @@ interface PaginationProps<T> {
   data: Pagination<T>;
   onPageSelect: (page: number) => void;
   onPerPageSelect?: (perPage: number) => void;
+  error?: string | null;
 }
 
 export function Pagination<T>({
   data,
   onPageSelect,
   onPerPageSelect,
+  error,
   withShortcuts = true,
   ...props
 }: PaginationProps<T> & { withShortcuts?: boolean } & GroupProps) {
   const { t } = useTranslations();
+
+  const { id: windowId } = useCurrentWindow();
 
   const [pendingPage, setPendingPage] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -126,6 +131,14 @@ export function Pagination<T>({
     setPendingPage(null);
   }, [data.page]);
 
+  useEffect(() => {
+    if (!error || pendingPage === null) return;
+
+    // hand the page back to the parent too, otherwise selecting the failed page again would not refetch it
+    setPendingPage(null);
+    onPageSelect(data.page);
+  }, [error]);
+
   const setPage = (page: number) => {
     if (page < 1 || page > totalPages || page === currentPage) {
       return;
@@ -136,9 +149,11 @@ export function Pagination<T>({
   };
 
   useEffect(() => {
-    if (!withShortcuts) return;
+    if (!withShortcuts || totalPages <= 1) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isActiveWindow(windowId)) return;
+
       const target = event.target as HTMLElement;
       const isInputFocused =
         target.tagName === 'INPUT' ||
@@ -147,6 +162,8 @@ export function Pagination<T>({
         target.isContentEditable;
 
       if (isInputFocused || isOverlayKeyEvent(event, rootRef.current)) return;
+      // paginations inside collapsed sections stay mounted
+      if (!rootRef.current?.checkVisibility()) return;
 
       if (matchesShortcut(event, 'table.firstPage')) {
         event.preventDefault();
@@ -167,7 +184,7 @@ export function Pagination<T>({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [currentPage, totalPages, withShortcuts]);
+  }, [currentPage, totalPages, withShortcuts, onPageSelect, windowId]);
 
   const isFirstPage = currentPage === 1;
   const isLastPage = currentPage >= totalPages;

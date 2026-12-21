@@ -58,9 +58,14 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
   const registry = window.extensionContext.extensionRegistry.pages.server.console.crashes;
   const exitCodeLabel = useExitCodeLabel();
 
-  const { data: log } = useResource({
+  const {
+    data: log,
+    error,
+    refetch,
+  } = useResource({
     queryKey: queryKeys.server(server.uuid).crashes.log(crash.id),
     queryFn: () => getCrashLog(server.uuid, crash.id),
+    silent: true,
   });
   const lines = useMemo(() => {
     const split = log ? log.replace(/\n$/, '').split('\n') : [];
@@ -140,14 +145,20 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
         name='console-crashes-detail-prepended'
         props={detailProps}
       />
-      <div className='flex flex-col flex-1 min-h-0 relative p-2 font-mono text-sm'>
-        {log === undefined && (
-          <div className='absolute inset-0 z-10 flex items-center justify-center'>
-            <Spinner />
-          </div>
-        )}
-        <LogTerminal key={crash.id} lines={lines} xterm={{ registry: registry.xterm, props: { crash } }} />
-      </div>
+      {error && log === undefined ? (
+        <div className='flex flex-1 items-center justify-center'>
+          <ErrorState error={httpErrorToHuman(error)} onRetry={refetch} />
+        </div>
+      ) : (
+        <div className='flex flex-col flex-1 min-h-0 relative p-2 font-mono text-sm'>
+          {log === undefined && (
+            <div className='absolute inset-0 z-10 flex items-center justify-center'>
+              <Spinner />
+            </div>
+          )}
+          <LogTerminal key={crash.id} lines={lines} xterm={{ registry: registry.xterm, props: { crash } }} />
+        </div>
+      )}
       <ExtensionSlot
         components={registry.detailComponents.appendedComponents}
         name='console-crashes-detail-appended'

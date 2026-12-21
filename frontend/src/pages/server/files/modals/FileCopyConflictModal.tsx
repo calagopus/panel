@@ -93,6 +93,26 @@ export default function FileCopyConflictModal({ conflicts, loading, onResolve, .
     [conflicts, resolutions, renames],
   );
 
+  const renameTarget = (conflict: FileConflict) => {
+    const name = (renames[conflictKey(conflict)] ?? '').trim();
+    return name.startsWith('/') ? name : join(dirname(conflict.to), name);
+  };
+
+  const duplicateTargets = useMemo(() => {
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const conflict of conflicts) {
+      const resolution = resolutions[conflictKey(conflict)] ?? 'skip';
+      if (resolution === 'skip') continue;
+
+      const to = resolution === 'rename' ? renameTarget(conflict) : conflict.to;
+      const target = conflictKey({ ...conflict, to });
+      if (seen.has(target)) duplicates.add(target);
+      seen.add(target);
+    }
+    return duplicates;
+  }, [conflicts, resolutions, renames]);
+
   const actionCount = useMemo(
     () =>
       conflicts.filter((c) => resolutions[conflictKey(c)] === 'overwrite' || resolutions[conflictKey(c)] === 'rename')
@@ -109,10 +129,9 @@ export default function FileCopyConflictModal({ conflicts, loading, onResolve, .
       if (resolution === 'overwrite') {
         result.overwrite.push({ from: conflict.from, to: conflict.to, server: conflict.server?.uuid });
       } else if (resolution === 'rename') {
-        const name = renames[key].trim();
         result.rename.push({
           from: conflict.from,
-          to: name.startsWith('/') ? name : join(dirname(conflict.to), name),
+          to: renameTarget(conflict),
           server: conflict.server?.uuid,
         });
       }
@@ -179,6 +198,10 @@ export default function FileCopyConflictModal({ conflicts, loading, onResolve, .
                       size='xs'
                       label={t('common.form.newName', {})}
                       value={renames[conflictKey(conflict)] ?? ''}
+                      error={
+                        duplicateTargets.has(conflictKey({ ...conflict, to: renameTarget(conflict) })) &&
+                        t('pages.server.files.modal.massRename.preview.duplicate', {})
+                      }
                       onChange={(e) => setRenames((prev) => ({ ...prev, [conflictKey(conflict)]: e.target.value }))}
                     />
                   )}
@@ -190,7 +213,11 @@ export default function FileCopyConflictModal({ conflicts, loading, onResolve, .
       </Stack>
 
       <ModalFooter>
-        <Button loading={loading} disabled={actionCount === 0 || invalidRename} onClick={handleApply}>
+        <Button
+          loading={loading}
+          disabled={actionCount === 0 || invalidRename || duplicateTargets.size > 0}
+          onClick={handleApply}
+        >
           {t('pages.server.files.modal.copyConflict.confirm', { files: tItem('file', actionCount) })}
         </Button>
         <Button variant='default' onClick={props.onClose}>

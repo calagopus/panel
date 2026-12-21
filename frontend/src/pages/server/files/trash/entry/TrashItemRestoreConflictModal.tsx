@@ -16,7 +16,7 @@ import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { generateCopyName } from '@/lib/files/files.ts';
-import { serverTrashEntrySchema } from '@/lib/schemas/server/files.ts';
+import { serverTrashEntrySchema, serverTrashRestoreNameSchema } from '@/lib/schemas/server/files.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -57,7 +57,7 @@ export default function TrashItemRestoreConflictModal({ entry, conflicts, onReso
   const invalidRename = useMemo(
     () =>
       conflicts.some(
-        (c) => resolutions[c.path] === 'rename' && (!renames[c.path]?.trim() || renames[c.path].includes('/')),
+        (c) => resolutions[c.path] === 'rename' && !serverTrashRestoreNameSchema.safeParse(renames[c.path]).success,
       ),
     [conflicts, resolutions, renames],
   );

@@ -1,4 +1,4 @@
-import { faExclamationTriangle, faEye } from '@fortawesome/free-solid-svg-icons';
+import { faExclamationTriangle, faEye, faRotateRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { dump, load } from 'js-yaml';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -43,7 +43,12 @@ export default function AdminDatabaseAgentHostConfiguration({
   const canUpdate = useAdminCan('database-agent-hosts.update');
 
   const [apiPort, setApiPort] = useState(() => getUrlPortOr(databaseAgentHost.url, DATABASE_AGENT_DEFAULT_PORT));
-  const { data: hostToken } = useResource({
+  const {
+    data: hostToken,
+    loading: hostTokenLoading,
+    error: hostTokenError,
+    refetch: refetchHostToken,
+  } = useResource({
     queryKey: queryKeys.admin.databaseAgentHosts.token(databaseAgentHost.uuid),
     queryFn: useCallback(() => getDatabaseAgentHostToken(databaseAgentHost.uuid), [databaseAgentHost.uuid]),
     enabled: canReadToken,
@@ -86,18 +91,30 @@ export default function AdminDatabaseAgentHostConfiguration({
   const [yaml, setYaml] = useState<string | null>(null);
   const [liveConfig, setLiveConfig] = useState<Awaited<ReturnType<typeof getDatabaseAgentHostConfig>> | null>(null);
   const [liveConfigError, setLiveConfigError] = useState<string | null>(null);
+  const [liveConfigAttempt, setLiveConfigAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let stale = false;
+    setLiveConfig(null);
+    setYaml(null);
+    setLiveConfigError(null);
+
     getDatabaseAgentHostConfig(databaseAgentHost.uuid)
       .then((result) => {
+        if (stale) return;
+
         setLiveConfig(result);
         setYaml(dump(result.config, { lineWidth: -1 }));
       })
       .catch((err) => {
-        setLiveConfigError(httpErrorToHuman(err));
+        if (!stale) setLiveConfigError(httpErrorToHuman(err));
       });
-  }, [databaseAgentHost.uuid]);
+
+    return () => {
+      stale = true;
+    };
+  }, [databaseAgentHost.uuid, liveConfigAttempt]);
 
   const doSave = () => {
     if (!canUpdate || !liveConfig || yaml === null || liveConfigError !== null) return;
@@ -177,6 +194,9 @@ export default function AdminDatabaseAgentHostConfiguration({
               portMismatch={portMismatch}
               hostConfiguration={hostConfiguration}
               command={command}
+              tokenError={hostTokenError ? httpErrorToHuman(hostTokenError) : null}
+              tokenLoading={hostTokenLoading}
+              onTokenRetry={refetchHostToken}
               verifying={verifying}
               verifyResult={verifyResult}
               onVerify={doVerify}
@@ -204,7 +224,21 @@ export default function AdminDatabaseAgentHostConfiguration({
                   })
                 : null
             }
-            errorExtra={urlMissingPortHint}
+            errorExtra={
+              <>
+                {urlMissingPortHint}
+                <div>
+                  <Button
+                    variant='default'
+                    size='xs'
+                    leftSection={<FontAwesomeIcon icon={faRotateRight} />}
+                    onClick={() => setLiveConfigAttempt((attempt) => attempt + 1)}
+                  >
+                    {t('common.button.retry', {})}
+                  </Button>
+                </div>
+              </>
+            }
           />
         </Stack>
       )}

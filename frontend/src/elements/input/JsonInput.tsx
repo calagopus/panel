@@ -1,5 +1,5 @@
 import { Input, Text, UnstyledButton } from '@mantine/core';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import { makeComponentHookable } from 'shared';
 import TextArea from '@/elements/input/TextArea.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
@@ -25,12 +25,13 @@ interface JsonInputProps {
   // The parent form is uncontrolled, so the initial value arrives as `defaultValue`.
   defaultValue?: JsonValue;
   value?: JsonValue;
-  onChange: (value: JsonValue) => void;
+  onChange: (value: JsonValue | undefined) => void;
   error?: ReactNode;
 }
 
 function JsonInput({ label, withAsterisk, defaultValue, value: controlledValue, onChange, error }: JsonInputProps) {
   const { t } = useTranslations();
+  const id = useId();
 
   const initial = controlledValue ?? defaultValue ?? '';
   const [value, setValue] = useState<JsonValue>(initial);
@@ -62,10 +63,10 @@ function JsonInput({ label, withAsterisk, defaultValue, value: controlledValue, 
 
     if (next === 'json') {
       setDraft(JSON.stringify(value, null, 2));
-      setParseError(false);
-    } else {
-      commit(typeof value === 'string' ? value : JSON.stringify(value));
+    } else if (parseError) {
+      onChange(value);
     }
+    setParseError(false);
 
     setMode(next);
   };
@@ -73,18 +74,29 @@ function JsonInput({ label, withAsterisk, defaultValue, value: controlledValue, 
   const handleJsonChange = (text: string) => {
     setDraft(text);
 
+    let parsed: JsonValue;
     try {
-      commit(JSON.parse(text) as JsonValue);
-      setParseError(false);
+      parsed = JSON.parse(text) as JsonValue;
     } catch {
       setParseError(true);
+      onChange(undefined);
+      return;
     }
+
+    setParseError(false);
+    commit(parsed);
   };
 
   return (
     <Stack gap={4}>
       <Group justify='space-between' align='center' gap='xs' wrap='nowrap'>
-        {label ? <Input.Label required={withAsterisk}>{label}</Input.Label> : <span />}
+        {label ? (
+          <Input.Label htmlFor={id} required={withAsterisk}>
+            {label}
+          </Input.Label>
+        ) : (
+          <span />
+        )}
         <Group gap={6} wrap='nowrap' align='center'>
           {mode === 'json' && (
             <Text size='xs' fw={600} c={parseError ? 'red' : 'dimmed'}>
@@ -107,12 +119,14 @@ function JsonInput({ label, withAsterisk, defaultValue, value: controlledValue, 
 
       {mode === 'text' ? (
         <TextInput
+          id={id}
           value={typeof value === 'string' ? value : JSON.stringify(value)}
           onChange={(e) => commit(e.target.value)}
           error={error}
         />
       ) : (
         <TextArea
+          id={id}
           value={draft}
           onChange={(e) => handleJsonChange(e.target.value)}
           error={parseError ? t('common.elements.jsonInput.invalidJson', {}) : error}

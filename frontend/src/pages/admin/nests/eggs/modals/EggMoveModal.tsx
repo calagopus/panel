@@ -1,7 +1,7 @@
 import { faEgg } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ModalProps } from '@mantine/core';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import moveEgg from '@/api/admin/nests/eggs/moveEgg.ts';
@@ -36,6 +36,10 @@ export default function EggMoveModal({
   const [selectedNest, setSelectedNest] = useState<string | null>(null);
 
   const isBulk = eggs.length !== 1;
+
+  useEffect(() => {
+    if (props.opened) setSelectedNest(null);
+  }, [props.opened]);
 
   const doMove = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

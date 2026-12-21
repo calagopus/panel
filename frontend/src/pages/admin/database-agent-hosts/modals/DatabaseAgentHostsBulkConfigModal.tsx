@@ -21,6 +21,7 @@ export default function DatabaseAgentHostsBulkConfigModal({
       {...props}
       applyFn={(config) => updateDatabaseAgentHostsConfig(selectedHosts.keys(), config)}
       onApplied={() => setSelectedHosts(new ObjectSet('uuid'))}
+      selectedCount={selectedHosts.size}
       labels={{
         title: t('pages.admin.databaseAgentHosts.modal.bulkConfig.title', {
           hosts: tItem('databaseAgentHost', selectedHosts.size),
@@ -31,6 +32,11 @@ export default function DatabaseAgentHostsBulkConfigModal({
         applied: (applied) =>
           t('pages.admin.databaseAgentHosts.modal.bulkConfig.toast.applied', {
             hosts: tItem('databaseAgentHost', applied),
+          }),
+        appliedPartial: (applied, failed) =>
+          t('pages.admin.databaseAgentHosts.modal.bulkConfig.toast.appliedPartial', {
+            hosts: tItem('databaseAgentHost', applied),
+            failed,
           }),
       }}
     />

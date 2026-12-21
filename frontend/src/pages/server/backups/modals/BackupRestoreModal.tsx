@@ -1,5 +1,5 @@
 import { ModalProps } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -28,6 +28,13 @@ export default function BackupRestoreModal({ backup, ...props }: Props) {
   const [restoreStartup, setRestoreStartup] = useState(false);
   const [loading, setLoading] = useState(false);
   const hasStartupMetadata = Object.keys(backup.metadata).length > 0;
+
+  useEffect(() => {
+    if (!props.opened) return;
+
+    setTruncateDirectory(false);
+    setRestoreStartup(false);
+  }, [props.opened]);
 
   const doRestore = () => {
     setLoading(true);

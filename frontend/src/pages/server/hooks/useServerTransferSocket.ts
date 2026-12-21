@@ -43,9 +43,9 @@ export default function useServerTransferSocket() {
         getServer(serverStoreApi.getState().server.uuid)
           .then((data) => {
             updateServer(data);
-            updateServer({ isTransferring: false });
           })
-          .catch((e) => console.error(e));
+          .catch((e) => console.error(e))
+          .finally(() => updateServer({ isTransferring: false }));
       }, 5000);
     } else if (s === 'failure') {
       if (transferTimeoutRef.current !== null) {

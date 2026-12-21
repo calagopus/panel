@@ -1,6 +1,14 @@
 import { ZodType, z } from 'zod';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 import { eggConfigurationRouteItemSchema } from '../generic.ts';
+import { ruleMessage } from '../rules.ts';
+
+const portSchema = z.number().int().min(1).max(65535);
+
+const portRangeOrder = {
+  path: ['endPort'],
+  ...ruleMessage((t) => t('common.form.rule.portRangeOrder', {})),
+};
 
 export const adminEggConfigurationDeploymentRandomSchema = z.object({
   type: z.literal('random'),
@@ -8,18 +16,18 @@ export const adminEggConfigurationDeploymentRandomSchema = z.object({
 
 export const adminEggConfigurationDeploymentRangeSchema = z.object({
   type: z.literal('range'),
-  endPort: z.number().min(1).max(65535),
-  startPort: z.number().min(1).max(65535),
+  endPort: portSchema,
+  startPort: portSchema,
 });
 
 export const adminEggConfigurationDeploymentAddPrimarySchema = z.object({
   type: z.literal('add_primary'),
-  value: z.number().min(0),
+  value: z.number().int().min(0).max(65535),
 });
 
 export const adminEggConfigurationDeploymentSubtractPrimarySchema = z.object({
   type: z.literal('subtract_primary'),
-  value: z.number().min(0),
+  value: z.number().int().min(0).max(65535),
 });
 
 export const adminEggConfigurationDeploymentMultiplyPrimarySchema = z.object({
@@ -139,8 +147,8 @@ export const adminEggConfigurationSchema = z.looseObject({
         dedicated: z.boolean(),
         primary: z
           .object({
-            endPort: z.number().min(1).max(65535),
-            startPort: z.number().min(1).max(65535),
+            endPort: portSchema,
+            startPort: portSchema,
             assignToVariable: z.preprocess(nullableString, z.string().max(255).nullable()),
           })
           .nullable(),
@@ -148,8 +156,8 @@ export const adminEggConfigurationSchema = z.looseObject({
       userSelfAssign: z.object({
         enabled: z.boolean(),
         requirePrimaryAllocation: z.boolean(),
-        startPort: z.number().min(1).max(65535),
-        endPort: z.number().min(1).max(65535),
+        startPort: portSchema,
+        endPort: portSchema,
       }),
     })
     .nullable(),
@@ -177,11 +185,37 @@ export const adminEggConfigurationSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
-export const adminEggConfigurationUpdateSchema = z.lazy(() =>
-  adminEggConfigurationSchema.omit({
-    uuid: true,
-    created: true,
+const adminEggConfigurationAllocationsSchema = adminEggConfigurationSchema.shape.configAllocations.unwrap();
+const adminEggConfigurationAllocationsDeploymentSchema = adminEggConfigurationAllocationsSchema.shape.deployment;
+
+const adminEggConfigurationAllocationsInputSchema = adminEggConfigurationAllocationsSchema.extend({
+  deployment: adminEggConfigurationAllocationsDeploymentSchema.extend({
+    additional: z.array(
+      adminEggConfigurationDeploymentSchema.refine(
+        ({ mode }) => mode.type !== 'range' || mode.startPort <= mode.endPort,
+        { ...portRangeOrder, path: ['mode', 'endPort'] },
+      ),
+    ),
+    primary: adminEggConfigurationAllocationsDeploymentSchema.shape.primary
+      .unwrap()
+      .refine((primary) => primary.startPort <= primary.endPort, portRangeOrder)
+      .nullable(),
   }),
+  userSelfAssign: adminEggConfigurationAllocationsSchema.shape.userSelfAssign.refine(
+    (userSelfAssign) => userSelfAssign.startPort < userSelfAssign.endPort,
+    portRangeOrder,
+  ),
+});
+
+export const adminEggConfigurationUpdateSchema = z.lazy(() =>
+  adminEggConfigurationSchema
+    .omit({
+      uuid: true,
+      created: true,
+    })
+    .extend({
+      configAllocations: adminEggConfigurationAllocationsInputSchema.nullable(),
+    }),
 );
 
 export type AdminEggConfiguration = z.infer<typeof adminEggConfigurationSchema>;

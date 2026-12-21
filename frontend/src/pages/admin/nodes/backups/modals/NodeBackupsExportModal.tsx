@@ -72,7 +72,7 @@ export default function NodeBackupsExportModal({ node, backup, ...props }: Props
     exportNodeBackup(node.uuid, backup.uuid, {
       serverUuid: selectedServer.uuid,
       path: join(directory, `${name}${extension}`),
-      archiveFormat: format,
+      archiveFormat: streamingArchiveFormat.safeParse(forcedFormat).data ?? format,
       foreground: false,
     })
       .then(() => {

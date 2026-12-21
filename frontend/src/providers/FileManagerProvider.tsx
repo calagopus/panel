@@ -54,6 +54,7 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
     isFetching,
     isPlaceholderData,
     isFetchingNextPage,
+    isFetchNextPageError,
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
@@ -168,11 +169,12 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
     store.setState({
       hasNextPage: !!hasNextPage,
       isFetchingNextPage,
+      isFetchNextPageError,
       fetchNextPage: () => {
         fetchNextPage().catch((e) => console.error(e));
       },
     });
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   useEffect(() => {
     store.setState({ fileUploader });

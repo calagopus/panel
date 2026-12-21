@@ -29,9 +29,10 @@ export default function WebsocketHandler() {
 
   const socketRef = useRef<Websocket | null>(null);
   const connectingRef = useRef(false);
+  const connectAttemptRef = useRef(0);
   const updatingTokenRef = useRef(false);
   const tokenRefreshFailuresRef = useRef(0);
-  const expiryFailureCountedRef = useRef(false);
+  const refreshUnconfirmedRef = useRef(false);
   const prevIsTransferringRef = useRef(isTransferring);
 
   const uuidRef = useRef(uuid);
@@ -68,7 +69,7 @@ export default function WebsocketHandler() {
       .then((data) => {
         if (socketRef.current === socket) {
           socket.setToken(data.token, true);
-          expiryFailureCountedRef.current = false;
+          refreshUnconfirmedRef.current = true;
         }
       })
       .catch((error) => {
@@ -86,10 +87,11 @@ export default function WebsocketHandler() {
     }
 
     connectingRef.current = true;
+    const attempt = ++connectAttemptRef.current;
 
     getWebsocketToken(uuid)
       .then((data) => {
-        if (uuidRef.current !== uuid || socketRef.current) {
+        if (connectAttemptRef.current !== attempt || socketRef.current) {
           return;
         }
 
@@ -101,7 +103,7 @@ export default function WebsocketHandler() {
             setSocketError(null);
           }
           tokenRefreshFailuresRef.current = 0;
-          expiryFailureCountedRef.current = false;
+          refreshUnconfirmedRef.current = false;
         });
 
         socket.on('SOCKET_RECONNECT', () => {
@@ -152,8 +154,8 @@ export default function WebsocketHandler() {
         socket.on('token expiring', () => updateToken(socket));
         socket.on('token expired', () => {
           socket.setAuthGapped(true);
-          if (!expiryFailureCountedRef.current) {
-            expiryFailureCountedRef.current = true;
+          if (refreshUnconfirmedRef.current) {
+            refreshUnconfirmedRef.current = false;
             tokenRefreshFailuresRef.current += 1;
           }
           updateToken(socket, TOKEN_EXPIRED_REFRESH_DELAY_MS);
@@ -179,6 +181,10 @@ export default function WebsocketHandler() {
         setSocketInstance(socket);
       })
       .catch((error) => {
+        if (connectAttemptRef.current !== attempt) {
+          return;
+        }
+
         console.error('Failed to get initial websocket token:', error);
         setSocketError({
           type: SocketErrorType.CONNECTION_FAILED,
@@ -190,7 +196,9 @@ export default function WebsocketHandler() {
         });
       })
       .finally(() => {
-        connectingRef.current = false;
+        if (connectAttemptRef.current === attempt) {
+          connectingRef.current = false;
+        }
       });
   };
 
@@ -205,7 +213,7 @@ export default function WebsocketHandler() {
     connectingRef.current = false;
     updatingTokenRef.current = false;
     tokenRefreshFailuresRef.current = 0;
-    expiryFailureCountedRef.current = false;
+    refreshUnconfirmedRef.current = false;
 
     const currentUuid = uuidRef.current;
     if (currentUuid && !serverStoreApi.getState().server.nodeMaintenanceEnabled) {
@@ -222,10 +230,11 @@ export default function WebsocketHandler() {
         setSocketConnectionState(false);
         setSocketError(null);
       }
+      connectAttemptRef.current += 1;
       connectingRef.current = false;
       updatingTokenRef.current = false;
       tokenRefreshFailuresRef.current = 0;
-      expiryFailureCountedRef.current = false;
+      refreshUnconfirmedRef.current = false;
     };
   }, [uuid, nodeMaintenanceEnabled]);
 

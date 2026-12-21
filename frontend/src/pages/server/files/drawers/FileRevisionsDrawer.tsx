@@ -11,6 +11,7 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Avatar from '@/elements/data-display/Avatar.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Card from '@/elements/data-display/Card.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import ScrollArea from '@/elements/layout/ScrollArea.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -157,7 +158,12 @@ export default function FileRevisionsDrawer({
   const { t } = useTranslations();
   const server = useServerStore((state) => state.server);
 
-  const { data: revisions, loading: isLoading } = useResource({
+  const {
+    data: revisions,
+    loading: isLoading,
+    error,
+    refetch,
+  } = useResource({
     queryKey: queryKeys.server(server.uuid).files.fileRevisions(filePath),
     queryFn: () => getFileRevisions(server.uuid, filePath),
     enabled: opened && !!filePath,
@@ -189,6 +195,8 @@ export default function FileRevisionsDrawer({
         <ScrollArea className='flex-1' offsetScrollbars>
           {isLoading ? (
             <Spinner.Centered />
+          ) : error && !revisions ? (
+            <ErrorState error={httpErrorToHuman(error)} onRetry={refetch} />
           ) : !revisions || revisions.length === 0 ? (
             <div className='flex items-center justify-center py-12 text-(--mantine-color-dimmed)'>
               {t('pages.server.files.drawer.revisions.noRevisions', {})}

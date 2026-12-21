@@ -53,6 +53,7 @@ interface AnnouncementFormFieldsOptions {
   canReadLocations: boolean;
   canReadNodes: boolean;
   canReadBackupConfigurations: boolean;
+  canReadEggs: boolean;
   locations: SearchableResource;
   nodes: SearchableResource;
   backupConfigurations: SearchableResource;
@@ -65,6 +66,7 @@ export function useAnnouncementFormFields({
   canReadLocations,
   canReadNodes,
   canReadBackupConfigurations,
+  canReadEggs,
   locations,
   nodes,
   backupConfigurations,
@@ -146,6 +148,7 @@ export function useAnnouncementFormFields({
         props: {
           placeholder: t('pages.admin.announcements.tabs.general.page.form.eggsPlaceholder', {}),
           searchable: true,
+          disabled: !canReadEggs,
           loading: eggsLoading,
         },
       },
@@ -162,6 +165,7 @@ export function useAnnouncementFormFields({
       canReadLocations,
       canReadNodes,
       canReadBackupConfigurations,
+      canReadEggs,
       locations,
       nodes,
       backupConfigurations,

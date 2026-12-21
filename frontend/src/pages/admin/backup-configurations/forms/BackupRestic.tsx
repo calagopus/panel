@@ -64,6 +64,7 @@ function PruneJobRow({ form, index, nodes }: { form: ResticForm; index: number; 
             searchValue={nodes.search}
             onSearchChange={nodes.setSearch}
             infiniteScroll={nodes.infiniteScroll}
+            filter={({ options }) => options}
             loading={nodes.loading}
             key={form.key(`pruneJobs.${index}.nodes`)}
             {...form.getInputProps(`pruneJobs.${index}.nodes`)}
@@ -89,6 +90,11 @@ export default function BackupRestic({
   const { t } = useTranslations();
   const canReadNodes = useAdminCan('nodes.read');
   const pruneJobs = form.values.pruneJobs ?? [];
+  const missingVariables = secretKept
+    ? []
+    : Object.entries(form.values.environment)
+        .filter(([key, value]) => key !== 'RESTIC_PASSWORD' && !value)
+        .map(([key]) => key);
 
   const nodes = useInfiniteSearchableResource<z.infer<typeof adminNodeSchema>>({
     queryKey: queryKeys.admin.nodes.all(),
@@ -124,6 +130,7 @@ export default function BackupRestic({
           label={t('common.form.password', {})}
           stored={secretKept}
           withGenerator
+          error={form.errors['environment.RESTIC_PASSWORD']}
           value={form.values.environment?.RESTIC_PASSWORD ?? null}
           onChange={(e) => form.setFieldValue('environment.RESTIC_PASSWORD', e.target.value)}
         />
@@ -139,6 +146,14 @@ export default function BackupRestic({
           transformValue={(key, value) => (key === 'AWS_SECRET_ACCESS_KEY' ? '*'.repeat(value.length) : value)}
           hideKey={(key) => key === 'RESTIC_PASSWORD'}
         />
+
+        {missingVariables.length > 0 && (
+          <Text size='sm' c='red'>
+            {t('pages.admin.backupConfigurations.tabs.general.page.restic.form.environmentVariablesMissing', {
+              keys: missingVariables.join(', '),
+            })}
+          </Text>
+        )}
       </Stack>
 
       <TitleCard

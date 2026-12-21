@@ -6,6 +6,7 @@ import Alert from '@/elements/feedback/Alert.tsx';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
 import NestSelect from '@/elements/input/NestSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
 import { eggRepositoryCredentialTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
 import {
   adminEggRepositoryCredentialsPasswordUpdateSchema,
@@ -83,6 +84,25 @@ const repositoryOrigin = (gitRepository: string): string | null => {
   }
 };
 
+const storedCredentialsKept = (
+  eggRepository: z.infer<typeof adminEggRepositorySchema> | undefined,
+  values: EggRepositoryFormValues,
+): boolean =>
+  !!eggRepository &&
+  eggRepository.credentials.type === values.credentials?.type &&
+  repositoryOrigin(values.gitRepository) === repositoryOrigin(eggRepository.gitRepository);
+
+export const eggRepositoryFormSchema = (eggRepository?: z.infer<typeof adminEggRepositorySchema>) =>
+  adminEggRepositoryUpdateSchema.unwrap().superRefine((values, ctx) => {
+    if (storedCredentialsKept(eggRepository, values)) return;
+
+    if (values.credentials?.type === 'password' && !values.credentials.password) {
+      ctx.addIssue({ code: 'custom', path: ['credentials', 'password'], message: 'Required' });
+    } else if (values.credentials?.type === 'private_key' && !values.credentials.privateKey) {
+      ctx.addIssue({ code: 'custom', path: ['credentials', 'privateKey'], message: 'Required' });
+    }
+  });
+
 export const eggRepositoryEmptyFormValues: EggRepositoryFormValues = {
   name: '',
   description: null,
@@ -123,13 +143,33 @@ export function useEggRepositoryFormFields(
   const { t } = useTranslations();
   const canReadNests = useAdminCan('nests.read');
 
+  const storedSshHostKey = contextEggRepository?.sshHostKey ?? null;
+  const originChanged = (gitRepository: string) =>
+    !!contextEggRepository && repositoryOrigin(gitRepository) !== repositoryOrigin(contextEggRepository.gitRepository);
+
   return [
     { type: 'text', name: 'name', label: t('common.form.name', {}), required: true },
     {
-      type: 'text',
+      type: 'custom',
       name: 'gitRepository',
-      label: t('pages.admin.eggRepositories.tabs.general.page.form.gitRepository', {}),
-      required: true,
+      render: (f) => (
+        <TextInput
+          withAsterisk
+          label={t('pages.admin.eggRepositories.tabs.general.page.form.gitRepository', {})}
+          {...f.getInputProps('gitRepository')}
+          onChange={(e) => {
+            const gitRepository = e.target.value;
+            f.setFieldValue('gitRepository', gitRepository);
+
+            if (!storedSshHostKey) return;
+            if (!originChanged(gitRepository)) {
+              if (!f.values.sshHostKey) f.setFieldValue('sshHostKey', storedSshHostKey);
+            } else if (!originChanged(f.values.gitRepository) && f.values.sshHostKey === storedSshHostKey) {
+              f.setFieldValue('sshHostKey', null);
+            }
+          }}
+        />
+      ),
     },
     {
       type: 'custom',
@@ -139,11 +179,7 @@ export function useEggRepositoryFormFields(
         repositoryOrigin(f.values.gitRepository)?.startsWith('ssh://') ? (
           <SshHostKey
             gitRepository={f.values.gitRepository}
-            originChanged={
-              !!contextEggRepository?.sshHostKey &&
-              f.values.sshHostKey === contextEggRepository.sshHostKey &&
-              repositoryOrigin(f.values.gitRepository) !== repositoryOrigin(contextEggRepository.gitRepository)
-            }
+            originChanged={!!storedSshHostKey && !f.values.sshHostKey && originChanged(f.values.gitRepository)}
             value={f.values.sshHostKey}
             onChange={(sshHostKey) => f.setFieldValue('sshHostKey', sshHostKey)}
           />
@@ -181,11 +217,7 @@ export function useEggRepositoryFormFields(
       colSpan: 'full',
       render: (f) => {
         const origin = repositoryOrigin(f.values.gitRepository);
-        // the backend only keeps stored secrets for the same credential type and origin
-        const secretKept =
-          !!contextEggRepository &&
-          contextEggRepository.credentials.type === f.values.credentials?.type &&
-          origin === repositoryOrigin(contextEggRepository.gitRepository);
+        const secretKept = storedCredentialsKept(contextEggRepository, f.values);
 
         return (
           <>

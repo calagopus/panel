@@ -40,6 +40,7 @@ export default function AdminDatabaseAgentTemplateInstances({
   const {
     data: instances,
     refetch,
+    isEmptyUnfiltered,
     tableProps,
     searchProps,
   } = useSearchablePaginatedTable({
@@ -105,7 +106,7 @@ export default function AdminDatabaseAgentTemplateInstances({
           <Button
             onClick={() => setPendingScope('all')}
             loading={applying === 'all'}
-            disabled={instances?.total === 0 || applying !== null}
+            disabled={!instances || isEmptyUnfiltered || applying !== null}
           >
             <FontAwesomeIcon icon={faArrowsRotate} className='mr-2' />
             {t('pages.admin.databaseAgentTemplates.tabs.instances.page.button.applyAllUpdates', {})}

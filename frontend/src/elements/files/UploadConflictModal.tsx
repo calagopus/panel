@@ -204,7 +204,7 @@ export default function UploadConflictModal({ directory, conflicts, remaining, o
       </Stack>
 
       <ModalFooter>
-        <Button disabled={actionCount === 0 || invalidRename} onClick={handleApply}>
+        <Button disabled={actionCount + remaining === 0 || invalidRename} onClick={handleApply}>
           {t('elements.fileUpload.modal.uploadConflict.confirm', { files: tItem('file', actionCount + remaining) })}
         </Button>
         <Button variant='default' onClick={props.onClose}>

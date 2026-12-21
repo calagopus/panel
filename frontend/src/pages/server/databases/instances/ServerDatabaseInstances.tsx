@@ -32,7 +32,8 @@ export default function ServerDatabaseInstances() {
 
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { canReadAgent, used, full, agentTemplates, settled } = useDatabaseRelevance();
+  const { canReadAgent, used, full, agentTemplates, settled, usageFailed, templatesFailed, retry } =
+    useDatabaseRelevance();
 
   const { data, loading, error, search, debouncedSearch, setSearch, setPage, setPerPage, refetch } =
     useSearchablePaginatedTable({
@@ -59,14 +60,15 @@ export default function ServerDatabaseInstances() {
   };
 
   const disabled = !settled || full || agentTemplates.length === 0;
-  const noTemplates = !full && agentTemplates.length === 0;
-  const isEmpty = settled && !loading && !error && !debouncedSearch && data?.total === 0;
+  const noTemplates = !full && !templatesFailed && agentTemplates.length === 0;
+  const failed = usageFailed || templatesFailed;
+  const isEmpty = settled && !failed && !loading && !error && !debouncedSearch && data?.total === 0;
 
   return (
     <ServerContentContainer
       title={t('pages.server.databases.title', {})}
       subtitle={t('common.label.limitUsage.created', {
-        current: settled ? used : '...',
+        current: settled && !usageFailed ? used : '...',
         max: server.featureLimits.databases,
       })}
       search={search}
@@ -74,8 +76,13 @@ export default function ServerDatabaseInstances() {
       contentRight={
         isEmpty ? undefined : (
           <ServerCan action='database-instances.create'>
+            {failed && (
+              <Button variant='default' onClick={retry}>
+                {t('common.button.retry', {})}
+              </Button>
+            )}
             <ConditionalTooltip
-              enabled={settled && disabled}
+              enabled={settled && disabled && (full || !templatesFailed)}
               label={
                 full
                   ? t('common.tooltip.limitReached.server', {
@@ -155,7 +162,7 @@ export default function ServerDatabaseInstances() {
                         })}
                       >
                         <Button
-                          disabled={full}
+                          disabled={full || templatesFailed}
                           onClick={() => setCreateOpen(true)}
                           color='blue'
                           leftSection={<FontAwesomeIcon icon={faPlus} />}

@@ -9,7 +9,7 @@ import { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import ScrollingText from '@/elements/ScrollingText.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
-import { isOpenableFile } from '@/lib/files/files.ts';
+import { isOpenableFile, isViewableArchive } from '@/lib/files/files.ts';
 import { bytesProgressString, bytesToString } from '@/lib/format/size.ts';
 import { serverDirectoryEntrySchema } from '@/lib/schemas/server/files.ts';
 import { useDraggedFileMove } from '@/pages/server/files/hooks/useDraggedFileMove.ts';
@@ -68,7 +68,7 @@ const FileRow = forwardRef<HTMLTableRowElement, FileRowProps>(function FileRow(
 ) {
   const { t } = useTranslations();
   const canOpenActionBar = useServerCan(['files.read-content', 'files.archive', 'files.update', 'files.delete'], true);
-  const canOpenFile = useServerCan('files.read-content');
+  const canReadContent = useServerCan('files.read-content');
   const canUpdateFiles = useServerCan('files.update');
   const store = useFileManagerApi();
   const openInNewTab = useOpenFileInNewTab();
@@ -76,6 +76,7 @@ const FileRow = forwardRef<HTMLTableRowElement, FileRowProps>(function FileRow(
   const searchInfo = useFileManagerStore((state) => state.searchInfo);
   const browsingWritableDirectory = useFileManagerStore((state) => state.browsingWritableDirectory);
   const browsingFastDirectory = useFileManagerStore((state) => state.browsingFastDirectory);
+  const canOpenFile = canReadContent || file.directory || isViewableArchive(file, browsingFastDirectory);
   const anyActing = useFileManagerStore((state) => state.actingFiles.size > 0);
   const isSelected = useFileManagerStore((state) => state.selectedFiles.has(file));
   const isActing = useFileManagerStore(

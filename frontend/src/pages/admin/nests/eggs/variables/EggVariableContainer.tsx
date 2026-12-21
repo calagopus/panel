@@ -1,6 +1,6 @@
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ComponentProps, useState } from 'react';
+import { ComponentProps, Dispatch, SetStateAction, useState } from 'react';
 import { z } from 'zod';
 import createEggVariable from '@/api/admin/nests/eggs/variables/createEggVariable.ts';
 import deleteEggVariable from '@/api/admin/nests/eggs/variables/deleteEggVariable.ts';
@@ -42,7 +42,7 @@ export default function EggVariableContainer({
   contextEgg: z.infer<typeof adminEggSchema>;
   contextVariable?: z.infer<typeof adminEggVariableSchema>;
   eggVariables: z.infer<typeof adminEggVariableSchema>[];
-  setEggVariables: (variables: z.infer<typeof adminEggVariableSchema>[]) => void;
+  setEggVariables: Dispatch<SetStateAction<z.infer<typeof adminEggVariableSchema>[]>>;
   removeEggVariable: (variable: z.infer<typeof adminEggVariableSchema>) => void;
   dragHandleProps?: ComponentProps<'button'>;
 }) {
@@ -60,12 +60,29 @@ export default function EggVariableContainer({
 
   useHydrateForm(form, contextVariable, eggVariableToFormValues);
 
+  const isOtherVariable = (variable: z.infer<typeof adminEggVariableSchema>) =>
+    !!variable.uuid || variable.clientId !== contextVariable?.clientId;
+
   const doCreateOrUpdate = () => {
     setLoading(true);
 
+    const submittedValues = form.getValues();
+    const values: VariableFormValues = {
+      ...form.getTransformedValues(),
+      order: contextVariable?.order ?? submittedValues.order,
+    };
+
     if (contextVariable?.uuid) {
-      updateEggVariable(contextNest.uuid, contextEgg.uuid, contextVariable.uuid, form.getTransformedValues())
+      updateEggVariable(contextNest.uuid, contextEgg.uuid, contextVariable.uuid, values)
         .then(() => {
+          const { secret, ...updated } = values;
+
+          form.resetDirty(submittedValues);
+          setEggVariables((prev) =>
+            prev.map((v) =>
+              v.uuid === contextVariable.uuid ? { ...v, ...updated, order: v.order, isSecret: secret } : v,
+            ),
+          );
           addToast(t('pages.admin.nests.tabs.eggs.page.tabs.variables.page.toast.updated', {}), 'success');
         })
         .catch((msg) => {
@@ -75,9 +92,9 @@ export default function EggVariableContainer({
           setLoading(false);
         });
     } else {
-      createEggVariable(contextNest.uuid, contextEgg.uuid, form.getTransformedValues())
+      createEggVariable(contextNest.uuid, contextEgg.uuid, values)
         .then((variable) => {
-          setEggVariables([...eggVariables.filter((v) => v.uuid || v.order !== contextVariable!.order), variable]);
+          setEggVariables((prev) => [...prev.filter(isOtherVariable), variable]);
           addToast(t('pages.admin.nests.tabs.eggs.page.tabs.variables.page.toast.created', {}), 'success');
         })
         .catch((msg) => {
@@ -101,7 +118,7 @@ export default function EggVariableContainer({
           addToast(httpErrorToHuman(msg), 'error');
         });
     } else {
-      setEggVariables(eggVariables.filter((v) => v.uuid || v.order !== contextVariable!.order));
+      setEggVariables((prev) => prev.filter(isOtherVariable));
       addToast(t('pages.admin.nests.tabs.eggs.page.tabs.variables.page.toast.deleted', {}), 'success');
       setOpenModal(null);
     }
@@ -200,7 +217,7 @@ export default function EggVariableContainer({
           contextNest={contextNest}
           contextEgg={contextEgg}
           variable={contextVariable}
-          onDuplicated={(variable) => setEggVariables([...eggVariables, variable])}
+          onDuplicated={(variable) => setEggVariables((prev) => [...prev, variable])}
           opened={openModal === 'duplicate'}
           onClose={() => setOpenModal(null)}
         />

@@ -41,18 +41,27 @@ function FormattedTimestamp({
 
     const scheduleNextUpdate = () => {
       const diffMs = Date.now() - targetTime;
+      const distance = Math.abs(diffMs);
+      const isFuture = diffMs < 0;
 
-      if (diffMs < 60_000) {
-        timeoutId = setTimeout(() => {
-          forceRender((prev) => prev + 1);
-          scheduleNextUpdate();
-        }, 1000);
-      } else if (diffMs < 3_600_000) {
-        timeoutId = setTimeout(() => {
-          forceRender((prev) => prev + 1);
-          scheduleNextUpdate();
-        }, 60_000);
+      let delay: number;
+      if (distance < 60_000) {
+        delay = 1000;
+      } else if (distance < 3_600_000) {
+        delay = isFuture ? Math.min(60_000, distance - 60_000) : 60_000;
+      } else if (isFuture) {
+        delay = Math.min(3_600_000, distance - 3_600_000);
+      } else {
+        return;
       }
+
+      timeoutId = setTimeout(
+        () => {
+          forceRender((prev) => prev + 1);
+          scheduleNextUpdate();
+        },
+        Math.max(1000, delay),
+      );
     };
 
     scheduleNextUpdate();

@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { ComponentProps, memo, MouseEvent, RefObject, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { getEmptyPaginationSet } from '@/api/axios.ts';
+import { getEmptyPaginationSet, httpErrorToHuman } from '@/api/axios.ts';
 import deleteServerGroup from '@/api/me/servers/groups/deleteServerGroup.ts';
 import getServerGroupServers from '@/api/me/servers/groups/getServerGroupServers.ts';
 import updateServerGroup from '@/api/me/servers/groups/updateServerGroup.ts';
@@ -33,6 +33,7 @@ import {
 } from '@/plugins/server/useServerGroupsDnd.ts';
 import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
+import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useUserStore } from '@/stores/user.ts';
 import GroupAddServerModal from './modals/GroupAddServerModal.tsx';
@@ -123,6 +124,7 @@ export default function ServerGroupItem({
   const { t, tItem } = useTranslations();
   const navigate = useNavigate();
   const toastAction = useToastAction();
+  const { addToast } = useToast();
   const updateStateServerGroup = useUserStore((state) => state.updateServerGroup);
   const removeServerGroup = useUserStore((state) => state.removeServerGroup);
   const modals = useModalState<'edit' | 'delete' | 'add-server' | 'remove-server'>();
@@ -135,10 +137,11 @@ export default function ServerGroupItem({
   );
   const [servers, setServers] = useState(getEmptyPaginationSet<Server>());
   const [serverToRemove, setServerToRemove] = useState<Server | null>(null);
+  const [resolvingPowerTargets, setResolvingPowerTargets] = useState(false);
 
   const { handleBulkPowerAction, bulkActionLoading: groupActionLoading } = useBulkPowerActions();
 
-  const { loading, search, debouncedSearch, setSearch, setPage, refetch } = useSearchablePaginatedTable({
+  const { loading, error, search, debouncedSearch, setSearch, setPage, refetch } = useSearchablePaginatedTable({
     queryKey: [...queryKeys.user.servers.all(), serverGroup.uuid],
     fetcher: (page, search) => getServerGroupServers(serverGroup.uuid, page, search),
     setStoreData: setServers,
@@ -161,7 +164,17 @@ export default function ServerGroupItem({
   };
 
   const handleGroupPowerAction = async (action: z.infer<typeof serverPowerAction>) => {
-    const blocked = new Set(servers.data.filter(isPowerBlocked).map((s) => s.uuid));
+    let blocked: Set<string>;
+    setResolvingPowerTargets(true);
+    try {
+      const { data } = await getServerGroupServers(serverGroup.uuid, 1, undefined, MAX_SERVERS_PER_GROUP);
+      blocked = new Set(data.filter(isPowerBlocked).map((s) => s.uuid));
+    } catch (error) {
+      addToast(httpErrorToHuman(error), 'error');
+      return;
+    } finally {
+      setResolvingPowerTargets(false);
+    }
 
     await handleBulkPowerAction(
       serverGroup.serverOrder.filter((uuid) => !blocked.has(uuid)),
@@ -316,7 +329,7 @@ export default function ServerGroupItem({
                 }
               : undefined
           }
-          powerActionLoading={groupActionLoading !== null}
+          powerActionLoading={resolvingPowerTargets || groupActionLoading !== null}
           onPowerAction={handleGroupPowerAction}
           onAddServer={() => modals.open('add-server')}
           onEdit={() => modals.open('edit')}
@@ -354,7 +367,7 @@ export default function ServerGroupItem({
             {servers.total > servers.perPage && (
               <>
                 <Divider my='md' />
-                <Pagination data={servers} onPageSelect={setPage} />
+                <Pagination data={servers} error={error} onPageSelect={setPage} />
               </>
             )}
           </div>

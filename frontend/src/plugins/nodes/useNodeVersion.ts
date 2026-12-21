@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import getNodeUpgradeStatus from '@/api/admin/nodes/getNodeUpgradeStatus.ts';
-import getNodeSystemDirect from '@/api/admin/nodes/system/getNodeSystemDirect.ts';
+import getNodeSystemDirect, { NodeSystemDirect } from '@/api/admin/nodes/system/getNodeSystemDirect.ts';
+import getNodeSystemOverview from '@/api/admin/nodes/system/getNodeSystemOverview.ts';
 import { UpgradeAvailability, upgradeAvailability } from '@/lib/domain/upgrade.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { AdminNode } from '@/lib/schemas/admin/nodes.ts';
@@ -36,9 +37,13 @@ export function useNodeVersion(
 ): UseNodeVersionResult {
   const enabled = options?.enabled ?? true;
 
-  const { data, error, loading } = useResource({
-    queryKey: [...queryKeys.admin.nodes.systemDirect(node.uuid), node.publicUrl ?? node.url],
-    queryFn: () => getNodeSystemDirect(node),
+  const canReadToken = useAdminCan('nodes.read-token');
+
+  const { data, error, loading } = useResource<NodeSystemDirect>({
+    queryKey: canReadToken
+      ? [...queryKeys.admin.nodes.systemDirect(node.uuid), node.publicUrl ?? node.url]
+      : queryKeys.admin.nodes.systemOverview(node.uuid),
+    queryFn: () => (canReadToken ? getNodeSystemDirect(node) : getNodeSystemOverview(node.uuid)),
     enabled,
     silent: true,
   });

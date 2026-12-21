@@ -39,7 +39,7 @@ export function useAsyncForm<T extends Record<string, unknown>>({
     validate: resolved.validate ?? formInput.validate,
     transformValues: resolved.transformValues ?? formInput.transformValues,
   });
-  if (formId) tagFormId(form, formId);
+  if (formId) tagFormId(form, formId, resolved.validate);
 
   const [loading, setLoading] = useState(false);
 

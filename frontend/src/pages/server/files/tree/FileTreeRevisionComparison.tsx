@@ -85,7 +85,7 @@ export default function FileTreeRevisionComparison({
   return (
     <div data-file-manager-revision-comparison className='flex min-h-0 flex-1 flex-col'>
       <ConfirmationModal
-        title={t('pages.server.files.modal.unsavedChanges.title', {})}
+        title={t('pages.server.files.modal.restoreRevision.title', {})}
         opened={restoreConfirm}
         onClose={() => setRestoreConfirm(false)}
         onConfirmed={() => {
@@ -93,7 +93,7 @@ export default function FileTreeRevisionComparison({
         }}
         confirm={t('common.button.restore', {})}
       >
-        {t('pages.server.files.modal.unsavedChanges.content', {}).md()}
+        {t('pages.server.files.modal.restoreRevision.content', {})}
       </ConfirmationModal>
       <div className='flex shrink-0 flex-wrap items-center gap-2 border-b border-(--mantine-color-default-border) px-3 py-2'>
         <ActionIcon variant='subtle' color='gray' aria-label={t('common.button.back', {})} onClick={onBack}>

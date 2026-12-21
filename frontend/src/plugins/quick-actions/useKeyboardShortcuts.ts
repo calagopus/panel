@@ -2,6 +2,7 @@ import { type DependencyList, useEffect, useRef } from 'react';
 import { getShortcutDefinition } from '@/lib/quickActions/coreShortcuts.tsx';
 import { getShortcutOverrides } from '@/lib/quickActions/shortcutOverrides.ts';
 import { effectiveBinding, eventMatchesBinding, ModifierKey, ShortcutBinding } from '@/lib/quickActions/shortcuts.ts';
+import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
 
 export type { ModifierKey };
 
@@ -28,6 +29,7 @@ type ShortcutConfig = RegisteredShortcutConfig | InlineShortcutConfig;
 interface UseKeyboardShortcutsOptions {
   shortcuts: ShortcutConfig[];
   enabled?: boolean;
+  global?: boolean;
   deps?: DependencyList;
 }
 
@@ -54,7 +56,28 @@ function resolveShortcut(shortcut: ShortcutConfig): ResolvedShortcut {
   };
 }
 
-type ShortcutProvider = () => ShortcutConfig[];
+let activeWindow: Element | null = null;
+
+function trackActiveWindow(event: Event) {
+  if (!(event.target instanceof Element)) return;
+
+  const owner =
+    event.target.closest('[id^="window_"][id$="_inner"]') ??
+    event.target.closest('[data-mantine-window]')?.querySelector('[id^="window_"][id$="_inner"]');
+  if (owner) activeWindow = owner;
+}
+
+document.addEventListener('pointerdown', trackActiveWindow, { capture: true });
+document.addEventListener('focusin', trackActiveWindow, { capture: true });
+
+export function isActiveWindow(windowId: number | null): boolean {
+  return activeWindow?.isConnected ? activeWindow.id === `window_${windowId}_inner` : windowId === null;
+}
+
+interface ShortcutProvider {
+  isActive: () => boolean;
+  getShortcuts: () => ShortcutConfig[];
+}
 
 const activeProviders: ShortcutProvider[] = [];
 
@@ -74,7 +97,9 @@ export interface ActiveShortcutMatch {
 
 export function matchActiveInputShortcut(event: KeyboardEvent): ActiveShortcutMatch | null {
   for (const provider of activeProviders) {
-    for (const shortcut of provider()) {
+    if (!provider.isActive()) continue;
+
+    for (const shortcut of provider.getShortcuts()) {
       const { binding, allowWhenInputFocused, preventDefault } = resolveShortcut(shortcut);
 
       if (!binding || !allowWhenInputFocused) continue;
@@ -95,7 +120,9 @@ export function matchesActiveShortcut(event: KeyboardEvent): boolean {
   const inputFocused = isInputFocused();
 
   for (const provider of activeProviders) {
-    for (const shortcut of provider()) {
+    if (!provider.isActive()) continue;
+
+    for (const shortcut of provider.getShortcuts()) {
       const { binding, allowWhenInputFocused } = resolveShortcut(shortcut);
 
       if (!binding) continue;
@@ -121,7 +148,13 @@ export function isInputFocused(): boolean {
   );
 }
 
-export function useKeyboardShortcuts({ shortcuts, enabled = true, deps = [] }: UseKeyboardShortcutsOptions) {
+export function useKeyboardShortcuts({
+  shortcuts,
+  enabled = true,
+  global = false,
+  deps = [],
+}: UseKeyboardShortcutsOptions) {
+  const { id: windowId } = useCurrentWindow();
   const shortcutsRef = useRef(shortcuts);
 
   useEffect(() => {
@@ -131,7 +164,11 @@ export function useKeyboardShortcuts({ shortcuts, enabled = true, deps = [] }: U
   useEffect(() => {
     if (!enabled) return;
 
+    const isActive = () => global || isActiveWindow(windowId);
+
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isActive()) return;
+
       const inputFocused = isInputFocused();
 
       for (const shortcut of shortcutsRef.current) {
@@ -148,13 +185,13 @@ export function useKeyboardShortcuts({ shortcuts, enabled = true, deps = [] }: U
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    const unregister = registerActiveShortcuts(() => shortcutsRef.current);
+    const unregister = registerActiveShortcuts({ isActive, getShortcuts: () => shortcutsRef.current });
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       unregister();
     };
-  }, [enabled, ...deps]);
+  }, [enabled, global, windowId, ...deps]);
 }
 
 export function useKeyboardShortcut(

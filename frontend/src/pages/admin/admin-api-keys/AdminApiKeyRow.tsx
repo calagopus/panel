@@ -30,18 +30,26 @@ import { useToastAction } from '@/plugins/toast/useToastAction.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { buildAdminApiKeyFilterSearch } from '@/plugins/useUserFilter.ts';
+import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminApiKeyCreateOrUpdateModal from './modals/AdminApiKeyCreateOrUpdateModal.tsx';
 import AdminApiKeyTokenModal from './modals/AdminApiKeyTokenModal.tsx';
 
 export default function AdminApiKeyRow({ adminApiKey }: { adminApiKey: z.infer<typeof adminApiKeySchema> }) {
   const { t } = useTranslations();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const toastAction = useToastAction();
   const modals = useModalState<'edit' | 'delete'>();
   const stack = useModalsStack(['recreate', 'token']);
 
   const [recreatedToken, setRecreatedToken] = useState<string | null>(null);
+
+  const canManage =
+    !!user?.admin ||
+    (!adminApiKey.unrestrictedAdmin &&
+      adminApiKey.adminPermissions.every((permission) => user?.role?.adminPermissions.includes(permission)) &&
+      adminApiKey.serverPermissions.every((permission) => user?.role?.serverPermissions.includes(permission)));
 
   const invalidate = [queryKeys.admin.adminApiKeys.all()];
 
@@ -98,7 +106,7 @@ export default function AdminApiKeyRow({ adminApiKey }: { adminApiKey: z.infer<t
             label: t('common.button.edit', {}),
             onClick: () => modals.open('edit'),
             color: 'gray',
-            canAccess: useAdminCan('admin-api-keys.update'),
+            canAccess: useAdminCan('admin-api-keys.update') && canManage,
           },
           {
             type: 'action',
@@ -112,7 +120,7 @@ export default function AdminApiKeyRow({ adminApiKey }: { adminApiKey: z.infer<t
                 invalidate,
               }),
             color: adminApiKey.enabled ? 'red' : 'gray',
-            canAccess: useAdminCan('admin-api-keys.update'),
+            canAccess: useAdminCan('admin-api-keys.update') && canManage,
           },
           {
             type: 'action',
@@ -132,7 +140,7 @@ export default function AdminApiKeyRow({ adminApiKey }: { adminApiKey: z.infer<t
             label: t('common.button.recreate', {}),
             onClick: () => stack.open('recreate'),
             color: 'red',
-            canAccess: useAdminCan('admin-api-keys.recreate'),
+            canAccess: useAdminCan('admin-api-keys.recreate') && canManage,
           },
           {
             type: 'action',
@@ -140,7 +148,7 @@ export default function AdminApiKeyRow({ adminApiKey }: { adminApiKey: z.infer<t
             label: t('common.button.delete', {}),
             onClick: () => modals.open('delete'),
             color: 'red',
-            canAccess: useAdminCan('admin-api-keys.delete'),
+            canAccess: useAdminCan('admin-api-keys.delete') && canManage,
           },
         ]}
         registry={window.extensionContext.extensionRegistry.pages.admin.adminApiKeys.adminApiKeyContextMenu}

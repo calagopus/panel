@@ -83,9 +83,9 @@ function ValuePicker({
   }
 
   if (kind === 'time') {
-    const [, time = '', , suffix = ''] = TIME_PATTERN.exec(value) ?? [];
+    const [, time = '', fraction = '', suffix = ''] = TIME_PATTERN.exec(value) ?? [];
 
-    return <TimePicker withSeconds value={time} onChange={(next) => next && onChange(`${next}${suffix}`)} />;
+    return <TimePicker withSeconds value={time} onChange={(next) => next && onChange(`${next}${fraction}${suffix}`)} />;
   }
 
   const [, date, time = '00:00:00', fraction = '', suffix = ''] = DATETIME_PATTERN.exec(value) ?? [];
@@ -101,7 +101,7 @@ function ValuePicker({
         withSeconds
         disabled={!date}
         value={date ? time : ''}
-        onChange={(next) => next && date && onChange(`${date} ${next}${suffix}`)}
+        onChange={(next) => next && date && onChange(`${date} ${next}${fraction}${suffix}`)}
       />
     </Group>
   );
@@ -175,6 +175,7 @@ export default function DatabaseResultCell({
   const [draft, setDraft] = useState('');
   const [picking, setPicking] = useState(false);
   const draftRef = useRef('');
+  const openedWithRef = useRef('');
 
   const truncated = value?.type !== 'null' && value?.truncated === true;
   const canEdit = editable && !truncated;
@@ -186,7 +187,8 @@ export default function DatabaseResultCell({
 
   useEffect(() => {
     if (editing) {
-      updateDraft(!value || value.type === 'null' ? '' : value.value);
+      openedWithRef.current = !value || value.type === 'null' ? '' : value.value;
+      updateDraft(openedWithRef.current);
       setPicking(false);
     }
   }, [editing]);
@@ -196,7 +198,7 @@ export default function DatabaseResultCell({
 
     const next = draftRef.current;
 
-    if (!value || value.type === 'null' ? next === '' : next === value.value) return;
+    if (next === openedWithRef.current) return;
 
     onChange?.(
       value?.type === 'binary'

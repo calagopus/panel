@@ -24,6 +24,7 @@ import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
 import { useHostAction } from '@/plugins/useHostAction.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import {
   databaseAgentHostEmptyFormValues,
@@ -40,6 +41,7 @@ export default function DatabaseAgentHostCreateOrUpdate({
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
+  const canReadBackupConfigurations = useAdminCan('backup-configurations.read');
 
   const [openModal, setOpenModal] = useState<'delete' | null>(null);
   const [deleteDoForce, setDeleteDoForce] = useState(false);
@@ -76,6 +78,7 @@ export default function DatabaseAgentHostCreateOrUpdate({
     queryKey: queryKeys.admin.backupConfigurations.all(),
     fetcher: (page, search) => getBackupConfigurations(page, search),
     defaultSearchValue: contextDatabaseAgentHost?.backupConfiguration?.name,
+    canRequest: canReadBackupConfigurations,
   });
 
   const runHostAction = useHostAction(contextDatabaseAgentHost?.uuid, setLoading);
@@ -95,7 +98,7 @@ export default function DatabaseAgentHostCreateOrUpdate({
 
   const urlValue = form.getValues().url ?? '';
 
-  const fields = useDatabaseAgentHostFormFields({ urlValue, backupConfigurations });
+  const fields = useDatabaseAgentHostFormFields({ urlValue, backupConfigurations, canReadBackupConfigurations });
 
   return (
     <AdminContentContainer

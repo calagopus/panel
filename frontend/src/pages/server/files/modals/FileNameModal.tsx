@@ -11,6 +11,7 @@ import FormModal from '@/elements/modals/FormModal.tsx';
 import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverFilesNameSchema } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
+import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -26,17 +27,14 @@ export default function FileNameModal({ onFileName, directory, ...props }: Props
   const { t } = useTranslations();
   const { addToast } = useToast();
   const serverUuid = useServerStore((state) => state.server.uuid);
+  const canStat = useServerCan('files.read');
   const [overwriteName, setOverwriteName] = useState<string | null>(null);
 
   const fileExists = async (name: string) => {
-    if (directory === undefined) return false;
+    if (directory === undefined || !canStat) return false;
     const target = join(directory, name);
-    try {
-      const entries = await statFiles(serverUuid, dirname(target), [basename(target)]);
-      return entries.some((entry) => entry.name === basename(target));
-    } catch {
-      return false;
-    }
+    const entries = await statFiles(serverUuid, dirname(target), [basename(target)]);
+    return entries.some((entry) => entry.name === basename(target));
   };
 
   const { form, handleClose, handleSubmit, isDirty, loading } = useModalForm<z.infer<typeof serverFilesNameSchema>>({

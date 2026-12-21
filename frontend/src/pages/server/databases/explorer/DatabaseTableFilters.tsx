@@ -163,24 +163,26 @@ export default function DatabaseTableFilters({
           position='bottom-start'
           shadow='md'
         >
-          <Popover.Target>
+          <div className='flex items-center rounded-md border border-(--mantine-color-default-border) bg-(--mantine-color-default)'>
+            <Popover.Target>
+              <UnstyledButton
+                onClick={() => setOpen(open === index ? null : index)}
+                className='font-mono text-sm max-w-64 truncate py-1 pl-2'
+              >
+                {chipLabel(filter)}
+              </UnstyledButton>
+            </Popover.Target>
             <UnstyledButton
-              onClick={() => setOpen(open === index ? null : index)}
-              className='flex items-center gap-1.5 rounded-md border border-(--mantine-color-default-border) bg-(--mantine-color-default) px-2 py-1'
+              aria-label={t('pages.server.databases.explorer.filter.remove', { filter: chipLabel(filter) })}
+              className='px-2 py-1 text-(--mantine-color-dimmed) hover:text-(--mantine-color-text)'
+              onClick={() => {
+                setOpen(null);
+                onChange(filters.filter((_, at) => at !== index));
+              }}
             >
-              <span className='font-mono text-sm max-w-64 truncate'>{chipLabel(filter)}</span>
-              <FontAwesomeIcon
-                icon={faXmark}
-                size='sm'
-                className='text-(--mantine-color-dimmed) hover:text-(--mantine-color-text)'
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(null);
-                  onChange(filters.filter((_, at) => at !== index));
-                }}
-              />
+              <FontAwesomeIcon icon={faXmark} size='sm' />
             </UnstyledButton>
-          </Popover.Target>
+          </div>
           <Popover.Dropdown>
             <FilterForm
               table={table}

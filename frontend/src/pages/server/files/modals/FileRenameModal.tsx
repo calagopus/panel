@@ -1,4 +1,5 @@
 import { ModalProps } from '@mantine/core';
+import { basename, dirname, join } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
@@ -17,8 +18,10 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { fileManagerUndoScope } from '@/stores/undoHistory.ts';
 
+type DirectoryEntry = z.infer<typeof serverDirectoryEntrySchema>;
+
 type Props = ModalProps & {
-  file: z.infer<typeof serverDirectoryEntrySchema> | null;
+  file: DirectoryEntry | null;
 };
 
 export default function FileRenameModal({ file, ...props }: Props) {
@@ -45,9 +48,19 @@ export default function FileRenameModal({ file, ...props }: Props) {
     onSubmit: async (values) => {
       if (!file) return;
 
-      const oldName = file.name;
+      const relativeDirectory = dirname(file.name);
+      const directory = join(browsingDirectory, relativeDirectory);
+      const oldName = basename(file.name);
       const newName = values.name;
-      const directory = browsingDirectory;
+      const renamedFile = { ...file, name: join(relativeDirectory, newName) };
+
+      const replaceSelected = (from: DirectoryEntry, to: DirectoryEntry) => {
+        const state = store.getState();
+        if (state.browsingDirectory !== browsingDirectory || !state.selectedFiles.has(from)) return;
+
+        removeSelectedFile(from);
+        addSelectedFile(to);
+      };
 
       const { renamed } = await renameFiles({
         uuid: server.uuid,
@@ -68,12 +81,15 @@ export default function FileRenameModal({ file, ...props }: Props) {
       addUndoableToast(
         t('pages.server.files.toast.fileRenamed', {}),
         createUndoAction(
-          () =>
-            renameFiles({
+          async () => {
+            const result = await renameFiles({
               uuid: server.uuid,
               root: directory,
               files: [{ from: newName, to: oldName }],
-            }),
+            });
+            if (result.renamed > 0) replaceSelected(renamedFile, file);
+            return result;
+          },
           (result) => result.renamed,
           {
             addToast,
@@ -85,16 +101,13 @@ export default function FileRenameModal({ file, ...props }: Props) {
         ),
       );
       invalidateFilemanager();
-      if (store.getState().selectedFiles.has(file)) {
-        removeSelectedFile(file);
-        addSelectedFile({ ...file, name: newName });
-      }
+      replaceSelected(file, renamedFile);
     },
   });
 
   useEffect(() => {
     if (file && props.opened) {
-      const values = { name: file.name };
+      const values = { name: basename(file.name) };
 
       form.setValues(values);
       form.resetDirty(values);

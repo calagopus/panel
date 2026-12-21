@@ -1,7 +1,6 @@
 import { ModalProps } from '@mantine/core';
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import joinTunnel from '@/api/server/tunnel/joinTunnel.ts';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -30,14 +29,9 @@ export default function JoinTunnelModal({ onJoined, ...props }: Props) {
     schema: schema,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      try {
-        await joinTunnel(server.uuid, { name: values.name === '' ? null : values.name });
-        addToast(t('pages.server.tunnel.toast.joined', {}), 'success');
-        onJoined();
-        props.onClose();
-      } catch (error) {
-        addToast(httpErrorToHuman(error), 'error');
-      }
+      await joinTunnel(server.uuid, { name: values.name === '' ? null : values.name });
+      addToast(t('pages.server.tunnel.toast.joined', {}), 'success');
+      onJoined();
     },
   });
 

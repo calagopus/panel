@@ -31,7 +31,18 @@ export default function ServerDatabases() {
 
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { canReadClassic, used, full, databaseHosts, classicRelevant, agentRelevant, settled } = useDatabaseRelevance();
+  const {
+    canReadClassic,
+    used,
+    full,
+    databaseHosts,
+    classicRelevant,
+    agentRelevant,
+    settled,
+    usageFailed,
+    hostsFailed,
+    retry,
+  } = useDatabaseRelevance();
 
   const { data, loading, error, search, debouncedSearch, setSearch, setPage, setPerPage, refetch } =
     useSearchablePaginatedTable({
@@ -54,14 +65,15 @@ export default function ServerDatabases() {
   }
 
   const disabled = !settled || full || databaseHosts.length === 0;
-  const noHosts = !full && databaseHosts.length === 0;
-  const isEmpty = settled && !loading && !error && !debouncedSearch && data?.total === 0;
+  const noHosts = !full && !hostsFailed && databaseHosts.length === 0;
+  const failed = usageFailed || hostsFailed;
+  const isEmpty = settled && !failed && !loading && !error && !debouncedSearch && data?.total === 0;
 
   return (
     <ServerContentContainer
       title={t('pages.server.databases.title', {})}
       subtitle={t('common.label.limitUsage.created', {
-        current: settled ? used : '...',
+        current: settled && !usageFailed ? used : '...',
         max: server.featureLimits.databases,
       })}
       search={search}
@@ -69,8 +81,13 @@ export default function ServerDatabases() {
       contentRight={
         isEmpty ? undefined : (
           <ServerCan action='databases.create'>
+            {failed && (
+              <Button variant='default' onClick={retry}>
+                {t('common.button.retry', {})}
+              </Button>
+            )}
             <ConditionalTooltip
-              enabled={settled && disabled}
+              enabled={settled && disabled && (full || !hostsFailed)}
               label={
                 full
                   ? t('common.tooltip.limitReached.server', {
@@ -146,7 +163,7 @@ export default function ServerDatabases() {
                         })}
                       >
                         <Button
-                          disabled={full}
+                          disabled={full || hostsFailed}
                           onClick={() => setCreateOpen(true)}
                           color='blue'
                           leftSection={<FontAwesomeIcon icon={faPlus} />}

@@ -24,7 +24,7 @@ export default function DatabaseRecreateModal({ database, onRecreated, ...props 
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm({
     initialValues: { name: '' },
-    validate: { name: (value) => (value !== database.name ? 'Name does not match' : null) },
+    validate: { name: (value) => (value !== database.name ? t('common.form.rule.nameMismatch', {}) : null) },
     onClose: props.onClose,
     onSubmit: async () => {
       await recreateDatabase(server.uuid, database.uuid);

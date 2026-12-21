@@ -6,7 +6,7 @@ import {
   faStopwatch,
   faWrench,
 } from '@fortawesome/free-solid-svg-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import getBackupConfigurations from '@/api/admin/backup-configurations/getBackupConfigurations.ts';
 import getEggs from '@/api/admin/nests/eggs/getEggs.ts';
@@ -26,7 +26,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminEggSchema } from '@/lib/schemas/admin/eggs.ts';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
-import { AdminServer, adminServerUpdateSchema } from '@/lib/schemas/admin/servers.ts';
+import { AdminServer, adminServerUpdateFormSchema } from '@/lib/schemas/admin/servers.ts';
 import { fullUserSchema } from '@/lib/schemas/user.ts';
 import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useHydrateForm } from '@/plugins/form/useHydrateForm.ts';
@@ -34,14 +34,9 @@ import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSea
 import { useResourceForm } from '@/plugins/resource/useResourceForm.ts';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import {
-  serverToFormValues,
-  serverUpdateEmptyFormValues,
-  useEggDefaults,
-  useServerFormFields,
-} from './serverFormValues.tsx';
+import { serverToFormValues, serverUpdateEmptyFormValues, useServerFormFields } from './serverFormValues.tsx';
 
-type ServerUpdateFormValues = z.infer<typeof adminServerUpdateSchema>;
+type ServerUpdateFormValues = z.infer<typeof adminServerUpdateFormSchema>;
 
 export default function ServerUpdate({ contextServer }: { contextServer: AdminServer }) {
   const { t } = useTranslations();
@@ -54,7 +49,7 @@ export default function ServerUpdate({ contextServer }: { contextServer: AdminSe
   const [selectedNestUuid, setSelectedNestUuid] = useState<string | null>(contextServer?.nest.uuid ?? '');
 
   const form = useFormEngine<ServerUpdateFormValues>('admin.servers.update', {
-    schema: adminServerUpdateSchema.unwrap(),
+    schema: adminServerUpdateFormSchema.unwrap(),
     mode: 'uncontrolled',
     initialValues: serverUpdateEmptyFormValues,
     onValuesChange: () => {
@@ -64,7 +59,23 @@ export default function ServerUpdate({ contextServer }: { contextServer: AdminSe
   });
 
   const [selectedEggUuid, setSelectedEggUuid] = useState(contextServer?.egg.uuid ?? '');
-  form.watch('eggUuid', ({ value }) => setSelectedEggUuid(value));
+  const [eggLabelPending, setEggLabelPending] = useState(false);
+  form.watch('nestUuid', ({ value, previousValue, touched }) => {
+    setSelectedNestUuid(value);
+
+    if (previousValue) {
+      eggs.setSearch('');
+      if (!touched) nests.setSearch('');
+    }
+  });
+  form.watch('eggUuid', ({ value, previousValue, touched }) => {
+    setSelectedEggUuid(value);
+
+    if (previousValue && !touched) {
+      eggs.setSearch('');
+      setEggLabelPending(!!value);
+    }
+  });
 
   const { loading, doCreateOrUpdate } = useResourceForm<ServerUpdateFormValues, AdminServer>({
     form,
@@ -106,7 +117,15 @@ export default function ServerUpdate({ contextServer }: { contextServer: AdminSe
 
   const eggImages = eggs.items.find((egg) => egg.uuid === selectedEggUuid)?.dockerImages || {};
 
-  useEggDefaults(form, eggs, selectedEggUuid, { skip: selectedEggUuid === contextServer.egg.uuid });
+  useEffect(() => {
+    if (!eggLabelPending) return;
+
+    const egg = eggs.items.find((egg) => egg.uuid === selectedEggUuid);
+    if (egg) {
+      eggs.setSearch(egg.name);
+      setEggLabelPending(false);
+    }
+  }, [eggLabelPending, eggs.items, selectedEggUuid]);
 
   const { basicInfoFields, serverAssignmentFields, resourceLimitsFields, serverConfigFields, featureLimitsFields } =
     useServerFormFields<ServerUpdateFormValues>({
@@ -121,7 +140,7 @@ export default function ServerUpdate({ contextServer }: { contextServer: AdminSe
       canReadEggs,
       canReadBackupConfigurations,
       selectedNestUuid,
-      setSelectedNestUuid,
+      setSelectedNestUuid: (uuid) => form.setFieldValue('nestUuid', uuid ?? ''),
       eggImages,
       nodeUuid: contextServer.node.uuid,
     });

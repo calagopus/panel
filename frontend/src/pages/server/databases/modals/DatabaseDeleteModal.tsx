@@ -26,7 +26,7 @@ export default function DatabaseDeleteModal({ database, ...props }: Props) {
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm({
     initialValues: { name: '' },
-    validate: { name: (value) => (value !== database.name ? 'Name does not match' : null) },
+    validate: { name: (value) => (value !== database.name ? t('common.form.rule.nameMismatch', {}) : null) },
     onClose: props.onClose,
     onSubmit: async () => {
       await deleteDatabase(server.uuid, database.uuid);

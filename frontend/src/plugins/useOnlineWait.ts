@@ -15,6 +15,7 @@ export function useOnlineWait<T extends { version: string }>({
   const [uuid, setUuid] = useState<string | null>(null);
   const [timeoutMs, setTimeoutMs] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
 
   const isOnline = (data: T | undefined) => !!data && (previousVersion === null || data.version !== previousVersion);
@@ -36,7 +37,7 @@ export function useOnlineWait<T extends { version: string }>({
 
     const timeout = setTimeout(() => setTimedOut(true), timeoutMs);
     return () => clearTimeout(timeout);
-  }, [uuid, online, timeoutMs]);
+  }, [uuid, online, timeoutMs, attempt]);
 
   const status: OnlineWaitStatus = !uuid ? 'idle' : online ? 'connected' : timedOut ? 'timeout' : 'waiting';
 
@@ -48,6 +49,7 @@ export function useOnlineWait<T extends { version: string }>({
       setTimeoutMs(timeout);
       setPreviousVersion(options?.untilVersionChangesFrom ?? null);
       setUuid(uuid);
+      setAttempt((prev) => prev + 1);
     },
   };
 }

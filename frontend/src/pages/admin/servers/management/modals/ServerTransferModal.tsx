@@ -35,6 +35,7 @@ export default function ServerTransferModal({ server, ...props }: ModalProps & {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const canReadNodeAllocations = useAdminCan('nodes.allocations');
+  const canReadBackups = useAdminCan('nodes.backups');
 
   const [openModal, setOpenModal] = useState<'confirm' | null>(null);
   const [selectedNodeUuid, setSelectedNodeUuid] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export default function ServerTransferModal({ server, ...props }: ModalProps & {
   const backups = useInfiniteSearchableResource<z.infer<typeof adminServerBackupSchema>>({
     queryKey: queryKeys.admin.backups.byServer(server.uuid),
     fetcher: (page, search) => getServerBackups(server.uuid, page, search).then(({ backups }) => backups),
-    canRequest: props.opened,
+    canRequest: props.opened && canReadBackups,
   });
 
   const transferableBackups = backups.items.filter((backup) => !backup.isShared);
@@ -135,6 +136,11 @@ export default function ServerTransferModal({ server, ...props }: ModalProps & {
         confirm={t('common.button.transfer', {})}
         onConfirmed={doTransfer}
       >
+        {!canReadBackups && (
+          <Alert color='yellow' mb='md'>
+            {t('pages.admin.servers.tabs.management.page.transfer.modal.confirm.alert.backupsNotReadable', {})}
+          </Alert>
+        )}
         {transferableBackups.some((backup) => !selectedBackupUuids.includes(backup.uuid)) && (
           <Alert color='yellow' mb='md'>
             {t('pages.admin.servers.tabs.management.page.transfer.modal.confirm.alert.notAllBackupsSelected', {})}
@@ -225,6 +231,7 @@ export default function ServerTransferModal({ server, ...props }: ModalProps & {
             label={t('pages.admin.servers.tabs.management.page.transfer.modal.form.backupsToTransfer', {})}
             placeholder={t('pages.admin.servers.tabs.management.page.transfer.modal.form.backupsToTransfer', {})}
             value={selectedBackupUuids}
+            disabled={!canReadBackups}
             onChange={(value) => setSelectedBackupsUuids(value)}
             data={transferableBackups.map((backup) => ({
               label: backup.name,

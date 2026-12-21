@@ -45,12 +45,13 @@ export default function WebauthnContainer() {
   });
 
   const doAutofill = () => {
-    if (isIP(window.location.hostname)) {
+    const hostname = window.location.hostname.replace(/^\[|\]$/g, '');
+    if (isIP(hostname)) {
       addToast(t('pages.admin.settings.tabs.webauthn.page.toast.ipNotAllowed', {}), 'error');
       return;
     }
     form.setValues({
-      rpId: window.location.hostname.split('.').slice(-2).join('.'),
+      rpId: hostname,
       rpOrigin: window.location.origin,
     });
   };
