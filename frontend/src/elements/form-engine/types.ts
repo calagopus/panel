@@ -3,6 +3,7 @@ import type { ZodType } from 'zod';
 import {
   AutocompleteProps,
   CheckboxProps,
+  ColorInputProps,
   MultiSelectProps,
   NumberInputProps,
   SelectProps,
@@ -119,6 +120,11 @@ export interface AutocompleteFieldDef<T extends Record<string, unknown>> extends
   props?: Partial<AutocompleteProps>;
 }
 
+export interface ColorFieldDef<T extends Record<string, unknown>> extends BaseFieldDef<T> {
+  type: 'color';
+  props?: Partial<ColorInputProps>;
+}
+
 export interface TagsFieldDef<T extends Record<string, unknown>> extends BaseFieldDef<T> {
   type: 'tags';
   allowReordering?: boolean;
@@ -207,6 +213,7 @@ export type FieldDef<T extends Record<string, unknown> = Record<string, unknown>
   | MultiSelectFieldDef<T>
   | DateFieldDef<T>
   | AutocompleteFieldDef<T>
+  | ColorFieldDef<T>
   | TagsFieldDef<T>
   | NumberTagsFieldDef<T>
   | SizeFieldDef<T>

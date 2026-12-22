@@ -6,6 +6,7 @@ import { ReactNode, useState } from 'react';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import Autocomplete from '@/elements/input/Autocomplete.tsx';
 import Checkbox from '@/elements/input/Checkbox.tsx';
+import ColorInput from '@/elements/input/ColorInput.tsx';
 import DateTimePicker from '@/elements/input/DateTimePicker.tsx';
 import IconInput from '@/elements/input/IconInput.tsx';
 import LocalizedTextArea from '@/elements/input/LocalizedTextArea.tsx';
@@ -283,6 +284,19 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
           description={resolveString(field.description)}
           withAsterisk={field.required}
           data={field.options ?? []}
+          key={f.key(field.name)}
+          {...f.getInputProps(field.name)}
+          {...field.props}
+        />
+      );
+
+    case 'color':
+      return (
+        <ColorInput
+          className={colSpanClass}
+          label={fieldLabel(field)}
+          description={resolveString(field.description)}
+          withAsterisk={field.required}
           key={f.key(field.name)}
           {...f.getInputProps(field.name)}
           {...field.props}

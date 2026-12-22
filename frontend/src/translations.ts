@@ -160,6 +160,9 @@ const baseTranslations = defineTranslations({
           copyAll: 'Copy All',
           pasteReplace: 'Paste (Replace)',
         },
+        colorInput: {
+          eyeDropper: 'Pick color from screen',
+        },
         multiKeyValueInput: {
           key: 'Key',
           value: 'Value',

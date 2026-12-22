@@ -433,6 +433,9 @@
           "copyAll": "Alle kopieren",
           "pasteReplace": "Einfügen (ersetzen)"
         },
+        "colorInput": {
+          "eyeDropper": "Farbe vom Bildschirm aufnehmen"
+        },
         "eggVariableRulesInput": {
           "editorMode": "Editor",
           "textMode": "Text",
