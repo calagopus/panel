@@ -5910,8 +5910,7 @@
                   }
                 },
                 "deleteDatabase": {
-                  "title": "Confirmar eliminación de la base de datos",
-                  "content": "¿Quieres eliminar la base de datos para el usuario **{username}**? Esto eliminará permanentemente la base de datos y todos los datos dentro de ella."
+                  "title": "Confirmar eliminación de la base de datos"
                 },
                 "exportDatabase": {
                   "title": "Exportar base de datos",

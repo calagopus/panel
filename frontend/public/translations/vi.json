@@ -719,7 +719,6 @@
         "rule": {
           "invalidCharacters": "Chứa các ký tự không được phép sử dụng ở đây.",
           "username": "Từ 3 đến 48 ký tự, chỉ gồm chữ cái, chữ số, dấu gạch dưới, dấu chấm và dấu gạch ngang, không bắt đầu hoặc kết thúc bằng dấu chấm hoặc dấu gạch ngang.",
-          "databaseName": "Tối đa 31 ký tự, chỉ bao gồm chữ cái, chữ số và dấu gạch dưới.",
           "databaseInstanceIdentifier": "Từ 2 đến 23 ký tự, chỉ bao gồm chữ cái và chữ số.",
           "captchaSiteKey": "Chỉ chấp nhận chữ cái, chữ số, dấu gạch ngang và dấu gạch dưới.",
           "variableName": "Bắt đầu bằng một chữ cái thường, sau đó là tối đa 63 chữ cái thường, chữ số hoặc dấu gạch dưới.",
@@ -3365,8 +3364,7 @@
           },
           "modal": {
             "createDirectory": {
-              "title": "Thư Mục Mới",
-              "createdAs": "Sẽ được tạo tại {path}"
+              "title": "Thư Mục Mới"
             },
             "deleteAssets": {
               "title": "Xác Nhận Xóa Tài Nguyên"
@@ -5205,8 +5203,7 @@
                   "synced": "Kho lưu trữ egg đã đồng bộ, tìm thấy {eggs}."
                 },
                 "alert": {
-                  "credentialsCleared": "Thay đổi scheme, host hoặc cổng của kho sẽ xóa thông tin đăng nhập đã lưu. Hãy nhập lại bên dưới nếu host mới cần đến.",
-                  "sshHostKeyOriginChanged": "Khóa host này thuộc về host trước đó. Hãy lấy khóa host của host mới và xác nhận một trong số chúng."
+                  "credentialsCleared": "Thay đổi scheme, host hoặc cổng của kho sẽ xóa thông tin đăng nhập đã lưu. Hãy nhập lại bên dưới nếu host mới cần đến."
                 },
                 "modal": {
                   "delete": {
@@ -7417,8 +7414,7 @@
                   }
                 },
                 "deleteDatabase": {
-                  "title": "Xác nhận Xóa Cơ Sở Dữ Liệu",
-                  "content": "Bạn có chắc chắn muốn xóa cơ sở dữ liệu cho người dùng **{username}** không? Hành động này sẽ xóa vĩnh viễn cơ sở dữ liệu và tất cả dữ liệu bên trong nó."
+                  "title": "Xác nhận Xóa Cơ Sở Dữ Liệu"
                 },
                 "exportDatabase": {
                   "title": "Xuất Cơ Sở Dữ Liệu",

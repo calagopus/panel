@@ -5142,8 +5142,7 @@
                   }
                 },
                 "deleteDatabase": {
-                  "title": "Bekræft sletning af database",
-                  "content": "Er du sikker på, at du vil slette databasen for brugeren **{username}**? Det sletter databasen og alle data i den permanent."
+                  "title": "Bekræft sletning af database"
                 },
                 "exportDatabase": {
                   "title": "Eksportér database",

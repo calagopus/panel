@@ -4755,8 +4755,7 @@
                   "title": "建立資料庫"
                 },
                 "deleteDatabase": {
-                  "title": "確認刪除資料庫",
-                  "content": "確定要刪除使用者 **{username}** 的資料庫嗎？此操作將永久刪除該資料庫及其所有資料。"
+                  "title": "確認刪除資料庫"
                 },
                 "exportDatabase": {
                   "title": "匯出資料庫",
