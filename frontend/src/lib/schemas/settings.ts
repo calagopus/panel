@@ -103,4 +103,7 @@ export const publicSettingsSchema = z.object({
 
     routeOrder: z.array(eggConfigurationRouteItemSchema).nullable(),
   }),
+  apiDocs: z.object({
+    access: z.enum(['everyone', 'users', 'admins', 'disabled']),
+  }),
 });

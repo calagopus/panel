@@ -17,26 +17,29 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .route(
             "/",
-            get(|state: GetState| async move {
-                let settings = state.settings.get().await?;
+            crate::api_docs::protect(
+                state,
+                get(|state: GetState| async move {
+                    let settings = state.settings.get().await?;
 
-                let mut environment = minijinja::Environment::new();
-                environment.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
-                environment.add_global(
-                    "settings",
-                    minijinja::Value::from(minijinja::value::Serde(&*settings)),
-                );
-                drop(settings);
+                    let mut environment = minijinja::Environment::new();
+                    environment.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
+                    environment.add_global(
+                        "settings",
+                        minijinja::Value::from(minijinja::value::Serde(&*settings)),
+                    );
+                    drop(settings);
 
-                let api_html = environment.render_str(
-                    include_str!("../../../static/api.html"),
-                    minijinja::Value::default(),
-                )?;
+                    let api_html = environment.render_str(
+                        include_str!("../../../static/api.html"),
+                        minijinja::Value::default(),
+                    )?;
 
-                ApiResponse::new(axum::body::Body::from(api_html))
-                    .with_header("Content-Type", "text/html")
-                    .ok()
-            }),
+                    ApiResponse::new(axum::body::Body::from(api_html))
+                        .with_header("Content-Type", "text/html")
+                        .ok()
+                }),
+            ),
         )
         .nest("/settings", settings::router(state))
         .nest("/announcements", announcements::router(state))

@@ -357,6 +357,20 @@ mod put {
     }
 
     #[derive(ToSchema, Validate, Deserialize)]
+    pub struct PayloadApiDocs {
+        #[garde(skip)]
+        access: Option<shared::settings::api_docs::ApiDocsAccess>,
+        #[garde(skip)]
+        groups: Option<Vec<shared::settings::api_docs::ApiDocsGroup>>,
+        #[garde(
+            length(max = 128),
+            inner(inner(length(chars, min = 1, max = 255))),
+            custom(shared::settings::api_docs::validate_hidden_paths)
+        )]
+        hidden_paths: Option<Vec<compact_str::CompactString>>,
+    }
+
+    #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
         #[garde(skip)]
         #[serde(default, with = "::serde_with::rust::double_option")]
@@ -390,6 +404,9 @@ mod put {
         #[schema(inline)]
         #[garde(dive)]
         ratelimits: Option<PayloadRatelimits>,
+        #[schema(inline)]
+        #[garde(dive)]
+        api_docs: Option<PayloadApiDocs>,
         #[garde(dive)]
         updates: Option<shared::settings::updates::AppSettingsUpdatesInput>,
     }
@@ -838,6 +855,24 @@ mod put {
                 }
 
                 settings.ratelimits.exempt_api_keys = exempt_api_keys;
+            }
+        }
+        if let Some(api_docs) = data.api_docs {
+            if let Some(access) = api_docs.access {
+                settings.api_docs.access = access;
+            }
+            if let Some(groups) = api_docs.groups {
+                let mut deduped: Vec<shared::settings::api_docs::ApiDocsGroup> = Vec::new();
+                for group in groups {
+                    if !deduped.contains(&group) {
+                        deduped.push(group);
+                    }
+                }
+
+                settings.api_docs.groups = deduped;
+            }
+            if let Some(hidden_paths) = api_docs.hidden_paths {
+                settings.api_docs.hidden_paths = hidden_paths;
             }
         }
         if let Some(updates) = data.updates {

@@ -2,6 +2,7 @@ import {
   faAt,
   faBan,
   faCircleUp,
+  faCode,
   faDatabase,
   faEnvelopesBulk,
   faLayerGroup,
@@ -27,6 +28,7 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
 import { useAdminStore } from '@/stores/admin.tsx';
 import ActivityContainer from './activity/ActivityContainer.tsx';
+import ApiDocsContainer from './apiDocs/ApiDocsContainer.tsx';
 import ApplicationContainer from './application/ApplicationContainer.tsx';
 import CaptchaContainer from './captcha/CaptchaContainer.tsx';
 import EmailContainer from './email/EmailContainer.tsx';
@@ -160,6 +162,13 @@ export default function AdminSettings() {
               icon: faBan,
               path: '/ratelimits',
               element: <RatelimitsContainer />,
+              permission: 'settings.read',
+            },
+            {
+              name: t('pages.admin.settings.tabs.apiDocs.title', {}),
+              icon: faCode,
+              path: '/api-docs',
+              element: <ApiDocsContainer />,
               permission: 'settings.read',
             },
             {

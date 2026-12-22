@@ -3504,6 +3504,39 @@
                 }
               }
             },
+            "apiDocs": {
+              "title": "API Docs",
+              "page": {
+                "title": "API Documentation Settings",
+                "form": {
+                  "access": "Access",
+                  "accessDescription": "Who can open the API documentation.",
+                  "groups": "Documented Groups",
+                  "groupsDescription": "Endpoint groups to include in the documentation.",
+                  "hiddenPaths": "Hidden Paths",
+                  "hiddenPathsDescription": "Endpoints to leave out of the documentation. Supports * and ** wildcards.",
+                  "hiddenPathsInvalid": "Every path has to start with a slash and be at most 255 characters long."
+                },
+                "enum": {
+                  "access": {
+                    "everyone": "Everyone",
+                    "users": "Logged-in Users",
+                    "admins": "Admins",
+                    "disabled": "Nobody (Disabled)"
+                  },
+                  "group": {
+                    "auth": "Authentication",
+                    "client": "Client",
+                    "admin": "Admin",
+                    "remote": "Remote (Wings)",
+                    "other": "Other"
+                  }
+                },
+                "toast": {
+                  "updated": "API documentation settings updated."
+                }
+              }
+            },
             "updates": {
               "title": "Updates",
               "page": {

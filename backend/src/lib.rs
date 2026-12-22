@@ -27,13 +27,13 @@ use std::{
 };
 use tokio::sync::RwLock;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa_axum::router::OpenApiRouter;
 
 pub static EXTENSIONS: OnceLock<Arc<shared::extensions::manager::ExtensionManager>> =
     OnceLock::new();
 pub static CLAP_COMMAND: OnceLock<clap::Command> = OnceLock::new();
 
+mod api_docs;
 pub mod commands;
 pub mod routes;
 pub mod tasks;
@@ -814,7 +814,17 @@ pub async fn handle_startup() -> Result<
         .merge_builder(shutdown_handler_builder)
         .await;
 
+    let api_docs = Arc::new(api_docs::ApiDocs::default());
+
     let app = app
+        .route(
+            "/openapi.json",
+            api_docs::protect(&state, {
+                let api_docs = api_docs.clone();
+
+                axum::routing::get(|state: GetState| async move { api_docs.route(&state).await })
+            }),
+        )
         .fallback(
             |state: GetState, ip: GetIp, req: Request<Body>| async move {
                 let is_upgrade = req
@@ -1273,76 +1283,8 @@ pub async fn handle_startup() -> Result<
     }
     .with_state(state.clone());
 
-    let settings = settings.get().await.context("failed to load settings")?;
-
-    let (router, mut openapi) = app.split_for_parts();
-    openapi.info.version = "1.0.0".into();
-    openapi.info.description = None;
-    openapi.info.title = format!("{} API", settings.app.name);
-    openapi.info.contact = None;
-    openapi.info.license = None;
-    openapi.servers = Some(
-        std::iter::once(utoipa::openapi::Server::new("/"))
-            .chain(settings.app.urls().map(utoipa::openapi::Server::new))
-            .collect(),
-    );
-
-    let components = openapi
-        .components
-        .as_mut()
-        .context("openapi components missing")?;
-    components.add_security_scheme(
-        "cookie",
-        SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::new(
-            settings.app.session_cookie.clone(),
-        ))),
-    );
-    components.add_security_scheme(
-        "api_key",
-        SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("Authorization"))),
-    );
-
-    drop(settings);
-
-    for (original_path, item) in openapi.paths.paths.iter_mut() {
-        let operations = [
-            ("get", &mut item.get),
-            ("post", &mut item.post),
-            ("put", &mut item.put),
-            ("patch", &mut item.patch),
-            ("delete", &mut item.delete),
-        ];
-
-        let path = original_path
-            .replace('/', "_")
-            .replace(|c| ['{', '}'].contains(&c), "");
-
-        for (method, operation) in operations {
-            const OPERATION_GROUPS: &[&str] =
-                &["/api/admin", "/api/client", "/api/auth", "/api/remote"];
-
-            if let Some(operation) = operation {
-                operation.operation_id = Some(format!("{method}{path}"));
-                operation.tags = OPERATION_GROUPS
-                    .iter()
-                    .find(|g| original_path.starts_with(**g))
-                    .map(|group| vec![group.to_string()]);
-            }
-        }
-    }
-
-    let openapi = axum::body::Bytes::from(
-        serde_json::to_vec(&openapi).context("failed to serialize openapi document")?,
-    );
-    let router = router.route(
-        "/openapi.json",
-        axum::routing::get(|| async move {
-            (
-                [(axum::http::header::CONTENT_TYPE, "application/json")],
-                openapi,
-            )
-        }),
-    );
+    let (router, openapi) = app.split_for_parts();
+    api_docs.set_document(openapi)?;
 
     let manifest_state = state.clone();
     let router = router.route(

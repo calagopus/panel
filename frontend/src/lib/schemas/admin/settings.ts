@@ -342,6 +342,14 @@ export const adminSettingsRatelimitsSchema = z.object({
   exemptApiKeys: z.array(z.uuid()).max(256),
 });
 
+export const isApiDocsPathPattern = (pattern: string) => pattern.startsWith('/') && pattern.length <= 255;
+
+export const adminSettingsApiDocsSchema = z.object({
+  access: z.enum(['everyone', 'users', 'admins', 'disabled']),
+  groups: z.array(z.enum(['auth', 'client', 'admin', 'remote', 'other'])),
+  hiddenPaths: z.array(z.string().refine(isApiDocsPathPattern)).max(128),
+});
+
 export const adminSettingsStorageFilesystemSchema = z.object({
   type: z.literal('filesystem'),
   path: z.string().min(1).max(255),
@@ -482,5 +490,6 @@ export const adminSettingsSchema = z.object({
   user: adminSettingsUserSchema,
   activity: adminSettingsActivitySchema,
   ratelimits: adminSettingsRatelimitsSchema,
+  apiDocs: adminSettingsApiDocsSchema,
   updates: adminSettingsUpdatesSchema,
 });

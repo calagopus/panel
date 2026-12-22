@@ -28,6 +28,11 @@ mod get {
     }
 
     #[derive(ToSchema, Serialize)]
+    struct ResponseApiDocs {
+        access: shared::settings::api_docs::ApiDocsAccess,
+    }
+
+    #[derive(ToSchema, Serialize)]
     struct ResponseWebauthn {
         enabled: bool,
         allow_discoverable: bool,
@@ -90,6 +95,8 @@ mod get {
         server: ResponseServer<'a>,
         #[schema(inline)]
         user: ResponseUser<'a>,
+        #[schema(inline)]
+        api_docs: ResponseApiDocs,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -167,6 +174,9 @@ mod get {
                 allow_deleting_account: settings.user.allow_deleting_account,
 
                 route_order: settings.user.route_order.as_deref(),
+            },
+            api_docs: ResponseApiDocs {
+                access: settings.api_docs.access,
             },
         })
         .ok()

@@ -28,6 +28,7 @@ use tokio::sync::{Semaphore, SemaphorePermit};
 use utoipa::ToSchema;
 
 pub mod activity;
+pub mod api_docs;
 pub mod app;
 pub mod metadata;
 pub mod ratelimits;
@@ -357,6 +358,7 @@ pub struct AppSettings {
     pub user: user::AppSettingsUser,
     pub activity: activity::AppSettingsActivity,
     pub ratelimits: ratelimits::AppSettingsRatelimits,
+    pub api_docs: api_docs::AppSettingsApiDocs,
     pub updates: updates::AppSettingsUpdates,
 
     #[serde(skip)]
@@ -395,6 +397,8 @@ pub struct AppSettingsView<'a> {
     #[schema(inline)]
     pub ratelimits: &'a ratelimits::AppSettingsRatelimits,
     #[schema(inline)]
+    pub api_docs: &'a api_docs::AppSettingsApiDocs,
+    #[schema(inline)]
     pub updates: updates::AppSettingsUpdatesView,
 }
 
@@ -417,6 +421,7 @@ impl AppSettings {
             user: user::AppSettingsUser::mock(),
             activity: activity::AppSettingsActivity::mock(),
             ratelimits: ratelimits::AppSettingsRatelimits::mock(),
+            api_docs: api_docs::AppSettingsApiDocs::mock(),
             updates: updates::AppSettingsUpdates::mock(),
             disabled_extensions: Vec::new(),
             extension_permissions: BTreeMap::new(),
@@ -439,6 +444,7 @@ impl AppSettings {
             user: &self.user,
             activity: &self.activity,
             ratelimits: &self.ratelimits,
+            api_docs: &self.api_docs,
             updates: self.updates.clone().view(),
         }
     }
@@ -717,6 +723,8 @@ impl SettingsSerializeExt for AppSettings {
             .nest("activity", &self.activity)
             .await?
             .nest("ratelimits", &self.ratelimits)
+            .await?
+            .nest("api_docs", &self.api_docs)
             .await?
             .nest("updates", &self.updates)
             .await?;
@@ -1040,6 +1048,9 @@ impl SettingsDeserializeExt for AppSettingsDeserializer {
                 .await?,
             ratelimits: deserializer
                 .nest("ratelimits", &ratelimits::AppSettingsRatelimitsDeserializer)
+                .await?,
+            api_docs: deserializer
+                .nest("api_docs", &api_docs::AppSettingsApiDocsDeserializer)
                 .await?,
             updates: deserializer
                 .nest("updates", &updates::AppSettingsUpdatesDeserializer)

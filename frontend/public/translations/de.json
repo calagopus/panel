@@ -3390,6 +3390,39 @@
                 }
               }
             },
+            "apiDocs": {
+              "title": "API-Dokumentation",
+              "page": {
+                "title": "API-Dokumentations-Einstellungen",
+                "form": {
+                  "access": "Zugriff",
+                  "accessDescription": "Wer die API-Dokumentation öffnen kann.",
+                  "groups": "Dokumentierte Gruppen",
+                  "groupsDescription": "Endpunktgruppen, die in der Dokumentation enthalten sind.",
+                  "hiddenPaths": "Verborgene Pfade",
+                  "hiddenPathsDescription": "Endpunkte, die in der Dokumentation fehlen sollen. Unterstützt die Platzhalter * und **.",
+                  "hiddenPathsInvalid": "Jeder Pfad muss mit einem Schrägstrich beginnen und darf höchstens 255 Zeichen lang sein."
+                },
+                "enum": {
+                  "access": {
+                    "everyone": "Jeder",
+                    "users": "Angemeldete Benutzer",
+                    "admins": "Admins",
+                    "disabled": "Niemand (Deaktiviert)"
+                  },
+                  "group": {
+                    "auth": "Authentifizierung",
+                    "client": "Client",
+                    "admin": "Admin",
+                    "remote": "Remote (Wings)",
+                    "other": "Sonstige"
+                  }
+                },
+                "toast": {
+                  "updated": "API-Dokumentations-Einstellungen aktualisiert."
+                }
+              }
+            },
             "updates": {
               "title": "Updates",
               "page": {

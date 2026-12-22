@@ -22,13 +22,14 @@ type SettingsStoreKey =
   | 'user'
   | 'activity'
   | 'ratelimits'
+  | 'apiDocs'
   | 'updates'
   | 'storageDriver'
   | 'mailMode'
   | 'captchaProvider';
 
 /** Admin store keys whose public projection lives under the same-named global settings key. */
-type GlobalSyncKey = 'app' | 'webauthn' | 'server' | 'user';
+type GlobalSyncKey = 'app' | 'webauthn' | 'server' | 'user' | 'apiDocs';
 
 interface UseSettingsSectionOptions<T extends Record<string, unknown>> {
   form: UseFormReturnType<T>;

@@ -216,6 +216,11 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     exemptIps: [],
     exemptApiKeys: [],
   },
+  apiDocs: {
+    access: 'everyone',
+    groups: ['auth', 'client', 'admin', 'remote', 'other'],
+    hiddenPaths: [],
+  },
   updates: {
     wingsReleaseToken: null,
     dbAgentReleaseToken: null,
@@ -236,6 +241,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       webauthn: value.webauthn,
       activity: value.activity,
       ratelimits: value.ratelimits,
+      apiDocs: value.apiDocs,
       updates: value.updates,
     })),
   updateSettings: (value) =>
@@ -250,6 +256,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       ...(value.webauthn ? { webauthn: { ...state.webauthn, ...value.webauthn } } : {}),
       ...(value.activity ? { activity: { ...state.activity, ...value.activity } } : {}),
       ...(value.ratelimits ? { ratelimits: { ...state.ratelimits, ...value.ratelimits } } : {}),
+      ...(value.apiDocs ? { apiDocs: { ...state.apiDocs, ...value.apiDocs } } : {}),
       ...(value.updates ? { updates: { ...state.updates, ...value.updates } } : {}),
     })),
   setUpdateInformation: (value) => set((state) => ({ ...state, updateInformation: value })),
