@@ -1,7 +1,7 @@
 import { faPlay, faRotateRight, faSkull, faStop } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useEffect, useState } from 'react';
-import { NavLink, useParams } from 'react-router';
+import { NavLink } from 'react-router';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import Button from '@/elements/buttons/Button.tsx';
@@ -13,13 +13,14 @@ import RollingDuration from '@/elements/time/RollingDuration.tsx';
 import { serverPowerAction } from '@/lib/schemas/server/server.ts';
 import { useServerStatusLabel } from '@/plugins/server/useServerStatusLabel.tsx';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { SocketRequest } from '@/plugins/websocket/useWebsocketEvent.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 
 export default function ServerStatusIndicator() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const [open, setOpen] = useState(false);
   const { server, state, stats, socketInstance, socketConnected } = useServerStore(
     useShallow((state) => ({

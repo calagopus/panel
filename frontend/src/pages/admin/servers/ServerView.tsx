@@ -11,7 +11,6 @@ import {
   faNetworkWired,
   faWrench,
 } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getServer from '@/api/admin/servers/getServer.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import FormDraftScope from '@/elements/FormDraftScope.tsx';
@@ -30,11 +29,12 @@ import ServerOverview from '@/pages/admin/servers/ServerOverview.tsx';
 import ServerUpdate from '@/pages/admin/servers/ServerUpdate.tsx';
 import AdminServerVariables from '@/pages/admin/servers/variables/AdminServerVariables.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export default function ServerView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.servers.detail(params.id!),

@@ -392,6 +392,17 @@ mod post {
             }
         };
 
+        let logged_variables = shared::censor::redact_variables(
+            data.variables
+                .iter()
+                .map(|v| (v.env_variable.as_str(), v.value.as_str())),
+            |env_variable| {
+                variables
+                    .iter()
+                    .any(|v| v.env_variable == env_variable && !v.secret)
+            },
+        );
+
         activity_logger
             .log(
                 "server:create",
@@ -422,7 +433,7 @@ mod post {
                     "kvm_passthrough_enabled": server.kvm_passthrough_enabled,
 
                     "feature_limits": data.feature_limits,
-                    "variables": data.variables,
+                    "variables": logged_variables,
                 }),
             )
             .await;

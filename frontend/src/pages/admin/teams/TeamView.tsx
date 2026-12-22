@@ -1,5 +1,4 @@
 import { faBriefcase, faCog, faIdBadge, faServer, faUsers } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getTeam from '@/api/admin/teams/getTeam.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import FormDraftScope from '@/elements/FormDraftScope.tsx';
@@ -12,11 +11,12 @@ import AdminTeamPresets from '@/pages/admin/teams/presets/AdminTeamPresets.tsx';
 import AdminTeamServers from '@/pages/admin/teams/servers/AdminTeamServers.tsx';
 import TeamCreateOrUpdate from '@/pages/admin/teams/TeamCreateOrUpdate.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export default function TeamView() {
   const { t } = useTranslations();
-  const { id } = useParams<'id'>();
+  const { id } = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.teams.detail(id!),

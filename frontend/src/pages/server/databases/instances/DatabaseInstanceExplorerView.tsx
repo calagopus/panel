@@ -1,4 +1,3 @@
-import { useParams } from 'react-router';
 import { z } from 'zod';
 import browseDatabaseInstanceDatabaseRows from '@/api/server/databases/instances/browseDatabaseInstanceDatabaseRows.ts';
 import createDatabaseInstanceDatabaseColumn from '@/api/server/databases/instances/createDatabaseInstanceDatabaseColumn.ts';
@@ -22,6 +21,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverDatabaseInstanceSchema } from '@/lib/schemas/server/databaseInstances.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { DatabaseExplorerContext } from '@/providers/contexts/databaseExplorerContext.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -29,7 +29,7 @@ import DatabaseExplorer from '../explorer/DatabaseExplorer.tsx';
 
 export default function DatabaseInstanceExplorerView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const server = useServerStore((state) => state.server);
 
   const resource = useResource({
@@ -56,7 +56,7 @@ export default function DatabaseInstanceExplorerView() {
 
 function InstanceDatabaseExplorer({ instance }: { instance: z.infer<typeof serverDatabaseInstanceSchema> }) {
   const { t } = useTranslations();
-  const params = useParams<'databaseId'>();
+  const params = useRouteParams<'databaseId'>();
   const server = useServerStore((state) => state.server);
 
   const permissions = {

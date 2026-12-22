@@ -312,7 +312,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                     min={-1}
                     className='flex-1'
                     value={form.getValues().limits.swap}
-                    onChange={(value) => form.setFieldValue('limits.swap', value)}
+                    error={form.errors['limits.swap']}
+                    onChange={form.getInputProps('limits.swap').onChange}
                   />
                 </div>
 
@@ -325,7 +326,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                     min={0}
                     className='flex-1'
                     value={form.getValues().limits.memory}
-                    onChange={(value) => form.setFieldValue('limits.memory', value)}
+                    error={form.errors['limits.memory']}
+                    onChange={form.getInputProps('limits.memory').onChange}
                   />
                   <SizeInput
                     withAsterisk
@@ -335,7 +337,8 @@ export default function OobeServer({ onNext, onBack, canGoBack, skipFrom, data }
                     min={0}
                     className='flex-1'
                     value={form.getValues().limits.disk}
-                    onChange={(value) => form.setFieldValue('limits.disk', value)}
+                    error={form.errors['limits.disk']}
+                    onChange={form.getInputProps('limits.disk').onChange}
                   />
                 </div>
 

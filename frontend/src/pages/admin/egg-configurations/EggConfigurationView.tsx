@@ -1,16 +1,16 @@
 import { faCog } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getEggConfiguration from '@/api/admin/egg-configurations/getEggConfiguration.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import EggConfigurationCreateOrUpdate from './EggConfigurationCreateOrUpdate.tsx';
 
 export default function EggConfigurationView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
 
   const resource = useResource({

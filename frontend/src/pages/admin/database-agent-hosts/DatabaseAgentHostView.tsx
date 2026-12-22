@@ -1,11 +1,11 @@
 import { faArchive, faCog, faDatabase, faHouse, faInfoCircle, faPenRuler } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getDatabaseAgentHost from '@/api/admin/database-agent-hosts/getDatabaseAgentHost.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminDatabaseAgentHostBackups from './backups/AdminDatabaseAgentHostBackups.tsx';
 import AdminDatabaseAgentHostConfiguration from './configuration/AdminDatabaseAgentHostConfiguration.tsx';
@@ -16,7 +16,7 @@ import AdminDatabaseAgentHostStatistics from './statistics/AdminDatabaseAgentHos
 
 export default function DatabaseAgentHostView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.databaseAgentHosts.detail(params.id!),

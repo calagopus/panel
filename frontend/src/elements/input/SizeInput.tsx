@@ -23,16 +23,18 @@ interface SizeInputProps {
   withAsterisk?: boolean;
   mode: 'b' | 'mb' | 'bps';
   min: number;
-  value: number;
+  restoreOnEmptyBlur?: boolean;
+  value: number | '';
+  error?: ReactNode;
   className?: string;
-  onChange: (value: number) => void;
+  onChange: (value: number | '') => void;
 }
 
-function SizeInput({ mode, min, value, onChange, ...rest }: SizeInputProps) {
+function SizeInput({ mode, min, restoreOnEmptyBlur, value, onChange, ...rest }: SizeInputProps) {
   const isSpecialValue = value === -1;
   const toBase = (value: number) => (mode === 'mb' ? mbToBytes(value) : value);
   const fromBase = (value: number) => (mode === 'mb' ? value / (1024 * 1024) : value);
-  const bytes = isSpecialValue ? -1 : toBase(value);
+  const bytes = isSpecialValue ? -1 : toBase(value || 0);
 
   const availableUnits: readonly (Unit | RateUnit)[] = mode === 'bps' ? RATE_UNITS : UNITS.slice(mode === 'mb' ? 2 : 0);
 
@@ -48,12 +50,14 @@ function SizeInput({ mode, min, value, onChange, ...rest }: SizeInputProps) {
     mode === 'bps' ? Math.round(value * rateUnitFactor(unit as RateUnit)) : unitToBytes(unit as Unit, value);
 
   const [unit, setUnit] = useState(() => getAppropriateUnit(bytes));
-  const [displayValue, setDisplayValue] = useState(isSpecialValue ? -1 : formatUnit(unit, bytes));
+  const [displayValue, setDisplayValue] = useState<number | ''>(
+    value === '' ? '' : isSpecialValue ? -1 : formatUnit(unit, bytes),
+  );
   const isInternalChange = useRef(false);
 
   useEffect(() => {
-    if (value === -1) {
-      setDisplayValue(-1);
+    if (value === '' || value === -1) {
+      setDisplayValue(value);
     } else {
       const bytes = toBase(value);
 
@@ -71,7 +75,7 @@ function SizeInput({ mode, min, value, onChange, ...rest }: SizeInputProps) {
   }, [value, mode]);
 
   const handleUnitChange = (newUnit: string | null) => {
-    if (displayValue === -1 || !newUnit) return;
+    if (displayValue === '' || displayValue === -1 || !newUnit) return;
 
     const newBytes = unitToBase(newUnit as Unit | RateUnit, displayValue);
 
@@ -84,6 +88,13 @@ function SizeInput({ mode, min, value, onChange, ...rest }: SizeInputProps) {
   };
 
   const handleValueChange = (v: { valueOf: () => string | number }) => {
+    if (v.valueOf() === '') {
+      setDisplayValue('');
+      isInternalChange.current = true;
+      onChange('');
+      return;
+    }
+
     const newValue = Number(v.valueOf());
     if (Number.isNaN(newValue)) return;
 
@@ -107,6 +118,11 @@ function SizeInput({ mode, min, value, onChange, ...rest }: SizeInputProps) {
       min={displayMin}
       value={displayValue}
       onChange={handleValueChange}
+      onBlur={() => {
+        if (restoreOnEmptyBlur && displayValue === '' && value !== '') {
+          setDisplayValue(value === -1 ? -1 : formatUnit(unit, toBase(value)));
+        }
+      }}
       hideControls
       rightSectionWidth={mode === 'bps' ? 104 : 80}
       rightSection={

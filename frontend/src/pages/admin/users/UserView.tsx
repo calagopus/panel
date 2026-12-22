@@ -1,5 +1,4 @@
 import { faBriefcase, faCog, faComputer, faFingerprint, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getUser from '@/api/admin/users/getUser.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import FormDraftScope from '@/elements/FormDraftScope.tsx';
@@ -9,13 +8,14 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import AdminUserServers from '@/pages/admin/users/servers/AdminUserServers.tsx';
 import UserCreateOrUpdate from '@/pages/admin/users/UserCreateOrUpdate.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminUserActivity from './activity/AdminUserActivity.tsx';
 import AdminUserOAuthLinks from './oauthLinks/AdminUserOAuthLinks.tsx';
 import AdminUserTeams from './teams/AdminUserTeams.tsx';
 
 export default function UserView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
 
   const resource = useResource({

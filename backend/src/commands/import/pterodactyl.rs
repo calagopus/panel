@@ -1,6 +1,6 @@
 use super::{
     ImportArgs, SourceContext, model::*, source_bool, source_i64, source_optional_i64,
-    source_optional_text, source_readable_uuid, source_text, source_timestamp,
+    source_optional_text, source_readable_uuid, source_text, source_timestamp, source_tls_mode,
 };
 use chrono::{DateTime, Utc};
 use clap::{Args, FromArgMatches};
@@ -276,7 +276,7 @@ pub(super) async fn read_settings(
             username: setting("mail:mailers:smtp:username"),
             password: setting("mail:mailers:smtp:password")
                 .and_then(|password| context.decrypt(&password).ok()),
-            start_tls: setting("mail:mailers:smtp:encryption").is_some_and(|e| e == "tls"),
+            tls_mode: source_tls_mode(setting("mail:mailers:smtp:encryption").as_deref(), port),
             from_address,
             from_name: setting("mail:from:name"),
         }),

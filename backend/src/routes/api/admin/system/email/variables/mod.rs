@@ -73,6 +73,14 @@ mod post {
         permissions.has_admin_permission("settings.read")?;
         permissions.has_admin_permission("email-templates.update")?;
 
+        if !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can change global email variables, they are rendered into every email template",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
+
         if state
             .mail
             .templates

@@ -74,7 +74,8 @@ export default function DeploymentItemEditor({ index, value, onChange, onRemove,
             min={1}
             max={65535}
             value={mode.startPort}
-            onChange={(v) => patchMode({ startPort: Number(v) })}
+            restoreOnEmptyBlur
+            onChange={(v) => v !== '' && patchMode({ startPort: Number(v) })}
           />
           <NumberInput
             label={t('pages.admin.eggConfigurations.tabs.general.page.allocation.deployment.form.endPort', {})}
@@ -82,7 +83,8 @@ export default function DeploymentItemEditor({ index, value, onChange, onRemove,
             min={1}
             max={65535}
             value={mode.endPort}
-            onChange={(v) => patchMode({ endPort: Number(v) })}
+            restoreOnEmptyBlur
+            onChange={(v) => v !== '' && patchMode({ endPort: Number(v) })}
             error={error}
           />
         </Group>
@@ -93,7 +95,8 @@ export default function DeploymentItemEditor({ index, value, onChange, onRemove,
           label={t('common.form.value', {})}
           placeholder='0'
           value={mode.value}
-          onChange={(v) => patchMode({ value: Number(v) })}
+          restoreOnEmptyBlur
+          onChange={(v) => v !== '' && patchMode({ value: Number(v) })}
           error={error}
           {...(isPortOffset && { min: 0, max: 65535, allowDecimal: false })}
         />

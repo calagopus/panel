@@ -326,7 +326,8 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
           withAsterisk={field.required}
           mode={field.mode}
           min={field.min}
-          value={typeof rawValue === 'number' ? rawValue : 0}
+          value={typeof rawValue === 'number' ? rawValue : ''}
+          error={f.errors[field.name] as ReactNode}
           onChange={(value) => f.setFieldValue(field.name, value)}
         />
       );

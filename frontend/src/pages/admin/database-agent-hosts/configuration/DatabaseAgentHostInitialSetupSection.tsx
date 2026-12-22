@@ -78,7 +78,8 @@ export default function DatabaseAgentHostInitialSetupSection({
               value={apiPort}
               min={1}
               max={65535}
-              onChange={(value) => setApiPort(Number(value) || DATABASE_AGENT_DEFAULT_PORT)}
+              restoreOnEmptyBlur
+              onChange={(value) => value !== '' && setApiPort(Number(value) || DATABASE_AGENT_DEFAULT_PORT)}
             />
           </div>
           {portMismatch && (

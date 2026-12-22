@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import getDatabaseInstance from '@/api/server/databases/instances/getDatabaseInstance.ts';
@@ -47,6 +47,7 @@ import {
 import { safeParseFromApi } from '@/lib/serialization/api-transform.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useWebsocket } from '@/plugins/websocket/useWebsocket.ts';
 import { SocketEvent, SocketRequest } from '@/plugins/websocket/useWebsocketEvent.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -80,7 +81,7 @@ function parseJson(value: string | undefined): unknown {
 }
 
 export default function DatabaseInstanceView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
   const { addToast } = useToast();
   const navigate = useNavigate();

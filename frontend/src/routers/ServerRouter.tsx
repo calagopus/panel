@@ -1,6 +1,6 @@
 import { faArrowUpRightFromSquare, faGraduationCap, faServer } from '@fortawesome/free-solid-svg-icons';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { NavLink, Route, Routes, useParams } from 'react-router';
+import { NavLink, Route, Routes } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getEggCommandSnippets from '@/api/me/servers/eggs/getEggCommandSnippets.ts';
@@ -29,6 +29,7 @@ import WebsocketHandler from '@/pages/server/WebsocketHandler.tsx';
 import WebsocketListener from '@/pages/server/WebsocketListener.tsx';
 import WebsocketStatusBanner from '@/pages/server/WebsocketStatusBanner.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -44,7 +45,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
   const { user } = useAuth();
   const { addToast } = useToast();
 
-  const params = useParams<'id' | '*'>();
+  const params = useRouteParams<'id' | '*'>();
   const [loading, setLoading] = useState(true);
 
   const { server, setSocketInstance, resetState, setServer, setCommandSnippets, setServerAnnouncements } =

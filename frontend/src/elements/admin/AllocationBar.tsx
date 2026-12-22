@@ -173,7 +173,10 @@ export default function AllocationBar({
                         min={0}
                         allowDecimal={false}
                         value={selected.custom}
-                        onChange={(custom) => totalSource.onChange({ ...selected, custom: Number(custom) || 0 })}
+                        restoreOnEmptyBlur
+                        onChange={(custom) =>
+                          custom !== '' && totalSource.onChange({ ...selected, custom: Number(custom) })
+                        }
                       />
                     ) : (
                       <SizeInput
@@ -181,7 +184,8 @@ export default function AllocationBar({
                         mode='mb'
                         min={0}
                         value={selected.custom}
-                        onChange={(custom) => totalSource.onChange({ ...selected, custom })}
+                        restoreOnEmptyBlur
+                        onChange={(custom) => custom !== '' && totalSource.onChange({ ...selected, custom })}
                       />
                     ))}
                 </div>

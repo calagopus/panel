@@ -38,7 +38,7 @@ export default function TunnelPortsModal({ ports, allocationPorts, onSaved, ...p
   const server = useServerStore((state) => state.server);
   const maxPorts = useGlobalStore((state) => state.settings.server.maxTunnelPortCount);
 
-  const [draft, setDraft] = useState<Port[]>(ports);
+  const [draft, setDraft] = useState<(Omit<Port, 'port'> & { port: number | '' })[]>(ports);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function TunnelPortsModal({ ports, allocationPorts, onSaved, ...p
     setLoading(true);
 
     try {
-      await updateTunnelPorts(server.uuid, { ports: draft });
+      await updateTunnelPorts(server.uuid, { ports: draft.map((port) => ({ ...port, port: Number(port.port) })) });
       addToast(t('pages.server.tunnel.toast.portsSaved', {}), 'success');
       onSaved();
       props.onClose();
@@ -89,7 +89,11 @@ export default function TunnelPortsModal({ ports, allocationPorts, onSaved, ...p
                   placeholder={t('common.form.port', {})}
                   value={port.port}
                   onChange={(value) =>
-                    setDraft(draft.map((item, at) => (at === index ? { ...item, port: Number(value) } : item)))
+                    setDraft(
+                      draft.map((item, at) =>
+                        at === index ? { ...item, port: value === '' ? '' : Number(value) } : item,
+                      ),
+                    )
                   }
                 />
                 <MultiSelect
@@ -165,7 +169,7 @@ export default function TunnelPortsModal({ ports, allocationPorts, onSaved, ...p
       <ModalFooter>
         <Button
           loading={loading}
-          disabled={duplicate || draft.some((port) => port.protocols.length === 0)}
+          disabled={duplicate || draft.some((port) => port.port === '' || port.protocols.length === 0)}
           onClick={doSave}
         >
           {t('common.button.save', {})}

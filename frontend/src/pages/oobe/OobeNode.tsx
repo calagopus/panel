@@ -239,7 +239,8 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
                 min={0}
                 className='flex-1'
                 value={form.values.memory}
-                onChange={(value) => form.setFieldValue('memory', value)}
+                error={form.errors['memory']}
+                onChange={form.getInputProps('memory').onChange}
               />
               <SizeInput
                 withAsterisk
@@ -249,7 +250,8 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
                 min={0}
                 className='flex-1'
                 value={form.values.disk}
-                onChange={(value) => form.setFieldValue('disk', value)}
+                error={form.errors['disk']}
+                onChange={form.getInputProps('disk').onChange}
               />
             </div>
 

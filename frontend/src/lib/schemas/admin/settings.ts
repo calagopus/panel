@@ -201,6 +201,7 @@ export const adminSettingsEmailTemplateListSchema = z.array(
 
 export const adminSettingsEmailTemplateSchema = z.object({
   availableVariables: z.array(z.string()),
+  carriesCredentials: z.boolean(),
   defaultEnabled: z.boolean(),
   enabled: z.boolean(),
   defaultSubject: z.string(),

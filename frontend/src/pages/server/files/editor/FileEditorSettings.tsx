@@ -86,7 +86,8 @@ export default function FileEditorSettings() {
         min={EDITOR_FONT_SIZE_MIN}
         max={EDITOR_FONT_SIZE_MAX}
         value={editorFontSize}
-        onChange={(value) => setEditorFontSize(Number(value) || EDITOR_FONT_SIZE_DEFAULT)}
+        restoreOnEmptyBlur
+        onChange={(value) => value !== '' && setEditorFontSize(Number(value) || EDITOR_FONT_SIZE_DEFAULT)}
       />
       <Select
         label={t('pages.server.files.settings.editorEngine', {})}

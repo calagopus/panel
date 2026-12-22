@@ -7,7 +7,6 @@ import {
   faEarthAmerica,
   faServer,
 } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getSystemBackupPolicy from '@/api/admin/system-backup-policies/getSystemBackupPolicy.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
@@ -20,12 +19,13 @@ import AdminSystemBackupPolicyNodes from '@/pages/admin/system-backup-policies/n
 import AdminSystemBackupPolicyRuns from '@/pages/admin/system-backup-policies/runs/AdminSystemBackupPolicyRuns.tsx';
 import AdminSystemBackupPolicyServers from '@/pages/admin/system-backup-policies/servers/AdminSystemBackupPolicyServers.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import SystemBackupPolicyCreateOrUpdate from './SystemBackupPolicyCreateOrUpdate.tsx';
 
 export default function SystemBackupPolicyView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.systemBackupPolicies.detail(params.id!),

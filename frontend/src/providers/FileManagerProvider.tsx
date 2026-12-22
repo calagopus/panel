@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useStore } from 'zustand';
 import { getEmptyPaginationSet, getHttpStatus, httpErrorToHuman } from '@/api/axios.ts';
 import getBackup from '@/api/server/backups/getBackup.ts';
@@ -11,6 +11,7 @@ import { virtualRootOf } from '@/lib/files/virtualRoot.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useUploader } from '@/plugins/import/useUploader.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import {
   bridgeFileManagerUserSettings,
@@ -23,7 +24,7 @@ import { UploadDestination } from '@/stores/uploads.ts';
 
 const FileManagerProvider = ({ children }: { children: ReactNode }) => {
   const [searchParams, _] = useSearchParams();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const server = useServerStore((state) => state.server);
   const { addToast } = useToast();
   const queryClient = useQueryClient();

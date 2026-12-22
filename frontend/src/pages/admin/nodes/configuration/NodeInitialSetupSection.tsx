@@ -95,7 +95,8 @@ export default function NodeInitialSetupSection({
                 value={apiPort}
                 min={1}
                 max={65535}
-                onChange={(value) => setApiPort(Number(value) || WINGS_DEFAULT_PORT)}
+                restoreOnEmptyBlur
+                onChange={(value) => value !== '' && setApiPort(Number(value) || WINGS_DEFAULT_PORT)}
               />
               <NumberInput
                 name='sftp_port'
@@ -104,7 +105,8 @@ export default function NodeInitialSetupSection({
                 value={sftpPort}
                 min={1}
                 max={65535}
-                onChange={(value) => setSftpPort(Number(value) || node.sftpPort)}
+                restoreOnEmptyBlur
+                onChange={(value) => value !== '' && setSftpPort(Number(value) || node.sftpPort)}
               />
             </div>
             {portMismatch && (

@@ -131,7 +131,10 @@ export default function CronTriggerExtraForm({ form, index }: TriggerFormProps) 
               min={1}
               max={59}
               value={simple!.interval}
-              onChange={(value) => setSimple({ frequency: 'everyMinutes', interval: Number(value) || 1 })}
+              restoreOnEmptyBlur
+              onChange={(value) =>
+                value !== '' && setSimple({ frequency: 'everyMinutes', interval: Number(value) || 1 })
+              }
             />
           )}
           {simple!.frequency === 'everyHours' && (
@@ -141,7 +144,8 @@ export default function CronTriggerExtraForm({ form, index }: TriggerFormProps) 
               min={1}
               max={23}
               value={simple!.interval}
-              onChange={(value) => setSimple({ frequency: 'everyHours', interval: Number(value) || 1 })}
+              restoreOnEmptyBlur
+              onChange={(value) => value !== '' && setSimple({ frequency: 'everyHours', interval: Number(value) || 1 })}
             />
           )}
           {simple!.frequency === 'weekly' && (
@@ -164,7 +168,9 @@ export default function CronTriggerExtraForm({ form, index }: TriggerFormProps) 
               min={1}
               max={31}
               value={simple!.day}
+              restoreOnEmptyBlur
               onChange={(value) =>
+                value !== '' &&
                 simple!.frequency === 'monthly' &&
                 setSimple({ ...simple!, day: Math.min(Math.max(Number(value) || 1, 1), 31) })
               }
@@ -189,7 +195,8 @@ export default function CronTriggerExtraForm({ form, index }: TriggerFormProps) 
             min={1}
             max={52}
             value={trigger.weekInterval}
-            onChange={(value) => setWeekInterval(Number(value))}
+            restoreOnEmptyBlur
+            onChange={(value) => value !== '' && setWeekInterval(Number(value))}
           />
           {trigger.weekInterval > 1 && (
             <Popover>

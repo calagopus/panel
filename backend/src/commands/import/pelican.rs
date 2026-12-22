@@ -1,6 +1,6 @@
 use super::{
     ImportArgs, SourceContext, model::*, pterodactyl, source_bool, source_i64, source_optional_i64,
-    source_optional_text, source_readable_uuid, source_text, source_timestamp,
+    source_optional_text, source_readable_uuid, source_text, source_timestamp, source_tls_mode,
 };
 use clap::{Args, FromArgMatches};
 use shared::{
@@ -86,14 +86,19 @@ fn mail_from_env() -> Option<SourceMail> {
         return None;
     }
 
+    let port = env_var("MAIL_PORT")?.parse().ok()?;
+
     Some(SourceMail {
         host: env_var("MAIL_HOST")?.into(),
-        port: env_var("MAIL_PORT")?.parse().ok()?,
+        port,
         username: env_var("MAIL_USERNAME").map(Into::into),
         password: env_var("MAIL_PASSWORD").map(Into::into),
-        start_tls: env_var("MAIL_SCHEME")
-            .or_else(|| env_var("MAIL_ENCRYPTION"))
-            .is_some_and(|scheme| scheme == "tls" || scheme == "smtp"),
+        tls_mode: source_tls_mode(
+            env_var("MAIL_SCHEME")
+                .or_else(|| env_var("MAIL_ENCRYPTION"))
+                .as_deref(),
+            port,
+        ),
         from_address: env_var("MAIL_FROM_ADDRESS")?.into(),
         from_name: env_var("MAIL_FROM_NAME").map(Into::into),
     })

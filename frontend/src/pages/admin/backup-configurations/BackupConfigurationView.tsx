@@ -7,7 +7,6 @@ import {
   faEarthAmerica,
   faServer,
 } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getBackupConfiguration from '@/api/admin/backup-configurations/getBackupConfiguration.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
@@ -19,13 +18,14 @@ import AdminBackupConfigurationNodes from '@/pages/admin/backup-configurations/n
 import AdminBackupConfigurationServers from '@/pages/admin/backup-configurations/servers/AdminBackupConfigurationServers.tsx';
 import AdminBackupConfigurationStats from '@/pages/admin/backup-configurations/stats/AdminBackupConfigurationStats.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import BackupConfigurationCreateOrUpdate from './BackupConfigurationCreateOrUpdate.tsx';
 import AdminBackupConfigurationBackups from './backups/AdminBackupConfigurationBackups.tsx';
 
 export default function BackupConfigurationView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.backupConfigurations.detail(params.id!),

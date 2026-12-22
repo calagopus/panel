@@ -1,17 +1,17 @@
 import { faCog, faEgg } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getNest from '@/api/admin/nests/getNest.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminEggs from './eggs/AdminEggs.tsx';
 import NestCreateOrUpdate from './NestCreateOrUpdate.tsx';
 
 export default function NestView() {
-  const params = useParams<'nestId'>();
+  const params = useRouteParams<'nestId'>();
   const { t } = useTranslations();
 
   const resource = useResource({

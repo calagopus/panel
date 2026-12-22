@@ -610,6 +610,7 @@
         "failedBackupDeletionStarted": "Lösche {items} mit fehlgeschlagenem Status im Hintergrund.",
         "failedDeletionRetryStarted": "Wiederhole die Löschung für {items} im Hintergrund.",
         "requestBlockedByExtension": "Diese Anfrage wurde von einer Erweiterung blockiert.",
+        "requestPathInvalid": "Diese Anfrage wurde blockiert, weil ihr Pfad ungültig ist.",
         "reauthenticationCancelled": "Die Identitätsbestätigung wurde abgebrochen.",
         "downloadStarted": "Download gestartet.",
         "invalidYaml": "Ungültiges YAML: {error}"
@@ -3131,7 +3132,9 @@
                   "variablesBefore": "Textbausteine werden referenziert mit",
                   "variablesAfter": "und im Abschnitt Variablen pro Sprache übersetzt, sodass eine Vorlage nur ein Layout für alle wählbaren Sprachen braucht.",
                   "disabledTwoFactor": "E-Mail-Zwei-Faktor ist aktiviert. Wenn diese Vorlage deaktiviert ist, können Benutzer keine Anmeldecodes mehr empfangen und E-Mail funktioniert nicht mehr als Zwei-Faktor-Methode.",
-                  "disabledVerification": "E-Mail-Bestätigung ist erforderlich. Wenn diese Vorlage deaktiviert ist, können neue Benutzer keine Bestätigungs-E-Mail empfangen und bleiben vom Panel ausgesperrt."
+                  "disabledVerification": "E-Mail-Bestätigung ist erforderlich. Wenn diese Vorlage deaktiviert ist, können neue Benutzer keine Bestätigungs-E-Mail empfangen und bleiben vom Panel ausgesperrt.",
+                  "credentialsLocked": "Diese Vorlage enthält Anmeldelinks oder -codes und kann daher nur von Administratoren geändert werden.",
+                  "globalVariablesLocked": "Globale Variablen sind Teil jeder Vorlage und können daher nur von Administratoren geändert werden."
                 },
                 "variables": {
                   "title": "Variablen",

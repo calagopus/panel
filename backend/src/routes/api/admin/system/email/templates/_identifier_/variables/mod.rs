@@ -99,10 +99,18 @@ mod post {
         permissions.has_admin_permission("settings.read")?;
         permissions.has_admin_permission("email-templates.update")?;
 
-        if state.mail.templates.get_template(&identifier).is_err() {
+        let Ok(template) = state.mail.templates.get_template(&identifier) else {
             return ApiResponse::error("email template not found")
                 .with_status(StatusCode::NOT_FOUND)
                 .ok();
+        };
+
+        if template.carries_credentials() && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can change email templates that contain sign-in links or codes",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
         }
 
         if state

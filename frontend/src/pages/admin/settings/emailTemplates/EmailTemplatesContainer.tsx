@@ -32,6 +32,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useUnsavedChanges } from '@/plugins/form/useFormDraft.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useAdminStore } from '@/stores/admin.tsx';
@@ -46,6 +47,7 @@ const templateFormSchema = z.object({
 export default function EmailTemplatesContainer() {
   const { addToast } = useToast();
   const { t, tReact } = useTranslations();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const emailTwoFactorEnabled = useAdminStore((state) => state.app.emailTwoFactorEnabled);
   const emailVerificationRequired = useAdminStore((state) => state.app.emailVerificationRequired);
@@ -117,6 +119,9 @@ export default function EmailTemplatesContainer() {
   const effectiveContent = template ? (editorContent ?? savedContent) : '';
   const isContentDirty = template !== undefined && editorContent !== null && editorContent !== savedContent;
   const isDirty = isContentDirty || form.isDirty();
+
+  const isRootAdmin = !!user?.admin;
+  const templateLocked = !isRootAdmin && !!template?.carriesCredentials;
 
   const doSelect = (identifier: string | null) => {
     form.resetDirty();
@@ -309,7 +314,7 @@ export default function EmailTemplatesContainer() {
         {sidebar}
 
         {selectedIdentifier === null ? (
-          <EmailVariablesSection templateIdentifier={null} className='flex-1 min-w-0' />
+          <EmailVariablesSection templateIdentifier={null} locked={!isRootAdmin} className='flex-1 min-w-0' />
         ) : (
           <>
             <Paper withBorder radius='md' className='flex! flex-col flex-1 min-w-0 overflow-hidden'>
@@ -349,7 +354,12 @@ export default function EmailTemplatesContainer() {
                       </Group>
                       <Group gap='xs'>
                         <AdminCan action={['settings.read', 'email-templates.update']}>
-                          <Button size='xs' variant='subtle' onClick={() => setConfirmReset(true)} disabled={saving}>
+                          <Button
+                            size='xs'
+                            variant='subtle'
+                            onClick={() => setConfirmReset(true)}
+                            disabled={saving || templateLocked}
+                          >
                             {t('common.tooltip.resetToDefault', {})}
                           </Button>
                         </AdminCan>
@@ -357,7 +367,7 @@ export default function EmailTemplatesContainer() {
                           <Button
                             size='xs'
                             loading={saving}
-                            disabled={!isDirty || !form.isValid() || effectiveContent === ''}
+                            disabled={templateLocked || !isDirty || !form.isValid() || effectiveContent === ''}
                             onClick={doSave}
                           >
                             {t('common.button.save', {})}
@@ -368,6 +378,9 @@ export default function EmailTemplatesContainer() {
                   </div>
                   <Divider />
                   <Stack gap='md' p='md'>
+                    {templateLocked && (
+                      <Alert>{t('pages.admin.settings.tabs.mailTemplates.page.alert.credentialsLocked', {})}</Alert>
+                    )}
                     <Group align='flex-start'>
                       <TextInput
                         label={t('pages.admin.settings.tabs.mailTemplates.page.form.subject', {})}
@@ -433,7 +446,11 @@ export default function EmailTemplatesContainer() {
             </Paper>
 
             <div className='shrink-0 lg:w-104 w-full lg:relative'>
-              <EmailVariablesSection templateIdentifier={selectedIdentifier} className='lg:absolute lg:inset-0' />
+              <EmailVariablesSection
+                templateIdentifier={selectedIdentifier}
+                locked={templateLocked}
+                className='lg:absolute lg:inset-0'
+              />
             </div>
           </>
         )}

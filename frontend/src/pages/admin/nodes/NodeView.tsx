@@ -14,13 +14,13 @@ import {
   faPenRuler,
   faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getNode from '@/api/admin/nodes/getNode.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminNodeAllocations from './allocations/AdminNodeAllocations.tsx';
 import AdminNodeBackups from './backups/AdminNodeBackups.tsx';
@@ -39,7 +39,7 @@ import AdminNodeTunnel from './tunnel/AdminNodeTunnel.tsx';
 
 export default function NodeView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.nodes.detail(params.id!),

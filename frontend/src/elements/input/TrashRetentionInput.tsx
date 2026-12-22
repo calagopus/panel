@@ -19,7 +19,8 @@ export default function TrashRetentionInput({ value, onChange, ...rest }: Props)
       decimalScale={2}
       suffix={` ${t('common.elements.trashRetention.days', {})}`}
       value={Math.round((value / SECONDS_PER_DAY) * 100) / 100}
-      onChange={(days) => onChange(Math.round(Number(days || 0) * SECONDS_PER_DAY))}
+      restoreOnEmptyBlur
+      onChange={(days) => days !== '' && onChange(Math.round(Number(days) * SECONDS_PER_DAY))}
       {...rest}
     />
   );

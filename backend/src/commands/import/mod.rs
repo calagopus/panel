@@ -4,7 +4,9 @@ use base64::Engine;
 use colored::Colorize;
 use rsa::pkcs1::DecodeRsaPublicKey;
 use serde::Deserialize;
-use shared::{extensions::commands::CliCommandGroupBuilder, secret::OptionalSecret};
+use shared::{
+    extensions::commands::CliCommandGroupBuilder, secret::OptionalSecret, settings::TlsMode,
+};
 use spki::der::Decode;
 use sqlx::Row;
 use sqlx::any::AnyPoolOptions;
@@ -370,6 +372,16 @@ fn source_timestamp(row: &SourceRow, column: &str) -> Option<chrono::DateTime<ch
         .ok()
 }
 
+/// The source panels always use implicit tls on port 465, whatever encryption is configured.
+fn source_tls_mode(encryption: Option<&str>, port: u16) -> TlsMode {
+    match encryption {
+        Some("ssl" | "smtps") => TlsMode::ImplicitTls,
+        _ if port == 465 => TlsMode::ImplicitTls,
+        Some(_) => TlsMode::StartTls,
+        None => TlsMode::None,
+    }
+}
+
 fn source_readable_uuid(row: &SourceRow, column: &str) -> model::Readable<uuid::Uuid> {
     let value = source_optional_text(row, column)
         .ok()
@@ -620,11 +632,7 @@ async fn apply_settings(
             port: mail.port,
             username: OptionalSecret::new(mail.username.clone()),
             password: OptionalSecret::new(mail.password.clone()),
-            tls_mode: if mail.start_tls {
-                shared::settings::TlsMode::StartTls
-            } else {
-                shared::settings::TlsMode::None
-            },
+            tls_mode: mail.tls_mode,
             skip_cert_validation: false,
             helo_domain: None,
             from_address: mail.from_address.clone(),
@@ -822,6 +830,17 @@ pub(super) async fn run(
         findings.write_report(report)?;
     }
 
+    if let Some(mail) = &source.settings.mail
+        && mail.tls_mode == TlsMode::None
+    {
+        eprintln!(
+            "{} no mail encryption is configured for {}:{}, mail will be sent unencrypted until a tls mode is set in the admin area",
+            "warning:".yellow(),
+            mail.host,
+            mail.port
+        );
+    }
+
     eprintln!("{}", "ready to import:".green().bold());
     for (table, count) in plan.counts() {
         eprintln!("  {count} {table}");
@@ -922,6 +941,32 @@ mod tests {
                 extract_php_serialized_string(input).is_err(),
                 "{input:?} should be rejected"
             );
+        }
+    }
+
+    // source_tls_mode
+    #[test]
+    fn source_tls_mode_implicit_schemes_apply_on_any_port() {
+        for encryption in ["ssl", "smtps"] {
+            for port in [25, 465, 587] {
+                assert!(source_tls_mode(Some(encryption), port) == TlsMode::ImplicitTls);
+            }
+        }
+    }
+
+    #[test]
+    fn source_tls_mode_port_465_is_always_implicit() {
+        for encryption in [None, Some("tls"), Some("smtp")] {
+            assert!(source_tls_mode(encryption, 465) == TlsMode::ImplicitTls);
+        }
+    }
+
+    #[test]
+    fn source_tls_mode_other_ports_follow_the_configuration() {
+        for port in [25, 587] {
+            assert!(source_tls_mode(Some("tls"), port) == TlsMode::StartTls);
+            assert!(source_tls_mode(Some("smtp"), port) == TlsMode::StartTls);
+            assert!(source_tls_mode(None, port) == TlsMode::None);
         }
     }
 }

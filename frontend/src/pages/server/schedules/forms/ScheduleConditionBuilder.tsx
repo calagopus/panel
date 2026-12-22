@@ -88,7 +88,8 @@ export default function ScheduleConditionBuilder({ condition, onChange, depth = 
             <NumberInput
               label={t('pages.server.schedules.preCondition.valueSeconds', {})}
               value={Number(node.value) / 1000}
-              onChange={(value) => change({ ...node, value: Number(value) * 1000 || 0 })}
+              restoreOnEmptyBlur
+              onChange={(value) => value !== '' && change({ ...node, value: Number(value) * 1000 || 0 })}
               min={0}
             />
           )}

@@ -18,6 +18,7 @@ mod get {
     #[derive(ToSchema, Serialize)]
     struct ResponseTemplate<'a> {
         available_variables: &'a [&'static str],
+        carries_credentials: bool,
         default_enabled: bool,
         enabled: bool,
         default_subject: &'static str,
@@ -60,6 +61,7 @@ mod get {
         ApiResponse::new_serialized(Response {
             email_template: ResponseTemplate {
                 available_variables: &template.available_variables,
+                carries_credentials: template.carries_credentials(),
                 default_enabled: template.default_enabled,
                 enabled: fetched_template.enabled,
                 default_subject: template.default_subject,
@@ -129,6 +131,14 @@ mod put {
                 .with_status(StatusCode::NOT_FOUND)
                 .ok();
         };
+
+        if template.carries_credentials() && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can change email templates that contain sign-in links or codes",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
 
         template.update(&state, data).await?;
 

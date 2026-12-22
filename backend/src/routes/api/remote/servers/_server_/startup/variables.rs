@@ -118,6 +118,17 @@ mod put {
 
         ServerVariable::create(&state.database, server.uuid, variable_uuid, &data.value).await?;
 
+        let logged_variables = shared::censor::redact_variables(
+            [(data.env_variable.as_str(), data.value.as_str())],
+            |env_variable| {
+                variables.iter().any(|v| {
+                    v.variable.env_variable == env_variable
+                        && !v.variable.secret
+                        && v.variable.user_viewable
+                })
+            },
+        );
+
         if let Err(err) = ServerActivity::create(
             &state,
             shared::models::server_activity::CreateServerActivityOptions {
@@ -129,12 +140,7 @@ mod put {
                 event: "server:startup.variables".into(),
                 ip: None,
                 data: serde_json::json!({
-                    "variables": [
-                        {
-                            "env_variable": data.env_variable,
-                            "value": data.value,
-                        }
-                    ]
+                    "variables": logged_variables
                 }),
                 created: None,
             },

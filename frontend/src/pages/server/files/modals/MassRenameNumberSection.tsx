@@ -42,21 +42,27 @@ export default function MassRenameNumberSection({
           <NumberInput
             label={t('pages.server.files.modal.massRename.numbering.start', {})}
             value={options.numbering.start}
+            restoreOnEmptyBlur
             onChange={(value) =>
-              setOptions((o) => ({ ...o, numbering: { ...o.numbering, start: Number(value) || 0 } }))
+              value !== '' && setOptions((o) => ({ ...o, numbering: { ...o.numbering, start: Number(value) || 0 } }))
             }
           />
           <NumberInput
             label={t('pages.server.files.modal.massRename.numbering.step', {})}
             value={options.numbering.step}
-            onChange={(value) => setOptions((o) => ({ ...o, numbering: { ...o.numbering, step: Number(value) || 0 } }))}
+            restoreOnEmptyBlur
+            onChange={(value) =>
+              value !== '' && setOptions((o) => ({ ...o, numbering: { ...o.numbering, step: Number(value) || 0 } }))
+            }
           />
           <NumberInput
             label={t('pages.server.files.modal.massRename.numbering.padding', {})}
             min={1}
             max={10}
             value={options.numbering.padding}
+            restoreOnEmptyBlur
             onChange={(value) =>
+              value !== '' &&
               setOptions((o) => ({
                 ...o,
                 numbering: { ...o.numbering, padding: Math.max(1, Number(value) || 1) },

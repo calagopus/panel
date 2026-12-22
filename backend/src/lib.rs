@@ -171,6 +171,23 @@ const STRIPPED_PROXY_REQUEST_HEADERS: &[&str] = &[
     "x-real-ip-token",
 ];
 
+const STRIPPED_PROXY_RESPONSE_HEADERS: &[&str] = &[
+    "transfer-encoding",
+    "connection",
+    "content-length",
+    "set-cookie",
+    "clear-site-data",
+    "service-worker-allowed",
+    "strict-transport-security",
+    "alt-svc",
+    "nel",
+    "report-to",
+    "reporting-endpoints",
+    "refresh",
+    "link",
+    "www-authenticate",
+];
+
 #[inline]
 fn is_stripped_proxy_request_header(name: &axum::http::HeaderName) -> bool {
     STRIPPED_PROXY_REQUEST_HEADERS.contains(&name.as_str())
@@ -997,17 +1014,15 @@ pub async fn handle_startup() -> Result<
 
                         let status = response.status();
                         let mut headers = std::mem::take(response.headers_mut());
-                        for header in [
-                            axum::http::header::TRANSFER_ENCODING,
-                            axum::http::header::CONNECTION,
-                            axum::http::header::CONTENT_LENGTH,
-                        ] {
-                            headers.remove(header);
+                        for header in STRIPPED_PROXY_RESPONSE_HEADERS {
+                            headers.remove(*header);
                         }
 
                         return ApiResponse::new(Body::from_stream(response.bytes_stream()))
                             .with_status(status)
                             .with_headers(&headers)
+                            .with_header("Content-Security-Policy", "sandbox")
+                            .with_header("X-Content-Type-Options", "nosniff")
                             .ok();
                     }
                 }

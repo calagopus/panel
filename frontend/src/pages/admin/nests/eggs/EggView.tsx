@@ -6,7 +6,6 @@ import {
   faMicrochip,
   faTerminal,
 } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import { z } from 'zod';
 import getEgg from '@/api/admin/nests/eggs/getEgg.ts';
 import FormDraftScope from '@/elements/FormDraftScope.tsx';
@@ -20,12 +19,13 @@ import EggCreateOrUpdate from '@/pages/admin/nests/eggs/EggCreateOrUpdate.tsx';
 import AdminEggMounts from '@/pages/admin/nests/eggs/mounts/AdminEggMounts.tsx';
 import AdminEggVariables from '@/pages/admin/nests/eggs/variables/AdminEggVariables.tsx';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import EggInstallationScriptContainer from './installationScript/EggInstallationScriptContainer.tsx';
 import AdminEggServers from './servers/AdminEggServers.tsx';
 
 export default function EggView({ contextNest }: { contextNest: z.infer<typeof adminNestSchema> }) {
-  const params = useParams<'eggId'>();
+  const params = useRouteParams<'eggId'>();
   const { t } = useTranslations();
 
   const resource = useResource({

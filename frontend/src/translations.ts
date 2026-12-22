@@ -360,6 +360,7 @@ const baseTranslations = defineTranslations({
         failedBackupDeletionStarted: 'Deleting {items} that failed in the background.',
         failedDeletionRetryStarted: 'Retrying the deletion of {items} in the background.',
         requestBlockedByExtension: 'This request was blocked by an extension.',
+        requestPathInvalid: 'This request was blocked because its path is invalid.',
         reauthenticationCancelled: 'The identity confirmation was cancelled.',
         downloadStarted: 'Download started.',
         invalidYaml: 'Invalid YAML: {error}',
@@ -3093,6 +3094,10 @@ const baseTranslations = defineTranslations({
                     'Email two-factor is turned on. With this template disabled, users can no longer receive login codes and email stops working as a two-factor method.',
                   disabledVerification:
                     'Email verification is required. With this template disabled, new users cannot receive a verification email and stay locked out of the panel.',
+                  credentialsLocked:
+                    'This template contains sign-in links or codes, so only administrators can change it.',
+                  globalVariablesLocked:
+                    'Global variables are part of every template, so only administrators can change them.',
                 },
                 variables: {
                   title: 'Variables',

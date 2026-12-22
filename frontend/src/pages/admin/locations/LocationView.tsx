@@ -1,11 +1,11 @@
 import { faCog, faDatabase, faLayerGroup, faServer } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getLocation from '@/api/admin/locations/getLocation.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminLocationDatabaseAgentHosts from './database-agent-hosts/AdminLocationDatabaseAgentHosts.tsx';
 import AdminLocationDatabaseHosts from './database-hosts/AdminLocationDatabaseHosts.tsx';
@@ -14,7 +14,7 @@ import AdminLocationNodes from './nodes/AdminLocationNodes.tsx';
 
 export default () => {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.locations.detail(params.id!),

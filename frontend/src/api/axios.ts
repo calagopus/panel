@@ -10,6 +10,7 @@ import axios, {
 } from 'axios';
 import { API_REQUEST_CANCELLED_CODE, ApiRequestEvent, ApiResponseEvent, globalTranslationHandle } from 'shared';
 import { hasReauthenticationPrompt, requestReauthentication } from '@/lib/auth/reauthentication.ts';
+import { hasParentSegment } from '@/lib/network/url.ts';
 import { safeSessionStorageGet, safeSessionStorageRemove, safeSessionStorageSet } from '@/lib/safeStorage.ts';
 import { reauthenticationLevel } from '@/lib/schemas/user.ts';
 import { getTranslations } from '@/providers/contexts/translationContext.ts';
@@ -83,6 +84,21 @@ function cancelledReauthentication(config: InternalAxiosRequestConfig) {
 
   return new CanceledError(message, config);
 }
+
+function refusedParentSegment(config: InternalAxiosRequestConfig) {
+  const message = globalTranslationHandle
+    ? getTranslations().t('common.toast.requestPathInvalid', {})
+    : 'This request was blocked because its path is invalid.';
+
+  return new AxiosError(message, AxiosError.ERR_INVALID_URL, config);
+}
+
+// request interceptors run last to first, so this checks the url extensions may have changed
+axiosInstance.interceptors.request.use((config) => {
+  if (config.url && hasParentSegment(config.url)) throw refusedParentSegment(config);
+
+  return config;
+});
 
 axiosInstance.interceptors.request.use((config) => {
   // settings are fetched before the extension context exists, they decide which extensions load

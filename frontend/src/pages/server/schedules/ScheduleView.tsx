@@ -11,7 +11,6 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import isEqual from 'fast-deep-equal';
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -37,6 +36,7 @@ import Title from '@/elements/typography/Title.tsx';
 import { serverScheduleConditionSchema } from '@/lib/schemas/server/schedules.ts';
 import { useBlocker } from '@/plugins/useBlocker.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
@@ -52,7 +52,7 @@ import { analyzeScheduleVariables } from './variableAnalysis.ts';
 import VariableIssueList from './VariableIssueList.tsx';
 
 export default function ScheduleView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
   const { addToast } = useToast();
   const { server, schedule, setSchedule, runningScheduleSteps, scheduleSteps, setScheduleSteps } = useServerStore(

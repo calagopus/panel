@@ -14,7 +14,8 @@ export default function TrashUsageThresholdInput({ value, onChange, ...rest }: P
       allowDecimal={false}
       suffix=' %'
       value={value}
-      onChange={(threshold) => onChange(Number(threshold || 0))}
+      restoreOnEmptyBlur
+      onChange={(threshold) => threshold !== '' && onChange(Number(threshold))}
       {...rest}
     />
   );

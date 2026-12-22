@@ -228,7 +228,8 @@ export default function AdminNodeLogs({ node }: { node: z.infer<typeof adminNode
                 value={lines}
                 min={1}
                 className='w-full'
-                onChange={(value) => setLines(Number(value))}
+                restoreOnEmptyBlur
+                onChange={(value) => value !== '' && setLines(Number(value))}
               />
             </div>
 

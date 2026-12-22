@@ -326,8 +326,9 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
                       label={t('pages.server.files.modal.searchFiles.maxFileSize', {})}
                       mode='b'
                       min={0}
-                      value={form.values.contentFilter?.maxSearchSize ?? 0}
-                      onChange={(value) => form.setFieldValue('contentFilter.maxSearchSize', value)}
+                      value={form.values.contentFilter?.maxSearchSize ?? ''}
+                      error={form.errors['contentFilter.maxSearchSize']}
+                      onChange={form.getInputProps('contentFilter.maxSearchSize').onChange}
                     />
                   </Group>
                   <Group grow>
@@ -358,15 +359,17 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
                   label={t('pages.server.files.modal.searchFiles.minimum', {})}
                   mode='b'
                   min={0}
-                  value={form.values.sizeFilter?.min ?? 0}
-                  onChange={(value) => form.setFieldValue('sizeFilter.min', value)}
+                  value={form.values.sizeFilter?.min ?? ''}
+                  error={form.errors['sizeFilter.min']}
+                  onChange={form.getInputProps('sizeFilter.min').onChange}
                 />
                 <SizeInput
                   label={t('pages.server.files.modal.searchFiles.maximum', {})}
                   mode='b'
                   min={0}
-                  value={form.values.sizeFilter?.max ?? 0}
-                  onChange={(value) => form.setFieldValue('sizeFilter.max', value)}
+                  value={form.values.sizeFilter?.max ?? ''}
+                  error={form.errors['sizeFilter.max']}
+                  onChange={form.getInputProps('sizeFilter.max').onChange}
                 />
               </Group>
             </CollapsibleSection>

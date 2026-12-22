@@ -70,6 +70,27 @@ pub fn redact_paths(value: &mut serde_json::Value, paths: &[&str]) {
     });
 }
 
+/// The loggable form of submitted egg variables, where every value `is_visible` does not allow by
+/// its environment variable shows as `true`, the way a set secret shows anywhere else.
+pub fn redact_variables<'a>(
+    variables: impl IntoIterator<Item = (&'a str, &'a str)>,
+    is_visible: impl Fn(&str) -> bool,
+) -> serde_json::Value {
+    variables
+        .into_iter()
+        .map(|(env_variable, value)| {
+            serde_json::json!({
+                "env_variable": env_variable,
+                "value": if is_visible(env_variable) {
+                    serde_json::Value::from(value)
+                } else {
+                    serde_json::Value::Bool(true)
+                },
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -221,6 +242,30 @@ mod tests {
                     "log_config": { "type": "local", "config": {} },
                 },
             })
+        );
+    }
+
+    // redact_variables
+    #[test]
+    fn redact_variables_keeps_visible_values_and_marks_the_rest_true() {
+        let redacted = redact_variables(
+            [
+                ("RCON_PASSWORD", "hunter2"),
+                ("VERSION", "1.21.4"),
+                ("API_KEY", ""),
+                ("MOTD", ""),
+            ],
+            |env_variable| matches!(env_variable, "VERSION" | "MOTD"),
+        );
+
+        assert_eq!(
+            redacted,
+            json!([
+                { "env_variable": "RCON_PASSWORD", "value": true },
+                { "env_variable": "VERSION", "value": "1.21.4" },
+                { "env_variable": "API_KEY", "value": true },
+                { "env_variable": "MOTD", "value": "" },
+            ])
         );
     }
 }

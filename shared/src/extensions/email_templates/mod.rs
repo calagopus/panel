@@ -41,6 +41,14 @@ pub struct FetchedEmailTemplate {
 }
 
 impl EmailTemplate {
+    /// Whether the template is rendered with a link or code that signs in as the recipient, so
+    /// whoever can edit it could take over any account it is sent to.
+    pub fn carries_credentials(&self) -> bool {
+        self.available_variables
+            .iter()
+            .any(|variable| matches!(*variable, "reset_link" | "verification_link" | "code"))
+    }
+
     pub async fn get(&self, state: &crate::State) -> Result<FetchedEmailTemplate, anyhow::Error> {
         let db_content: Option<(bool, Option<String>, Option<String>)> = state
             .cache
@@ -493,5 +501,28 @@ mod tests {
                     panic!("{} content failed to render: {err}", template.identifier)
                 });
         }
+    }
+
+    // EmailTemplate::carries_credentials
+    #[test]
+    fn only_credential_mails_carry_credentials() {
+        let builder = ExtensionEmailTemplateBuilder::default();
+        let mut identifiers: Vec<_> = builder
+            .templates
+            .iter()
+            .filter(|template| template.carries_credentials())
+            .map(|template| template.identifier)
+            .collect();
+        identifiers.sort_unstable();
+
+        assert_eq!(
+            identifiers,
+            [
+                "account_created",
+                "email_verification",
+                "password_reset",
+                "two_factor_code",
+            ]
+        );
     }
 }

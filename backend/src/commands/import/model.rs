@@ -11,6 +11,7 @@ use shared::{
         server_backup::BackupDisk,
     },
     secret::Plain,
+    settings::TlsMode,
 };
 use std::collections::HashMap;
 
@@ -52,7 +53,7 @@ pub struct SourceMail {
     pub port: u16,
     pub username: Option<CompactString>,
     pub password: Option<CompactString>,
-    pub start_tls: bool,
+    pub tls_mode: TlsMode,
     pub from_address: CompactString,
     pub from_name: Option<CompactString>,
 }

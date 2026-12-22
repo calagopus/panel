@@ -1,5 +1,4 @@
 import { faBriefcase, faCog, faIdBadge, faServer, faUsers } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getTeam from '@/api/me/teams/getTeam.ts';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
@@ -7,6 +6,7 @@ import ResourceView from '@/elements/ResourceView.tsx';
 import { canManageTeam, canManageTeamMembers } from '@/lib/domain/teams.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import TeamActivity from './activity/TeamActivity.tsx';
 import TeamGeneral from './general/TeamGeneral.tsx';
@@ -16,7 +16,7 @@ import TeamServers from './servers/TeamServers.tsx';
 
 export default function DashboardTeamView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.user.teams.detail(params.id!),

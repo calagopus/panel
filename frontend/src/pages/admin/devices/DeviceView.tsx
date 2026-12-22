@@ -1,11 +1,11 @@
 import { faCog, faComputer, faEgg, faServer } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getDevice from '@/api/admin/devices/getDevice.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import DeviceCreateOrUpdate from './DeviceCreateOrUpdate.tsx';
 import AdminDeviceEggs from './eggs/AdminDeviceEggs.tsx';
@@ -14,7 +14,7 @@ import AdminDeviceServers from './servers/AdminDeviceServers.tsx';
 
 export default function DeviceView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
 
   const resource = useResource({
     queryKey: queryKeys.admin.devices.detail(params.id!),

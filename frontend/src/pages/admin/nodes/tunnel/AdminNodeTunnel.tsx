@@ -49,7 +49,7 @@ export default function AdminNodeTunnel({ node }: { node: z.infer<typeof adminNo
   });
 
   const [host, setHost] = useState('');
-  const [port, setPort] = useState(NODE_TUNNEL_DEFAULT_PORT);
+  const [port, setPort] = useState<number | ''>(NODE_TUNNEL_DEFAULT_PORT);
   const [saving, setSaving] = useState(false);
   const [disabling, setDisabling] = useState(false);
   const [rotating, setRotating] = useState(false);
@@ -66,10 +66,10 @@ export default function AdminNodeTunnel({ node }: { node: z.infer<typeof adminNo
 
     try {
       if (alreadyOnNetwork) {
-        await updateNodeTunnel(node.uuid, { host, port });
+        await updateNodeTunnel(node.uuid, { host, port: Number(port) });
         addToast(t('pages.admin.nodes.tabs.tunnel.page.toast.updated', {}), 'success');
       } else {
-        await createNodeTunnel(node.uuid, { host, port });
+        await createNodeTunnel(node.uuid, { host, port: Number(port) });
         addToast(t('pages.admin.nodes.tabs.tunnel.page.toast.enabled', {}), 'success');
       }
 
@@ -174,12 +174,12 @@ export default function AdminNodeTunnel({ node }: { node: z.infer<typeof adminNo
                     label={t('common.form.port', {})}
                     description={t('pages.admin.nodes.tabs.tunnel.page.form.portDescription', {})}
                     value={port}
-                    onChange={(value) => setPort(Number(value))}
+                    onChange={(value) => setPort(value === '' ? '' : Number(value))}
                   />
                 </div>
 
                 <Group justify='space-between'>
-                  <Button loading={saving} onClick={() => doSave(data.tunnel !== null)}>
+                  <Button loading={saving} disabled={port === ''} onClick={() => doSave(data.tunnel !== null)}>
                     {data.tunnel ? t('common.button.save', {}) : t('common.button.enable', {})}
                   </Button>
 

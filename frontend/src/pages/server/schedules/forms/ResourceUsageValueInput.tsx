@@ -81,7 +81,9 @@ export default function ResourceUsageValueInput({ metric, value, percentage, onC
       min={0}
       hideControls
       value={absolute ? value : formatUnitBytes(unit, value)}
+      restoreOnEmptyBlur
       onChange={(v) => {
+        if (v === '') return;
         const n = Number(v) || 0;
         onChange({ value: absolute ? n : unitToBytes(unit, n), percentage });
       }}

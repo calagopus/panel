@@ -1,16 +1,16 @@
 import { faCog } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router';
 import getAnnouncement from '@/api/admin/announcements/getAnnouncement.ts';
 import AdminContentContainer from '@/elements/containers/AdminContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
 import ResourceView from '@/elements/ResourceView.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AnnouncementCreateOrUpdate from './AnnouncementCreateOrUpdate.tsx';
 
 export default function AnnouncementView() {
-  const { id } = useParams<'id'>();
+  const { id } = useRouteParams<'id'>();
   const { t } = useTranslations();
 
   const resource = useResource({

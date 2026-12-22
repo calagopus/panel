@@ -220,11 +220,24 @@ mod put {
 
         server.0.batch_sync(&state).await;
 
+        let logged_variables = shared::censor::redact_variables(
+            data.variables
+                .iter()
+                .map(|v| (v.env_variable.as_str(), v.value.as_str())),
+            |env_variable| {
+                variables.iter().any(|v| {
+                    v.variable.env_variable == env_variable
+                        && !v.variable.secret
+                        && v.variable.user_viewable
+                })
+            },
+        );
+
         activity_logger
             .log(
                 "server:startup.variables",
                 serde_json::json!({
-                    "variables": data.variables
+                    "variables": logged_variables
                 }),
             )
             .await;

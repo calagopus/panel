@@ -84,4 +84,20 @@ export const sameUrlOrigin = (a: string, b: string) => {
   }
 };
 
+const countPathSegments = (path: string) => path.split(/[\\/]/).length;
+
+// resolves the path the way the browser will, so encoded, backslashed or control character variants
+// of `..` are caught as well
+export const hasParentSegment = (url: string) => {
+  const path = url.split(/[?#]/, 1)[0];
+
+  try {
+    const resolved = new URL(path, window.location.origin);
+    const isAbsolute = /^[a-z][a-z0-9+.-]*:/i.test(path);
+    return countPathSegments(isAbsolute ? resolved.href : resolved.pathname) < countPathSegments(path);
+  } catch {
+    return false;
+  }
+};
+
 export const sameHost = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();

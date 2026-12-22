@@ -50,6 +50,8 @@ impl WingsClient {
                     Some(body) => {
                         let mut de =
                             rmp_serde::Deserializer::new(body.as_slice()).with_human_readable();
+                        de.set_max_depth(http_client::MAX_MSGPACK_NESTING_DEPTH);
+
                         match super::ApiError::deserialize(&mut de) {
                             Ok(error) => error,
                             Err(err) => super::ApiError {

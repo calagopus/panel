@@ -1,4 +1,3 @@
-import { useParams } from 'react-router';
 import browseDatabaseRows from '@/api/server/databases/browseDatabaseRows.ts';
 import createDatabaseColumn from '@/api/server/databases/createDatabaseColumn.ts';
 import createDatabaseTable from '@/api/server/databases/createDatabaseTable.ts';
@@ -19,6 +18,7 @@ import { databaseTypeLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { DatabaseExplorerContext } from '@/providers/contexts/databaseExplorerContext.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -26,7 +26,7 @@ import DatabaseExplorer from './DatabaseExplorer.tsx';
 
 export default function DatabaseExplorerView() {
   const { t } = useTranslations();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const server = useServerStore((state) => state.server);
 
   const permissions = {
