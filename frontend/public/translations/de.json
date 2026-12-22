@@ -356,6 +356,7 @@
         "okay": "Okay",
         "back": "Zurück",
         "next": "Weiter",
+        "previous": "Zurück",
         "install": "Installieren",
         "selectAll": "Alle auswählen",
         "deselectAll": "Alle abwählen",
@@ -430,11 +431,23 @@
           "invalidJson": "Ungültiges JSON"
         },
         "tagsInput": {
+          "placeholder": "Tag hinzufügen...",
+          "clipboard": "Zwischenablage-Aktionen",
           "copyAll": "Alle kopieren",
           "pasteReplace": "Einfügen (ersetzen)"
         },
         "colorInput": {
           "eyeDropper": "Farbe vom Bildschirm aufnehmen"
+        },
+        "multiKeyValueInput": {
+          "key": "Schlüssel",
+          "value": "Wert"
+        },
+        "multiSelectGroup": {
+          "selectAll": "Alle auswählen: {group}"
+        },
+        "spinner": {
+          "loading": "Wird geladen"
         },
         "eggVariableRulesInput": {
           "editorMode": "Editor",
@@ -456,7 +469,8 @@
         },
         "serverFileInput": {
           "notFound": "Es existiert noch keine Datei mit diesem Namen.",
-          "isDirectory": "Das ist ein Verzeichnis, keine Datei."
+          "isDirectory": "Das ist ein Verzeichnis, keine Datei.",
+          "isFile": "Dies ist eine Datei, kein Verzeichnis."
         },
         "nodeAllocationIpInput": {
           "anyAddress": "Alle Adressen",
@@ -491,6 +505,9 @@
             "weekday": "Wochentag"
           },
           "nextRun": "Nächste Ausführung ist {timestamp}."
+        },
+        "passwordInput": {
+          "toggleVisibility": "Passwortsichtbarkeit umschalten"
         },
         "passwordGenerator": {
           "tooltip": "Passwort generieren",
@@ -751,8 +768,10 @@
         "truncateDirectory": "Möchtest du alle Dateien dieses Servers löschen, bevor diese Aktion ausgeführt wird? Dies kann nicht rückgängig gemacht werden.",
         "rule": {
           "invalidCharacters": "Enthält Zeichen, die hier nicht erlaubt sind.",
+          "nameMismatch": "Name stimmt nicht überein",
           "username": "3 bis 48 Zeichen, nur Buchstaben, Ziffern, Unterstriche, Punkte und Bindestriche, ohne Punkt oder Bindestrich am Anfang oder Ende.",
-          "databaseName": "Bis zu 31 Zeichen, nur Buchstaben, Ziffern und Unterstriche.",
+          "databaseName": "3 bis 31 Zeichen, nur Buchstaben, Ziffern und Unterstriche.",
+          "portRangeOrder": "Der Endport muss nach dem Startport liegen.",
           "databaseInstanceIdentifier": "2 bis 23 Zeichen, nur Buchstaben und Ziffern.",
           "captchaSiteKey": "Nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
           "variableName": "Beginnt mit einem Kleinbuchstaben, gefolgt von bis zu 63 Kleinbuchstaben, Ziffern oder Unterstrichen.",
@@ -765,6 +784,7 @@
       },
       "table": {
         "selectRow": "Zeile auswählen",
+        "rowActions": "Zeilenaktionen",
         "pagination": {
           "results": "Zeige {start} bis {end} von {total} Ergebnissen.",
           "perPage": "{count} / Seite",
@@ -1170,7 +1190,11 @@
         },
         "connectedTo": "Verbunden mit {name}"
       },
+      "subNavigation": {
+        "more": "Mehr"
+      },
       "sidebar": {
+        "window": "Fenster",
         "button": {
           "logout": "Abmelden",
           "stopImpersonating": "Impersonierung beenden",
@@ -1285,7 +1309,11 @@
         }
       },
       "formEngine": {
-        "advancedMode": "Erweiterter Modus"
+        "advancedMode": "Erweiterter Modus",
+        "numberTags": {
+          "invalidMin": "Nicht hinzugefügt: {values}. Nur ganze Zahlen ab {min} sind erlaubt.",
+          "invalidRange": "Nicht hinzugefügt: {values}. Nur ganze Zahlen von {min} bis {max} sind erlaubt."
+        }
       },
       "activityInfoButton": {
         "modal": {
@@ -1384,9 +1412,9 @@
           "connectionClosed": "Verbindung zum Server wurde geschlossen. Verbindung wird wiederhergestellt...",
           "connectionRetry": "Verbindung verloren. Erneuter Versuch (Versuch {attempt})...",
           "authFailed": "Authentifizierung fehlgeschlagen. Anmeldedaten werden aktualisiert... ({error})",
-          "authRefreshFailed": "Aktualisierung der Anmeldedaten fehlgeschlagen. Bitte lade die Seite neu, um es erneut zu versuchen.",
+          "authRefreshFailed": "Aktualisierung der Anmeldedaten fehlgeschlagen. Verbinde dich neu, um es erneut zu versuchen.",
           "permissionRevoked": "Verbindung geschlossen: Dein Zugriff auf diesen Server wurde widerrufen.",
-          "tokenRefreshLoop": "Authentifizierungsschleife erkannt. Bitte lade die Seite neu, um es erneut zu versuchen."
+          "tokenRefreshLoop": "Authentifizierungsschleife erkannt. Verbinde dich neu, um es erneut zu versuchen."
         },
         "banner": {
           "retrying": "Erneuter Versuch in {countdown}...",
@@ -1514,6 +1542,48 @@
     },
     "pages": {
       "oobe": {
+        "title": "{name} wird eingerichtet",
+        "steps": {
+          "welcome": {
+            "label": "Willkommen",
+            "description": "Willkommen bei Calagopus"
+          },
+          "register": {
+            "label": "Registrieren",
+            "description": "Account erstellen"
+          },
+          "configuration": {
+            "label": "Konfiguration",
+            "description": "Allgemeine Einstellungen"
+          },
+          "eggRepositories": {
+            "label": "Egg-Repositories",
+            "description": "Egg-Repositories konfigurieren"
+          },
+          "location": {
+            "label": "Standort",
+            "description": "Einen Ort für Nodes erstellen"
+          },
+          "node": {
+            "label": "Node",
+            "description": "Node einrichten"
+          },
+          "nodeConfiguration": {
+            "label": "Node-Konfiguration",
+            "description": "Node-Konfiguration überprüfen"
+          },
+          "server": {
+            "label": "Server",
+            "description": "Ersten Server starten"
+          },
+          "finish": {
+            "label": "Fertig",
+            "description": "Auf die Plätze! Fertig! Los!"
+          }
+        },
+        "sidebar": {
+          "progress": "{complete} von {total} abgeschlossen"
+        },
         "welcome": {
           "title": "Willkommen bei Calagopus",
           "subtitle": "Lass uns dein Game-Server-Managementsystem einrichten!",
@@ -1648,7 +1718,11 @@
           "egg": {
             "title": "Egg",
             "description": "Lass uns deinen ersten Server zum Laufen bringen. Welches Egg möchtest du verwenden?",
-            "nestDescription": "Um dieses Egg zu verwenden, musst du ein Nest erstellen. Nester sind Sammlungen von Eggs. Gib ihm einen Namen:"
+            "nestDescription": "Um dieses Egg zu verwenden, musst du ein Nest erstellen. Nester sind Sammlungen von Eggs. Gib ihm einen Namen:",
+            "form": {
+              "eggRepository": "Egg-Repository",
+              "nestName": "Nest-Name"
+            }
           },
           "server": {
             "title": "Server"
@@ -1697,7 +1771,7 @@
           "error": {
             "usernameRequired": "Bitte gib einen Benutzernamen ein",
             "registrationDisabled": "Es konnte kein passender Account gefunden werden und die Registrierung ist derzeit deaktiviert.",
-            "userAlreadyExists": "Ein Account mit diesem Benutzernamen oder dieser E-Mail existiert bereits.",
+            "userAlreadyExists": "Ein Account mit diesem Benutzernamen oder dieser E-Mail existiert bereits. Melde dich zuerst auf andere Weise an und verbinde diesen Anbieter dann unter Account → OAuth-Verknüpfungen.",
             "oauthFailed": "Die Anmeldung über den Anbieter ist fehlgeschlagen ({code}). Bitte versuche es erneut.",
             "oauthCancelled": "Die Anmeldung über den Anbieter wurde abgebrochen.",
             "accountPasswordLoginDisabled": "Die Passwort-Anmeldung ist für diesen Account deaktiviert, melde dich stattdessen mit einem Sicherheitsschlüssel oder einer der folgenden Optionen an.",
@@ -1718,6 +1792,23 @@
               "authenticatorError": "Mit dem Authenticator ist etwas schiefgelaufen.",
               "constraintError": "Der Authenticator konnte die erforderlichen Bedingungen nicht erfüllen.",
               "noUsernamelessKey": "Auf diesem Gerät wurde kein Passkey gefunden, der ohne Benutzernamen verwendet werden kann. Falls du einen hast, der ohne \"Anmeldung ohne Benutzernamen erlauben\" eingerichtet wurde, gib zuerst deinen Benutzernamen ein - dann funktioniert er wie gewohnt."
+            },
+            "state": {
+              "waiting": {
+                "title": "Warten auf deinen Passkey",
+                "description": "Folge der Aufforderung deines Browsers, um deine Identität zu bestätigen."
+              },
+              "verifying": {
+                "title": "Wird überprüft",
+                "description": "Dein Passkey wird mit dem Server abgeglichen."
+              },
+              "success": {
+                "title": "Willkommen zurück!",
+                "description": "Du wirst angemeldet..."
+              },
+              "error": {
+                "title": "Passkey-Prüfung fehlgeschlagen"
+              }
             }
           },
           "step": {
@@ -1736,7 +1827,8 @@
               "button": {
                 "passkeyLogin": "Mit Passkey anmelden",
                 "oauthLogin": "OAuth-Anmeldung"
-              }
+              },
+              "passkeySubtitle": "Wähle einen Passkey, der auf diesem Gerät oder einem Sicherheitsschlüssel gespeichert ist"
             },
             "passkey": {
               "title": "Mit Passkey authentifizieren",
@@ -2078,7 +2170,8 @@
               "form": {
                 "toastPosition": "Toast-Position",
                 "startOnGroupedServers": "Auf der Seite 'Gruppierte Server' starten",
-                "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)"
+                "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)",
+                "animations": "Oberflächenanimationen aktivieren"
               }
             },
             "deleteAccount": {
@@ -2129,6 +2222,24 @@
               "toast": {
                 "created": "Sicherheitsschlüssel erfolgreich erstellt.",
                 "aborted": "Erstellung des Sicherheitsschlüssels abgebrochen."
+              },
+              "state": {
+                "waiting": {
+                  "title": "Warten auf deinen Sicherheitsschlüssel",
+                  "description": "Folge der Aufforderung deines Browsers, um einen Passkey zu erstellen."
+                },
+                "verifying": {
+                  "title": "Wird registriert",
+                  "description": "Dein neuer Passkey wird gespeichert."
+                },
+                "success": {
+                  "title": "Passkey bereit!",
+                  "description": "Du kannst dich jetzt mit {name} anmelden."
+                },
+                "error": {
+                  "title": "Einrichtung nicht abgeschlossen",
+                  "description": "Du kannst die Einstellungen anpassen und es erneut versuchen."
+                }
               }
             },
             "editSecurityKey": {
@@ -2939,7 +3050,7 @@
                   },
                   "enableRegistration": {
                     "title": "Registrierungs-Aktivierung bestätigen",
-                    "content": "Bist du sicher, dass du die Registrierung aktivieren möchtest? Das Aktivieren der Registrierung erlaubt es jedem, ein Konto in diesem Panel zu erstellen. Wenn du keine Captcha konfiguriert hast, könnte dies ein Fehler sein.",
+                    "content": "Bist du sicher, dass du die Registrierung aktivieren möchtest? Das Aktivieren der Registrierung erlaubt es jedem, ein Konto in diesem Panel zu erstellen.",
                     "noCaptcha": "Es ist kein Captcha konfiguriert, daher können sich Bots ungehindert registrieren. Konfiguriere eines im {link}.",
                     "noCaptchaLink": "Tab Captcha"
                   },
@@ -3193,6 +3304,9 @@
                   "reset": {
                     "title": "Auf Standard zurücksetzen",
                     "content": "Dies verwirft deine benutzerdefinierte Vorlage für **{identifier}** und stellt den eingebauten Standard wieder her. Dies kann nicht rückgängig gemacht werden."
+                  },
+                  "discard": {
+                    "content": "Du hast ungespeicherte Änderungen an **{identifier}**. Beim Wechsel zu einem anderen Eintrag werden sie verworfen."
                   }
                 }
               }
@@ -3502,7 +3616,7 @@
           "modal": {
             "createDirectory": {
               "title": "Neues Verzeichnis",
-              "createdAs": "Wird unter {path} erstellt"
+              "createdAs": "Öffnet {path}. Das Verzeichnis wird erstellt, sobald du eine Datei dorthin hochlädst."
             },
             "deleteAssets": {
               "title": "Asset-Löschung bestätigen"
@@ -3813,6 +3927,9 @@
                   "created": "Standort Datenbank-Host erstellt.",
                   "deleted": "Standort Datenbank-Host gelöscht."
                 },
+                "tooltip": {
+                  "noReadPermission": "Du benötigst die Berechtigung zum Anzeigen von Datenbank-Hosts, um einen hinzuzufügen."
+                },
                 "modal": {
                   "create": {
                     "title": "Standort Datenbank-Host erstellen"
@@ -3831,6 +3948,9 @@
                 "toast": {
                   "created": "Datenbank-Agent-Host des Standorts erstellt.",
                   "deleted": "Datenbank-Agent-Host des Standorts gelöscht."
+                },
+                "tooltip": {
+                  "noReadPermission": "Du benötigst die Berechtigung zum Anzeigen von Datenbank-Agent-Hosts, um einen hinzuzufügen."
                 },
                 "modal": {
                   "create": {
@@ -3896,7 +4016,8 @@
               "timeout": "Wings ist noch nicht online. Prüfe die Logs auf dem Node."
             },
             "toast": {
-              "pairFailed": "Der Node wurde erstellt, aber die Kopplung ist fehlgeschlagen: {error}"
+              "pairFailed": "Der Node wurde erstellt, aber die Kopplung ist fehlgeschlagen: {error}",
+              "allocationsFailed": "Die Node wurde erstellt, aber das Hinzufügen ihrer Allocations ist fehlgeschlagen: {error}"
             }
           },
           "tabs": {
@@ -4367,6 +4488,7 @@
                 "metrics": {
                   "title": "Aktive Peer-Verbindungen",
                   "unreachable": "Die Node war nicht erreichbar, daher sind keine Live-Metriken verfügbar.",
+                  "stale": "Die Live-Verbindung wurde unterbrochen. Dies sind die letzten bekannten Werte, sie sind möglicherweise veraltet.",
                   "applied": "Statusversion {epoch}, {snapshots} angewendet",
                   "stat": {
                     "peers": "Verbundene Peers",
@@ -4452,7 +4574,8 @@
                 "apply": "Auf {nodes} anwenden"
               },
               "toast": {
-                "applied": "Konfiguration auf {nodes} angewendet."
+                "applied": "Konfiguration auf {nodes} angewendet.",
+                "appliedPartial": "Konfiguration auf {nodes} angewendet. Nicht aktualisiert: {failed}."
               }
             },
             "upgrade": {
@@ -4842,7 +4965,8 @@
                       "title": "Server-Transfer bestätigen",
                       "content": "Bist du sicher, dass du **{name}** von **{from}** nach **{to}** übertragen möchtest?",
                       "alert": {
-                        "notAllBackupsSelected": "Du hast nicht alle Backups zum Transfer ausgewählt. Die verbleibenden Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird."
+                        "notAllBackupsSelected": "Du hast nicht alle Backups zum Transfer ausgewählt. Die verbleibenden Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird.",
+                        "backupsNotReadable": "Du hast keine Berechtigung, die Backups dieses Servers anzuzeigen, daher werden keine übertragen. Vorhandene Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird."
                       }
                     }
                   }
@@ -5313,6 +5437,13 @@
             "dockerImages": "Docker-Images",
             "features": "Features"
           },
+          "detail": {
+            "installations": "Installationen",
+            "notInstalled": "Noch in keinem Nest installiert.",
+            "upToDate": "Aktuell",
+            "startupCommands": "Startbefehle",
+            "noDescription": "Keine Beschreibung vorhanden."
+          },
           "badge": {
             "manual": "Manuell"
           },
@@ -5365,7 +5496,7 @@
                 },
                 "alert": {
                   "credentialsCleared": "Wenn Schema, Host oder Port des Repositorys geändert werden, werden die gespeicherten Zugangsdaten gelöscht. Gib sie unten erneut ein, falls der neue Host sie benötigt.",
-                  "sshHostKeyOriginChanged": "Dieser Hostschlüssel gehört zum vorherigen Host. Rufe die Hostschlüssel des neuen Hosts ab und bestätige einen davon."
+                  "sshHostKeyOriginChanged": "Der gespeicherte Hostschlüssel gehört zum vorherigen Host und wurde entfernt. Rufe die Hostschlüssel des neuen Hosts ab und bestätige einen davon."
                 },
                 "modal": {
                   "delete": {
@@ -5685,7 +5816,8 @@
                 "apply": "Auf {hosts} anwenden"
               },
               "toast": {
-                "applied": "Konfiguration auf {hosts} angewendet."
+                "applied": "Konfiguration auf {hosts} angewendet.",
+                "appliedPartial": "Konfiguration auf {hosts} angewendet. Nicht aktualisiert: {failed}."
               }
             },
             "upgrade": {
@@ -6078,6 +6210,7 @@
                     "repository": "Repository",
                     "retryLockSeconds": "Sperr-Wiederholungssekunden",
                     "environmentVariables": "Umgebungsvariablen",
+                    "environmentVariablesMissing": "Gib diese Werte erneut ein, gespeicherte Werte werden für ein anderes Repository nicht übernommen: {keys}",
                     "cronSchedule": "Cron-Zeitplan",
                     "cronScheduleDescription": "Format: Sekunde Minute Stunde Tag Monat Wochentag.",
                     "nodes": "Nodes",
@@ -6143,6 +6276,14 @@
                   "successful": "Erfolgreiche Backups {period}",
                   "failed": "Fehlgeschlagene Backups {period}",
                   "deleted": "Gelöschte Backups {period}"
+                },
+                "metric": {
+                  "total": "Gesamt",
+                  "successful": "Erfolgreich",
+                  "failed": "Fehlgeschlagen",
+                  "deleted": "Gelöscht",
+                  "successfulSize": "Größe erfolgreicher Backups",
+                  "deletedSize": "Größe gelöschter Backups"
                 }
               }
             },
@@ -6836,6 +6977,10 @@
             "title": "Nicht gefunden",
             "content": "Editor nicht gefunden."
           },
+          "fileNotSpecified": {
+            "title": "Nicht gefunden",
+            "content": "Dieser Link verweist nicht auf eine gültige Datei."
+          },
           "sqlite": {
             "serverRunning": "Der Server ist nicht offline und hält diese Datenbank möglicherweise geöffnet. Änderungen können mit \"database is locked\" fehlschlagen oder vom Server überschrieben werden. Stoppe ihn, bevor du schreibst."
           },
@@ -6993,6 +7138,11 @@
             "copyHere": "Kopiere {files} hierhin",
             "moveHere": "Verschiebe {files} hierhin"
           },
+          "breadcrumb": {
+            "home": "home",
+            "container": "container",
+            "trash": "papierkorb"
+          },
           "searchBanner": {
             "resultsTitle": "Suchergebnisse ({files} gefunden)",
             "emptyTitle": "Keine Dateien gefunden",
@@ -7089,6 +7239,7 @@
             "permissionsCouldNotBeRestored": "Berechtigungen konnten nicht wiederhergestellt werden.",
             "fileSaved": "Datei wurde gespeichert.",
             "collabSaveTimeout": "Die Datei konnte nicht gespeichert werden, der Daemon hat nicht rechtzeitig geantwortet.",
+            "collabSaveLost": "Die Datei konnte nicht gespeichert werden, weil die Bearbeitungssitzung neu aufgebaut wurde. Deine Version wurde als Entwurf behalten.",
             "fileTooLargeToOpen": "Diese Datei überschreitet das Limit des Dateimanagers von {limit}. Lade sie herunter, um sie lokal anzusehen."
           },
           "tooltip": {
@@ -7183,6 +7334,10 @@
             },
             "collabConflictDiff": {
               "title": "Datei auf Festplatte geändert"
+            },
+            "restoreRevision": {
+              "title": "Revision wiederherstellen",
+              "content": "Dies öffnet die ältere Revision im Editor. Ungespeicherte Änderungen, die du an der aktuellen Version vorgenommen hast, werden verworfen."
             },
             "revertToDisk": {
               "title": "Festplattenversion laden",
@@ -7543,6 +7698,7 @@
             },
             "filter": {
               "add": "Filter",
+              "remove": "Filter {filter} entfernen",
               "column": "Spalte",
               "operator": "Operator",
               "value": "Wert",
@@ -7647,8 +7803,7 @@
                   }
                 },
                 "deleteDatabase": {
-                  "title": "Datenbanklöschung bestätigen",
-                  "content": "Möchtest du die Datenbank für den Benutzer **{username}** wirklich löschen? Dadurch werden die Datenbank und alle darin enthaltenen Daten dauerhaft gelöscht."
+                  "title": "Datenbanklöschung bestätigen"
                 },
                 "exportDatabase": {
                   "title": "Datenbank exportieren",
@@ -7732,7 +7887,8 @@
                 "start": "Verwaltete Datenbank wird gestartet.",
                 "stop": "Verwaltete Datenbank wird gestoppt.",
                 "restart": "Verwaltete Datenbank wird neu gestartet.",
-                "kill": "Verwaltete Datenbank wurde beendet."
+                "kill": "Verwaltete Datenbank wurde beendet.",
+                "startFailed": "Verwaltete Datenbank wurde nicht gestartet."
               },
               "modal": {
                 "forceKillBulk": {
@@ -7757,6 +7913,7 @@
             "toast": {
               "operationCancelled": "Vorgang abgebrochen",
               "allOperationsCancelled": "Alle Vorgänge wurden abgebrochen.",
+              "operationsCancelFailed": "Abbruch bei {failed} von {total} Vorgängen fehlgeschlagen: {error}",
               "operations": {
                 "remoteImport": {
                   "completed": "`{database}` in {time} von `{source}` importiert.",
@@ -8836,7 +8993,8 @@
               "title": "Löschen der Backup-Gruppe bestätigen",
               "content": "Bist du sicher, dass du **{name}** löschen möchtest? {backups} in dieser Gruppe verlieren ihre Gruppe und folgen der normalen Rotation.",
               "lockBackups": "Backups sperren",
-              "lockBackupsDescription": "Sperrt alle Backups in dieser Gruppe vor dem Löschen, damit sie nicht automatisch rotiert werden."
+              "lockBackupsDescription": "Sperrt alle Backups in dieser Gruppe vor dem Löschen, damit sie nicht automatisch rotiert werden.",
+              "nameMismatch": "Name stimmt nicht überein"
             }
           },
           "toast": {
@@ -8937,10 +9095,13 @@
             "anyProtocol": "TCP & UDP",
             "sources": "Quellen",
             "sourcesDescription": "IP-Adressen oder Netzwerke wie 10.0.0.0/8. Bei einem Netzwerk müssen die Host-Bits null sein. Leer lassen, um jede Quelle zu treffen.",
+            "sourcesPlaceholder": "z. B. 203.0.113.4 oder 10.0.0.0/8",
             "sourceFile": "Quelldatei",
             "sourceFileDescription": "Pfad einer Datei im Serververzeichnis mit einer IP-Adresse oder einem Netzwerk pro Zeile, Zeilen die mit # beginnen werden ignoriert. Ihre Einträge werden zu den Quellen oben hinzugefügt, Änderungen an der Datei übernimmt der Node von selbst.",
+            "sourceFilePlaceholder": "z. B. firewall/allowed.txt",
             "ports": "Ports",
             "portsDescription": "Allocation-Ports, für die diese Regel gilt, als einzelne Ports oder Bereiche wie 25565-25570. Leer lassen, um alle Allocations des Servers zu treffen.",
+            "portsPlaceholder": "z. B. 25565 oder 25565-25570",
             "preview": "Vorschau",
             "sourcesCount": "{count} von {max} verwendet",
             "invalidSource": "{source} ist keine gültige IP-Adresse und kein gültiges Netzwerk.",
