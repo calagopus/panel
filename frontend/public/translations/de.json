@@ -2171,7 +2171,8 @@
                 "toastPosition": "Toast-Position",
                 "startOnGroupedServers": "Auf der Seite 'Gruppierte Server' starten",
                 "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)",
-                "animations": "Oberflächenanimationen aktivieren"
+                "animations": "Oberflächenanimationen aktivieren",
+                "adminLinksAtBottom": "Admin-Links unten in der Seitenleiste anzeigen"
               }
             },
             "deleteAccount": {

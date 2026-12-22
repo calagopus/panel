@@ -15,6 +15,7 @@ import { resolveString } from '@/lib/lazy.ts';
 import { getAccessibleRoutePaths, to } from '@/lib/routes.ts';
 import DashboardHomeAll from '@/pages/dashboard/home/DashboardHomeAll.tsx';
 import DashboardHomeGrouped from '@/pages/dashboard/home/DashboardHomeGrouped.tsx';
+import { useAdminLinksAtBottom } from '@/plugins/navigation/useAdminLinksAtBottom.ts';
 import { useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -27,6 +28,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
   const { t, language } = useTranslations();
   const { user } = useAuth();
   const [startOnGroupedServers] = useStartOnGroupedServers();
+  const [adminLinksAtBottom] = useAdminLinksAtBottom();
   const routeOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
 
   const allAccountRoutes = useMemo(() => {
@@ -74,6 +76,10 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
     [allAccountRoutes, routeOrder],
   );
 
+  const adminLink = isAdmin(user) && (
+    <Sidebar.Link to='/admin' end icon={faGraduationCap} name={t('pages.account.admin.title', {})} />
+  );
+
   return (
     <div className='lg:flex h-full'>
       {isNormal && (
@@ -94,9 +100,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                     name={t('pages.account.home.title', {})}
                     activeMatches={['/grouped', '/all']}
                   />
-                  {isAdmin(user) && (
-                    <Sidebar.Link to='/admin' end icon={faGraduationCap} name={t('pages.account.admin.title', {})} />
-                  )}
+                  {!adminLinksAtBottom && adminLink}
                   <Sidebar.Divider />
                 </>
               )}
@@ -105,6 +109,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
           footer={
             <>
               {!user?.suspended && <ServerSwitcher className='mb-2' />}
+              {!user?.suspended && adminLinksAtBottom && adminLink && <div className='mb-2'>{adminLink}</div>}
               <Sidebar.Footer />
             </>
           }

@@ -1958,6 +1958,7 @@ const baseTranslations = defineTranslations({
                 startOnGroupedServers: 'Start on the Grouped Servers page',
                 redactAddresses: 'Hide server addresses (best effort, for screen sharing)',
                 animations: 'Enable interface animations',
+                adminLinksAtBottom: 'Show admin links at the bottom of the sidebar',
               },
             },
             deleteAccount: {
