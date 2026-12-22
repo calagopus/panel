@@ -115,7 +115,7 @@
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "tsx": "^4.23.15",
-    "typedoc": "^0.28.20",
+    "typedoc": "npm:typedoc-ts7@^0.28.21",
     "typedoc-plugin-rename-defaults": "^0.7.3",
     "typedoc-plugin-zod": "^1.4.3",
     "typescript": "^7.0.2",

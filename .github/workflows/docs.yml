@@ -38,41 +38,41 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy target/doc --project-name=cratedocs
-# https://github.com/TypeStrong/typedoc/issues/3098 TypeScript 7 (TS-Go) support · Issue #3098 · TypeStrong/typedoc
-#  deploy-frontend:
-#    name: Build and Deploy Frontend Docs
-#    runs-on: ubuntu-24.04
-#    permissions:
-#      contents: read
-#
-#    steps:
-#      - name: Checkout sources
-#        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-#
-#      - name: Setup Node.js
-#        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-#        with:
-#          node-version: "24"
-#
-#      - name: Setup pnpm
-#        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-#        with:
-#          version: 11
-#          run_install: false
-#
-#      - name: Install frontend dependencies
-#        run: |
-#          cd frontend
-#          pnpm install
-#
-#      - name: Build Frontend Docs
-#        run: |
-#          cd frontend
-#          pnpm build:docs
-#
-#      - name: Deploy Frontend Docs
-#        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-#        with:
-#          apiToken: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_TOKEN }}
-#          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-#          command: pages deploy frontend/docs --project-name=typedocs
+
+  deploy-frontend:
+    name: Build and Deploy Frontend Docs
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11
+          run_install: false
+
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          pnpm install
+
+      - name: Build Frontend Docs
+        run: |
+          cd frontend
+          pnpm build:docs
+
+      - name: Deploy Frontend Docs
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/docs --project-name=typedocs

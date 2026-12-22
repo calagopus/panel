@@ -1,0 +1,15 @@
+diff --git a/dist/plugin.js b/dist/plugin.js
+index 17f72b175ecae38cbc5c09938d13b7f0e79fdd0b..315e80d4b9de4c1778ecfc975d232c5cf0fc9794 100644
+--- a/dist/plugin.js
++++ b/dist/plugin.js
+@@ -51,8 +51,8 @@ export function load(app) {
+             query: (t) => t.queryType,
+         });
+         const declaration = getSymbolFromReflection(context, refl)
+-            ?.getDeclarations()
+-            ?.find(ts.isTypeAliasDeclaration);
++            ?.declarations.map((handle) => handle.resolve())
++            .find((node) => node && ts.isTypeAliasDeclaration(node));
+         if (!declaration)
+             return;
+         const type = context.getTypeAtLocation(declaration);

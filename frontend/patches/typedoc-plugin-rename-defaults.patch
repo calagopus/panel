@@ -1,0 +1,13 @@
+diff --git a/index.js b/index.js
+index 38be9f476da896399bff906a26ff03e4a8ded5fb..e5e6b655368e9e0257d2866932a2a2517163e83a 100644
+--- a/index.js
++++ b/index.js
+@@ -30,7 +30,7 @@ export function load(app) {
+       : context.project.getSymbolIdFromReflection(reflection); // TypeDoc <0.28.x
+     if (symbol && symbol.declarations && symbol.declarations[0]) {
+       /** @type {any} */
+-      const node = symbol.declarations[0];
++      const node = symbol.declarations[0].resolve();
+       if (node && node.name) {
+         reflection.name = node.name.getText();
+         return;

@@ -8,3 +8,6 @@ minimumReleaseAge: 4320 # 3 days
 blockExoticSubdeps: true
 overrides:
   dompurify: ^3.4.17
+patchedDependencies:
+  typedoc-plugin-rename-defaults: patches/typedoc-plugin-rename-defaults.patch
+  typedoc-plugin-zod: patches/typedoc-plugin-zod.patch
