@@ -1,0 +1,98 @@
+{
+  "account_created": {
+    "subject": "帳戶已建立",
+    "greeting": "您好，",
+    "intro": "你收到這封電子郵件，是因為已在 <strong>{{ settings.app.name }}</strong> 為你建立帳戶。",
+    "instruction": "請點擊下方按鈕，安全地設定你的密碼並存取你的帳戶：",
+    "button": "設定你的密碼",
+    "note": "<strong>注意：</strong>基於安全考量，此連結將於 <strong>20 分鐘</strong>後失效。",
+    "footer": "如果你並未要求建立此帳戶，可以放心忽略這封電子郵件。"
+  },
+  "account_deleted": {
+    "subject": "帳戶已刪除",
+    "greeting": "你好 <strong>{{ user.username }}</strong>，",
+    "intro": "你收到這封電子郵件，是因為你在 <strong>{{ settings.app.name }}</strong> 上的帳戶已被刪除。與其相關的所有資料，包括你的團隊、API 金鑰與伺服器存取權，都已被移除。",
+    "footer": "你無需採取任何行動。如果你未預期此事，請聯絡面板管理員以取得更多資訊。"
+  },
+  "password_reset": {
+    "subject": "密碼重設",
+    "greeting": "你好 <strong>{{ user.username }}</strong>，",
+    "intro": "我們收到重設你在 <strong>{{ settings.app.name }}</strong> 上帳戶密碼的請求。",
+    "instruction": "如果這是你提出的要求，請點擊下方按鈕選擇新密碼：",
+    "button": "重設密碼",
+    "note": "<strong>注意：</strong>此連結將在 <strong>20 分鐘</strong>後失效。",
+    "footer": "如果你未要求重設密碼，請忽略此電子郵件。你的密碼將保持不變，帳戶安全無虞。"
+  },
+  "email_verification": {
+    "subject": "驗證你的電子郵件",
+    "greeting": "你好，<strong>{{ user.username }}</strong>：",
+    "intro": "請確認 <strong>{{ email }}</strong> 屬於你，以完成你在 <strong>{{ settings.app.name }}</strong> 上的帳戶設定。",
+    "button": "驗證電子郵件",
+    "note": "<strong>注意：</strong>此連結將在 <strong>24 小時</strong>後失效。",
+    "footer": "如果你未建立此帳戶或未要求此變更，請忽略此電子郵件。不會變更任何內容。"
+  },
+  "two_factor_code": {
+    "subject": "你的登入代碼",
+    "greeting": "你好，<strong>{{ user.username }}</strong>：",
+    "intro": "使用下方代碼完成登入 <strong>{{ settings.app.name }}</strong>。",
+    "note": "<strong>注意：</strong>此代碼將於 <strong>10 分鐘</strong>後失效，且只能使用一次。",
+    "footer": "如果你並未嘗試登入，可能有其他人知道你的密碼。建議盡快變更密碼。"
+  },
+  "session_created": {
+    "subject": "已建立新工作階段",
+    "greeting": "你好 <strong>{{ user.username }}</strong>，",
+    "intro": "你的帳戶剛剛在 <strong>{{ settings.app.name }}</strong> 上登入。",
+    "ip_label": "IP 位址",
+    "device_label": "裝置",
+    "button": "檢視工作階段",
+    "note": "<strong>注意：</strong>如果這是你本人操作，則無需採取任何行動。你可以在帳戶設定中撤銷任何你不認識的工作階段。",
+    "footer": "如果你並未登入，可能有其他人知道你的密碼。我們建議盡快變更密碼。"
+  },
+  "connection_test": {
+    "subject": "連線測試",
+    "greeting": "你好，",
+    "intro": "你收到此信，是因為 <strong>{{ settings.app.name }}</strong> 的管理員要求寄送測試訊息，以驗證系統的寄出郵件設定。",
+    "success": "🎉 成功！電子郵件連線正常運作。",
+    "footer": "這是你的應用程式傳送的自動測試訊息。無需進一步操作。"
+  },
+  "added_to_server": {
+    "subject": "已加入伺服器",
+    "greeting": "你好：",
+    "intro": "你收到此電子郵件，是因為你已被加入 <strong>{{ server.name }}</strong> 作為子使用者。",
+    "instruction": "點擊下方按鈕以存取伺服器：",
+    "button": "存取伺服器"
+  },
+  "removed_from_server": {
+    "subject": "已從伺服器移除",
+    "greeting": "你好，",
+    "intro": "你收到這封電子郵件，是因為你已被移除 <strong>{{ server.name }}</strong> 的子使用者身分。",
+    "footer": "你無需採取任何行動。如果你認為這是錯誤，請聯絡伺服器管理員以取得更多資訊。"
+  },
+  "invited_to_team": {
+    "subject": "已受邀加入團隊",
+    "greeting": "你好：",
+    "intro": "你收到此電子郵件，是因為 <strong>{{ team.owner.username }}</strong> 邀請你加入團隊 <strong>{{ team.name }}</strong>。",
+    "instruction": "點擊下方按鈕以檢視邀請。接受邀請後，你才會取得團隊伺服器的存取權：",
+    "button": "檢視邀請"
+  },
+  "removed_from_team": {
+    "subject": "已從團隊移除",
+    "greeting": "你好，",
+    "intro": "你收到這封電子郵件，是因為你已被移除團隊 <strong>{{ team.name }}</strong>。",
+    "footer": "你無需採取任何行動。如果你認為這是錯誤，請聯絡團隊擁有者以取得更多資訊。"
+  },
+  "server_installed": {
+    "subject": "伺服器已安裝",
+    "greeting": "您好，",
+    "intro": "你收到此電子郵件是因為你的伺服器 <strong>{{ server.name }}</strong> 已完成安裝。",
+    "instruction": "點擊下方按鈕以存取伺服器：",
+    "button": "存取伺服器"
+  },
+  "server_restored": {
+    "subject": "伺服器已還原",
+    "greeting": "你好，",
+    "intro": "你會收到這封電子郵件，是因為你的伺服器 <strong>{{ server.name }}</strong> 已完成從備份還原。",
+    "instruction": "點擊下方按鈕以存取伺服器：",
+    "button": "存取伺服器"
+  }
+}
