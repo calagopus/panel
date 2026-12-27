@@ -20,7 +20,7 @@ import { Card, CardContent } from '@/components/ui/card.tsx';
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { Spinner } from '@/components/ui/spinner.tsx';
-import OAuthProviderButton, { isGitHubOAuthProvider } from '@/elements/auth/OAuthProviderButton.tsx';
+import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
 import Captcha, { useCaptcha } from '@/elements/captcha/Captcha.tsx';
 import PasskeyAnimation, {
   PASSKEY_ERROR_DURATION,
@@ -104,7 +104,7 @@ export default function Login() {
 
   React.useEffect(() => {
     getOAuthProviders()
-      .then((providers) => setOAuthProviders(providers.filter((provider) => !isGitHubOAuthProvider(provider))))
+      .then(setOAuthProviders)
       .catch((err) => setErrors((current) => ({ ...current, form: current.form || httpErrorToHuman(err) })));
   }, []);
 

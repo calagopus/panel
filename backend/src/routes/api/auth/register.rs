@@ -10,6 +10,7 @@ mod post {
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
+        crypt::PasswordHashString,
         models::{
             ByUuid, CreatableModel,
             registration_email_verification::RegistrationEmailVerification,
@@ -121,11 +122,34 @@ mod post {
                 .ok();
         }
 
-        let initial_registration = User::count(&state.database).await == 0;
+        let password_hash =
+            match PasswordHashString::hash(&data.password, state.database.password_algorithm())
+                .await
+            {
+                Ok(hash) => hash,
+                Err(err) => {
+                    tracing::error!("failed to hash registration password: {:?}", err);
+
+                    return ApiResponse::error("failed to create user")
+                        .with_status(StatusCode::INTERNAL_SERVER_ERROR)
+                        .ok();
+                }
+            };
+
+        let mut transaction = state.database.write().begin().await?;
+        // Serialize the empty-user check with other registrations so only one request can
+        // become the initial administrator.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('auth/register'), 0)")
+            .execute(&mut *transaction)
+            .await?;
+        let initial_registration: bool = sqlx::query_scalar("SELECT COUNT(*) = 0 FROM users")
+            .fetch_one(&mut *transaction)
+            .await?;
         if email_verification_available
             && !initial_registration
             && data.registration_token.is_none()
         {
+            transaction.rollback().await?;
             return ApiResponse::error("email verification is required")
                 .with_status(StatusCode::BAD_REQUEST)
                 .ok();
@@ -133,13 +157,14 @@ mod post {
 
         let registration_verification = match data.registration_token.as_deref() {
             Some(token) => {
-                let uuid = RegistrationEmailVerification::registration_uuid(
-                    &state.database,
+                let uuid = RegistrationEmailVerification::registration_uuid_with_transaction(
+                    &mut transaction,
                     &data.email,
                     token,
                 )
                 .await?;
                 if uuid.is_none() {
+                    transaction.rollback().await?;
                     return ApiResponse::error("invalid or expired registration token")
                         .with_status(StatusCode::BAD_REQUEST)
                         .ok();
@@ -149,24 +174,27 @@ mod post {
             None => None,
         };
 
-        let mut user = match User::create_automatic_admin(
-            &state.database,
+        let user_uuid = match User::create_automatic_admin_with_transaction(
+            &mut transaction,
             &data.username,
             &data.email,
             data.name_first.as_deref(),
             data.name_last.as_deref(),
-            &data.password,
+            &password_hash,
             &language,
+            registration_verification.is_some(),
         )
         .await
         {
-            Ok(user_uuid) => User::by_uuid(&state.database, user_uuid).await?,
+            Ok(uuid) => uuid,
             Err(err) if err.is_unique_violation() => {
+                transaction.rollback().await?;
                 return ApiResponse::error("user with username or email already exists")
                     .with_status(StatusCode::BAD_REQUEST)
                     .ok();
             }
             Err(err) => {
+                transaction.rollback().await?;
                 tracing::error!("failed to create user: {:?}", err);
 
                 return ApiResponse::error("failed to create user")
@@ -176,32 +204,47 @@ mod post {
         };
 
         if let Some(verification_uuid) = registration_verification {
+            RegistrationEmailVerification::delete_by_uuid_with_transaction(
+                &mut transaction,
+                verification_uuid,
+            )
+            .await?;
+        }
+
+        let mut user = User::by_uuid_with_transaction(&mut transaction, user_uuid).await?;
+        if user.admin && !user.email_verified {
             sqlx::query("UPDATE users SET email_verified = true WHERE users.uuid = $1")
                 .bind(user.uuid)
-                .execute(state.database.write())
+                .execute(&mut *transaction)
                 .await?;
-
-            RegistrationEmailVerification::delete_by_uuid(&state.database, verification_uuid)
-                .await?;
-            User::invalidate_cached(&state.database, user.uuid).await;
             user.email_verified = true;
-        } else if user.admin {
-            sqlx::query!(
-                "UPDATE users
-                SET email_verified = true
-                WHERE users.uuid = $1",
-                user.uuid
-            )
-            .execute(state.database.write())
-            .await?;
+        }
 
-            User::invalidate_cached(&state.database, user.uuid).await;
+        let key = UserSession::create_with_transaction(
+            &state,
+            shared::models::user_session::CreateUserSessionOptions {
+                user_uuid: user.uuid,
+                ip: ip.0.into(),
+                user_agent: headers
+                    .get("User-Agent")
+                    .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
+                    .unwrap_or("unknown")
+                    .into(),
+                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
+            },
+            &mut transaction,
+        )
+        .await?;
+        transaction.commit().await?;
 
-            user.email_verified = true;
-        } else if state
-            .settings
-            .get_as(|s| s.app.email_verification_required)
-            .await?
+        User::invalidate_cached(&state.database, user.uuid).await;
+
+        if registration_verification.is_none()
+            && !user.admin
+            && state
+                .settings
+                .get_as(|s| s.app.email_verification_required)
+                .await?
         {
             match UserEmailVerification::create(&state.database, user.uuid, &user.email).await {
                 Ok(token) => {
@@ -230,21 +273,6 @@ mod post {
                 }
             }
         }
-
-        let key = UserSession::create(
-            &state,
-            shared::models::user_session::CreateUserSessionOptions {
-                user_uuid: user.uuid,
-                ip: ip.0.into(),
-                user_agent: headers
-                    .get("User-Agent")
-                    .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
-                    .unwrap_or("unknown")
-                    .into(),
-                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
-            },
-        )
-        .await?;
 
         let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 

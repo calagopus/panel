@@ -325,11 +325,39 @@ impl User {
         language: &str,
     ) -> Result<uuid::Uuid, crate::database::DatabaseError> {
         let password = PasswordHashString::hash(password, database.password_algorithm()).await?;
+        let mut transaction = database.write().begin().await?;
+        let uuid = Self::create_automatic_admin_with_transaction(
+            &mut transaction,
+            username,
+            email,
+            name_first,
+            name_last,
+            &password,
+            language,
+            false,
+        )
+        .await?;
+        transaction.commit().await?;
 
+        Ok(uuid)
+    }
+
+    /// Creates the automatically-administered first user in an existing transaction. The
+    /// caller can atomically consume a registration token and mark a verified email address.
+    pub async fn create_automatic_admin_with_transaction(
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        username: &str,
+        email: &str,
+        name_first: Option<&str>,
+        name_last: Option<&str>,
+        password: &PasswordHashString,
+        language: &str,
+        email_verified: bool,
+    ) -> Result<uuid::Uuid, crate::database::DatabaseError> {
         let row = sqlx::query(
             r#"
-            INSERT INTO users (username, email, name_first, name_last, password, language, admin)
-            VALUES ($1, $2, $3, $4, $5, $6, (SELECT COUNT(*) = 0 FROM users))
+            INSERT INTO users (username, email, name_first, name_last, password, language, admin, email_verified)
+            VALUES ($1, $2, $3, $4, $5, $6, (SELECT COUNT(*) = 0 FROM users), $7)
             RETURNING users.uuid
             "#,
         )
@@ -339,7 +367,8 @@ impl User {
         .bind(name_last)
         .bind(password)
         .bind(language)
-        .fetch_one(database.write())
+        .bind(email_verified)
+        .fetch_one(&mut **transaction)
         .await?;
 
         Ok(row.try_get("uuid")?)

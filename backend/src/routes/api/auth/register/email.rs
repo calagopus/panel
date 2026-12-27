@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use shared::{
     ApiError, GetState,
     mail::MailRecipient,
-    models::{registration_email_verification::RegistrationEmailVerification, user::User},
+    models::registration_email_verification::RegistrationEmailVerification,
     response::{ApiResponse, ApiResponseResult},
 };
 use utoipa::ToSchema;
@@ -99,29 +99,25 @@ pub async fn route(
             .ok();
     }
 
-    if User::by_email(&state.database, &data.email)
-        .await?
-        .is_some()
-    {
-        return ApiResponse::error("user with email already exists")
-            .with_status(StatusCode::BAD_REQUEST)
-            .ok();
-    }
-
     if let Err(error) = state.captcha.verify(ip, data.captcha).await {
         return ApiResponse::error(&error)
             .with_status(StatusCode::BAD_REQUEST)
             .ok();
     }
 
-    let code = match RegistrationEmailVerification::create(&state.database, &data.email).await? {
-        Some(code) => code,
-        None => {
-            return ApiResponse::error("a code was already sent recently")
-                .with_status(StatusCode::TOO_MANY_REQUESTS)
-                .ok();
-        }
-    };
+    // Use the same code-request lifecycle for existing and new addresses. In particular, do not
+    // return early here: that would reveal account existence through the resend cooldown and mail
+    // delivery timing. Final registration still rejects a duplicate user email.
+
+    let (verification_uuid, code) =
+        match RegistrationEmailVerification::create(&state.database, &data.email).await? {
+            Some(verification) => verification,
+            None => {
+                return ApiResponse::error("a code was already sent recently")
+                    .with_status(StatusCode::TOO_MANY_REQUESTS)
+                    .ok();
+            }
+        };
 
     if let Err(err) = state
         .mail
@@ -137,7 +133,7 @@ pub async fn route(
         .await
     {
         if let Err(cleanup_error) =
-            RegistrationEmailVerification::delete_by_email(&state.database, &data.email).await
+            RegistrationEmailVerification::delete_by_uuid(&state.database, verification_uuid).await
         {
             tracing::error!(
                 "failed to clean up registration email verification: {:#?}",

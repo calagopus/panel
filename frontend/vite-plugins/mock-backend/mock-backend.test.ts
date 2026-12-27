@@ -171,6 +171,40 @@ test('registration verifies the email and consumes its token', async () => {
   assert.equal((await request('POST', '/api/auth/register', payload)).status, 400);
 });
 
+test('registration code requests do not expose existing accounts', async () => {
+  const suffix = Date.now();
+  const newEmail = `cooldown-${suffix}@example.com`;
+  assert.equal((await request('POST', '/api/auth/register/email', { email: newEmail })).status, 200);
+  assert.equal((await request('POST', '/api/auth/register/email', { email: newEmail })).status, 429);
+
+  const existingEmail = 'admin@example.com';
+  assert.equal((await request('POST', '/api/auth/register/email', { email: existingEmail })).status, 200);
+  assert.equal((await request('POST', '/api/auth/register/email', { email: existingEmail })).status, 429);
+
+  const verified = await request('POST', '/api/auth/register/verify-email', {
+    email: existingEmail,
+    code: MOCK_CODE,
+  });
+  assert.equal(verified.status, 200);
+  const payload = {
+    username: `duplicate${suffix}`,
+    email: existingEmail,
+    name_first: null,
+    name_last: null,
+    password: 'password',
+    language: 'en',
+    registration_token: verified.body.registration_token,
+  };
+  const duplicate = await request('POST', '/api/auth/register', payload);
+  assert.equal(duplicate.status, 400);
+  assert.match(duplicate.body.errors[0], /username or email already exists/);
+
+  // A failed duplicate insert must not consume the registration token.
+  const retry = await request('POST', '/api/auth/register', payload);
+  assert.equal(retry.status, 400);
+  assert.match(retry.body.errors[0], /username or email already exists/);
+});
+
 test('registration works when email delivery is unavailable', async (context) => {
   const mailMode = db.settings.mail_mode;
   db.settings.mail_mode = { type: 'none' };

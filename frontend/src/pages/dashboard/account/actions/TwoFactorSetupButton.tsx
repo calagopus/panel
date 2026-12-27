@@ -52,21 +52,22 @@ export default function TwoFactorSetupButton() {
 
       setRecoveryCodes(recoveryCodes);
       addToast(t('pages.account.account.containers.twoFactor.toast.enabled', {}), 'warning');
+      stageStack.close('setup');
       stageStack.open('recovery');
     },
   });
 
   useEffect(() => {
-    if (stageStack.state.setup) {
+    if (stageStack.state.setup && !stageStack.state.recovery) {
       setSetupStep(0);
       setToken(null);
       toastAction.safe(getTwoFactor()).then((response) => response && setToken(response));
-    } else {
+    } else if (!stageStack.state.setup && !stageStack.state.recovery) {
       setRecoveryCodes([]);
       setSetupStep(0);
       form.reset();
     }
-  }, [stageStack.state.setup]);
+  }, [stageStack.state.setup, stageStack.state.recovery]);
 
   const finishEnabling = () => {
     setUser({ ...withTwoFactorMethod(user!, twoFactorAcceptedMethods, 'totp', true), totpEnabled: true });

@@ -141,7 +141,7 @@ const PasswordInputField = ({
   );
 };
 
-const STRENGTH_COLORS = ['bg-destructive', 'bg-destructive', 'bg-warning', 'bg-primary', 'bg-success'];
+const STRENGTH_COLORS = ['bg-destructive', 'bg-destructive', 'bg-yellow-500', 'bg-primary', 'bg-green-500'];
 
 interface PasswordInputStrengthProps extends React.ComponentProps<'div'> {
   /** Accessible name of the strength meter. */
