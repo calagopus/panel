@@ -319,15 +319,13 @@ impl ExtensionDistrFile {
                 },
             )?;
 
-        let package_json: PackageJson = serde_json::from_slice(&Self::read_archive_file(
-            &mut zip,
-            "frontend/package.json",
-        )?)
-        .map_err(|err| {
-            anyhow::anyhow!(
-                "unable to parse `frontend/package.json` in Regex extension archive: {err}"
-            )
-        })?;
+        let package_json: PackageJson =
+            serde_json::from_slice(&Self::read_archive_file(&mut zip, "frontend/package.json")?)
+                .map_err(|err| {
+                    anyhow::anyhow!(
+                        "unable to parse `frontend/package.json` in Regex extension archive: {err}"
+                    )
+                })?;
 
         let mut this = Self {
             zip,
@@ -549,13 +547,19 @@ impl ExtensionDistrFile {
 
         let mut package_segments = self.metadata_toml.package_name.split('.');
         let tld_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!(
+                "invalid package name in Regex extension archive. (too few segments, expected 3)"
+            )
         })?;
         let author_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!(
+                "invalid package name in Regex extension archive. (too few segments, expected 3)"
+            )
         })?;
         let identifier_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!(
+                "invalid package name in Regex extension archive. (too few segments, expected 3)"
+            )
         })?;
 
         if package_segments.next().is_some() {
