@@ -1,4 +1,5 @@
 import { useForm } from '@mantine/form';
+import { useCountdown } from '@mantine/hooks';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useMemo, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
@@ -6,22 +7,32 @@ import { z } from 'zod';
 import checkpointLogin from '@/api/auth/checkpointLogin.ts';
 import sendCheckpointEmailCode from '@/api/auth/sendCheckpointEmailCode.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import ResendCodeButton, { RESEND_CODE_COOLDOWN } from '@/elements/auth/ResendCodeButton.tsx';
-import Button from '@/elements/buttons/Button.tsx';
+import { Button } from '@/components/ui/button.tsx';
+import { Card, CardContent } from '@/components/ui/card.tsx';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from '@/components/ui/field.tsx';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Spinner } from '@/components/ui/spinner.tsx';
+import { RESEND_CODE_COOLDOWN } from '@/elements/auth/ResendCodeButton.tsx';
 import Avatar from '@/elements/data-display/Avatar.tsx';
 import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
-import RecoveryCodeInput from '@/elements/input/RecoveryCodeInput.tsx';
-import TwoFactorCodeInput from '@/elements/input/TwoFactorCodeInput.tsx';
-import Divider from '@/elements/layout/Divider.tsx';
-import Stack from '@/elements/layout/Stack.tsx';
-import { StepItem, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
-import Text from '@/elements/typography/Text.tsx';
+import { StepTransition, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
 import { authTotpSchema } from '@/lib/schemas/auth.ts';
 import { twoFactorMethod, userSchema } from '@/lib/schemas/user.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { AuthAlerts, StepCard, StepHeader, useRouteDirection } from '../AuthMotion.tsx';
+import AuthFormAlert from '../AuthFormAlert.tsx';
+import { AuthAlerts, useRouteDirection } from '../AuthMotion.tsx';
+import AuthPageShell from '../AuthPageShell.tsx';
 import AuthWrapper from '../AuthWrapper.tsx';
 
 const twoFactorInformationSchema = z.object({
@@ -72,6 +83,7 @@ export default function LoginCheckpoint() {
   const view = step === 'email' && codeSent ? 'email-sent' : step;
   const routeDirection = useRouteDirection();
   const direction = useStepDirection(viewOrder, view, routeDirection);
+  const { count: resendCount } = useCountdown({ targetDate: resendAt });
 
   const form = useForm({
     initialValues: {
@@ -95,6 +107,7 @@ export default function LoginCheckpoint() {
 
     sendCheckpointEmailCode({ confirmation_token: twoFactorInformation.token })
       .then(() => {
+        form.reset();
         setCodeSent(true);
         setResendAt(Date.now() + RESEND_CODE_COOLDOWN);
       })
@@ -134,7 +147,7 @@ export default function LoginCheckpoint() {
   const welcome = (
     <div className='flex items-center gap-3'>
       <Avatar size={56} src={twoFactorInformation.user.avatar} name={twoFactorInformation.user.username} />
-      <span className='text-(--mantine-color-dimmed)'>
+      <span className='text-sm text-muted-foreground'>
         {t('pages.auth.login.step.totp.welcomeBack', {
           username: twoFactorInformation.user.username,
         })}
@@ -142,133 +155,204 @@ export default function LoginCheckpoint() {
     </div>
   );
 
+  const codeError = form.errors.code;
   const pinInput = (
-    <StepItem>
-      <TwoFactorCodeInput key={attempt} disabled={loading} {...form.getInputProps('code')} />
-    </StepItem>
+    <FieldSet className='gap-3'>
+      <FieldLegend variant='label'>{t('common.form.authenticationCode', {})}</FieldLegend>
+      <FieldDescription>
+        {view === 'email-sent' ? t('common.twoFactor.enterEmailCode', {}) : t('common.twoFactor.enterTotpCode', {})}
+      </FieldDescription>
+      <div dir='ltr'>
+        <InputOTP
+          key={attempt}
+          maxLength={6}
+          value={form.values.code}
+          onChange={(value) => form.setFieldValue('code', value)}
+          onComplete={(value) => {
+            if ((view !== 'email' || codeSent) && !loading) void doSubmit(value);
+          }}
+          pattern='^\d+$'
+          inputMode='numeric'
+          autoComplete='one-time-code'
+          autoFocus
+          disabled={loading}
+          aria-label={t('common.form.authenticationCode', {})}
+          aria-invalid={Boolean(codeError) || undefined}
+          aria-describedby={codeError ? 'checkpoint-code-error' : undefined}
+          containerClassName='justify-between'
+        >
+          <InputOTPGroup className='w-full justify-between'>
+            {Array.from({ length: 6 }, (_, index) => (
+              <InputOTPSlot
+                key={index}
+                index={index}
+                aria-invalid={Boolean(codeError) || undefined}
+                className='h-10 flex-1 sm:h-11'
+              />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
+      </div>
+      <FieldError id='checkpoint-code-error'>{codeError}</FieldError>
+    </FieldSet>
   );
 
+  const verifyDisabled = loading || (view === 'totp-recovery' ? !form.isValid() : form.values.code.length !== 6);
   const verifyButton = (
-    <StepItem>
-      <Button type='submit' loading={loading} disabled={!form.isValid()} size='md' fullWidth>
-        {t('pages.auth.login.step.totp.button.verify', {})}
-      </Button>
-    </StepItem>
+    <Button type='submit' disabled={verifyDisabled} className='w-full'>
+      {loading && <Spinner />}
+      {t('pages.auth.login.step.totp.button.verify', {})}
+    </Button>
   );
 
   const divider = (
-    <StepItem>
-      <Divider label={t('common.divider.or', {})} labelPosition='center' />
-    </StepItem>
+    <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+      <FieldSeparator>{t('common.divider.or', {})}</FieldSeparator>
+    </div>
   );
 
   const totpButton = hasTotp && (
-    <StepItem>
-      <Button variant='light' onClick={() => goToStep('totp')} size='md' fullWidth>
-        {t('common.button.useTotp', {})}
-      </Button>
-    </StepItem>
+    <Button type='button' variant='outline' onClick={() => goToStep('totp')} disabled={loading} className='w-full'>
+      {t('common.button.useTotp', {})}
+    </Button>
   );
 
   const emailButton = hasEmail && (
-    <StepItem>
-      <Button variant='light' onClick={() => goToStep('email')} size='md' fullWidth>
-        {t('common.button.useEmail', {})}
-      </Button>
-    </StepItem>
+    <Button type='button' variant='outline' onClick={() => goToStep('email')} disabled={loading} className='w-full'>
+      {t('common.button.useEmail', {})}
+    </Button>
   );
 
   const recoveryButton = (
-    <StepItem>
-      <Button variant='light' onClick={() => goToStep('totp-recovery')} size='md' fullWidth>
-        {t('common.button.useRecoveryCode', {})}
-      </Button>
-    </StepItem>
+    <Button
+      type='button'
+      variant='outline'
+      onClick={() => goToStep('totp-recovery')}
+      disabled={loading}
+      className='w-full'
+    >
+      {t('common.button.useRecoveryCode', {})}
+    </Button>
   );
 
-  const stepClassName = 'flex flex-col gap-(--mantine-spacing-md)';
+  const resendLine = (
+    <p className='text-center text-sm text-muted-foreground'>
+      {resendCount > 0 ? (
+        t('common.button.resendCodeIn', { seconds: String(Math.ceil(resendCount / 1000)) })
+      ) : (
+        <>
+          {t('pages.auth.login.step.email.resendPrompt', {})}{' '}
+          <button
+            type='button'
+            onClick={doSendCode}
+            disabled={sendingCode}
+            className='font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50'
+          >
+            {sendingCode ? t('pages.auth.login.step.email.sending', {}) : t('common.button.resendCode', {})}
+          </button>
+        </>
+      )}
+      <span aria-live='polite' className='sr-only'>
+        {resendCount === 0 ? t('pages.auth.login.step.email.resendReady', {}) : ''}
+      </span>
+    </p>
+  );
+
+  const recoveryInput = (() => {
+    const { error: fieldError, ...props } = form.getInputProps('code');
+    return (
+      <Field data-invalid={Boolean(fieldError) || undefined}>
+        <FieldLabel htmlFor='checkpoint-recovery'>{t('pages.auth.login.step.totpRecovery.form.label', {})}</FieldLabel>
+        <Input
+          id='checkpoint-recovery'
+          autoComplete='off'
+          autoFocus
+          placeholder={t('pages.auth.login.step.totpRecovery.form.placeholder', {})}
+          aria-invalid={Boolean(fieldError) || undefined}
+          aria-describedby={fieldError ? 'checkpoint-recovery-error' : undefined}
+          {...props}
+        />
+        <FieldError id='checkpoint-recovery-error'>{fieldError}</FieldError>
+      </Field>
+    );
+  })();
+
+  const content = (() => {
+    switch (view) {
+      case 'totp':
+        return (
+          <div className='flex flex-col gap-5'>
+            {pinInput}
+            {verifyButton}
+            {divider}
+            {emailButton}
+            {recoveryButton}
+          </div>
+        );
+      case 'totp-recovery':
+        return (
+          <div className='flex flex-col gap-5'>
+            <FieldDescription>{t('pages.auth.login.step.totpRecovery.subtitle', {})}</FieldDescription>
+            {recoveryInput}
+            {verifyButton}
+            {divider}
+            {hasTotp ? totpButton : emailButton}
+          </div>
+        );
+      case 'email-sent':
+        return (
+          <div className='flex flex-col gap-5'>
+            {pinInput}
+            {verifyButton}
+            {resendLine}
+            {divider}
+            {totpButton}
+            {recoveryButton}
+          </div>
+        );
+      case 'email':
+        return (
+          <div className='flex flex-col gap-5'>
+            <FieldDescription>{t('pages.auth.login.step.email.subtitle', {})}</FieldDescription>
+            <Button type='button' onClick={doSendCode} disabled={sendingCode} className='w-full'>
+              {sendingCode && <Spinner />}
+              {t('common.button.sendCode', {})}
+            </Button>
+            {divider}
+            {totpButton}
+            {recoveryButton}
+          </div>
+        );
+      default:
+        return null;
+    }
+  })();
 
   return (
-    <AuthWrapper registry={window.extensionContext.extensionRegistry.pages.auth.checkpoint.container}>
-      <AuthAlerts error={error} onCloseError={() => setError('')} />
+    <AuthWrapper layout='login01' registry={window.extensionContext.extensionRegistry.pages.auth.checkpoint.container}>
+      <AuthPageShell slot='login-checkpoint' title={t('pages.auth.login.step.totp.title', {})}>
+        <AuthAlerts error='' onCloseError={() => setError('')} />
+        {error && <AuthFormAlert message={error} onClose={() => setError('')} />}
 
-      <form
-        className='w-full'
-        onSubmit={form.onSubmit(() => {
-          if (step !== 'email' || codeSent) {
-            doSubmit(form.values.code);
-          }
-        })}
-      >
-        <HiddenUsernameInput username={twoFactorInformation.user.username} />
-        <Stack>
-          <StepHeader
-            stepKey={view === 'totp-recovery' ? view : 'checkpoint'}
-            direction={direction}
-            title={t('pages.auth.login.step.totp.title', {})}
-            subtitle={view === 'totp-recovery' ? t('pages.auth.login.step.totpRecovery.subtitle', {}) : undefined}
-          />
-
+        <form
+          data-slot='checkpoint-form'
+          onSubmit={form.onSubmit(() => {
+            if (step !== 'email' || codeSent) doSubmit(form.values.code);
+          })}
+        >
+          <HiddenUsernameInput username={twoFactorInformation.user.username} />
           <div ref={cardRef}>
-            <StepCard stepKey={view} direction={direction} lead={welcome}>
-              {view === 'totp' ? (
-                <div className={stepClassName}>
-                  <StepItem>
-                    <Text c='dimmed'>{t('common.twoFactor.enterTotpCode', {})}</Text>
-                  </StepItem>
-                  {pinInput}
-                  {verifyButton}
-                  {divider}
-                  {emailButton}
-                  {recoveryButton}
-                </div>
-              ) : view === 'totp-recovery' ? (
-                <div className={stepClassName}>
-                  <StepItem>
-                    <RecoveryCodeInput
-                      key={attempt}
-                      label={t('pages.auth.login.step.totpRecovery.form.label', {})}
-                      placeholder={t('pages.auth.login.step.totpRecovery.form.placeholder', {})}
-                      {...form.getInputProps('code')}
-                    />
-                  </StepItem>
-                  {verifyButton}
-                  {divider}
-                  {hasTotp ? totpButton : emailButton}
-                </div>
-              ) : view === 'email-sent' ? (
-                <div className={stepClassName}>
-                  <StepItem>
-                    <Text c='dimmed'>{t('common.twoFactor.enterEmailCode', {})}</Text>
-                  </StepItem>
-                  {pinInput}
-                  {verifyButton}
-                  <StepItem>
-                    <ResendCodeButton resendAt={resendAt} loading={sendingCode} onClick={doSendCode} />
-                  </StepItem>
-                  {divider}
-                  {totpButton}
-                  {recoveryButton}
-                </div>
-              ) : view === 'email' ? (
-                <div className={stepClassName}>
-                  <StepItem>
-                    <Text c='dimmed'>{t('pages.auth.login.step.email.subtitle', {})}</Text>
-                  </StepItem>
-                  <StepItem>
-                    <Button onClick={doSendCode} loading={sendingCode} size='md' fullWidth>
-                      {t('common.button.sendCode', {})}
-                    </Button>
-                  </StepItem>
-                  {divider}
-                  {totpButton}
-                  {recoveryButton}
-                </div>
-              ) : null}
-            </StepCard>
+            <Card data-slot='checkpoint-card'>
+              <CardContent>
+                <div className='mb-5'>{welcome}</div>
+                <StepTransition stepKey={view} direction={direction}>
+                  {content}
+                </StepTransition>
+              </CardContent>
+            </Card>
           </div>
-        </Stack>
-      </form>
+        </form>
+      </AuthPageShell>
     </AuthWrapper>
   );
 }

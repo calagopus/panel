@@ -146,11 +146,22 @@ const STRENGTH_COLORS = ['bg-destructive', 'bg-destructive', 'bg-warning', 'bg-p
 interface PasswordInputStrengthProps extends React.ComponentProps<'div'> {
   /** Accessible name of the strength meter. */
   label?: string;
+  /** Optional translated labels and hints indexed by the scorer's score. */
+  labels?: readonly string[];
+  hints?: readonly string[];
 }
 
-const PasswordInputStrength = ({ label = 'Password strength', className, ...props }: PasswordInputStrengthProps) => {
+const PasswordInputStrength = ({
+  label = 'Password strength',
+  labels,
+  hints,
+  className,
+  ...props
+}: PasswordInputStrengthProps) => {
   const { value, strength } = usePasswordContext();
   const bar = STRENGTH_COLORS[strength.score] ?? STRENGTH_COLORS[0];
+  const strengthLabel = labels?.[strength.score] ?? strength.label;
+  const strengthHint = hints?.[strength.score] ?? strength.hint;
 
   return (
     <div data-slot='password-input-strength' className={cn('flex flex-col gap-1.5', className)} {...props}>
@@ -160,7 +171,7 @@ const PasswordInputStrength = ({ label = 'Password strength', className, ...prop
         aria-valuenow={strength.score}
         aria-valuemin={0}
         aria-valuemax={4}
-        aria-valuetext={strength.label}
+        aria-valuetext={strengthLabel}
         className='grid grid-cols-4 gap-1'
       >
         {[1, 2, 3, 4].map((tier) => (
@@ -175,8 +186,8 @@ const PasswordInputStrength = ({ label = 'Password strength', className, ...prop
       </div>
       {value && (
         <div aria-live='polite' className='flex items-center justify-between gap-2'>
-          <span className='text-xs text-muted-foreground uppercase'>{strength.label}</span>
-          {strength.hint && <span className='text-[11px] text-muted-foreground'>{strength.hint}</span>}
+          <span className='text-xs text-muted-foreground uppercase'>{strengthLabel}</span>
+          {strengthHint && <span className='text-[11px] text-muted-foreground'>{strengthHint}</span>}
         </div>
       )}
     </div>

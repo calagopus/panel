@@ -412,6 +412,20 @@ const baseTranslations = defineTranslations({
         password: 'Password',
         showPassword: 'Show password',
         hidePassword: 'Hide password',
+        passwordStrength: 'Password strength',
+        passwordStrengthLabels: {
+          weak: 'Weak',
+          fair: 'Fair',
+          good: 'Good',
+          strong: 'Strong',
+        },
+        passwordStrengthHints: {
+          weak: '8+ characters, mix character types',
+          weakLong: 'Try a longer passphrase',
+          fair: 'Add a number or symbol',
+          good: 'Nearly there, make it longer',
+          strong: 'Strong',
+        },
         host: 'Host',
         username: 'Username',
         usernameOrEmail: 'Username/Email',
@@ -1645,6 +1659,9 @@ const baseTranslations = defineTranslations({
             },
             email: {
               subtitle: 'We can email you a one-time code to finish signing in.',
+              resendPrompt: "Didn't get it?",
+              resendReady: 'You can request a new code now.',
+              sending: 'Sending…',
             },
             totpRecovery: {
               subtitle: 'Enter a recovery code',
@@ -1657,13 +1674,16 @@ const baseTranslations = defineTranslations({
         },
         register: {
           title: 'Register',
+          heading: 'Create your account',
           subtitle: 'Please enter your details to register',
+          alreadyHaveAccount: 'Already have an account?',
           form: {
             usernamePlaceholder: 'Your username',
             emailPlaceholder: 'you@example.com',
             firstNamePlaceholder: 'Your first name',
             lastNamePlaceholder: 'Your last name',
             passwordPlaceholder: 'Enter a strong password',
+            passwordHint: 'Use 8 or more characters with a mix of letters and numbers.',
           },
           button: {
             register: 'Register',
@@ -1671,13 +1691,21 @@ const baseTranslations = defineTranslations({
         },
         forgotPassword: {
           title: 'Forgot Password',
+          heading: 'Reset your password',
+          checkEmail: 'Check your email',
           subtitle: 'Enter your email to receive instructions on how to reset your password',
           form: {
             emailPlaceholder: 'you@example.com',
           },
           button: {
             request: 'Request Password Reset',
+            backToLogin: 'Back to sign in',
+            resend: 'Resend link',
           },
+          sentTo: 'We sent a reset link to {email}.',
+          didntReceive: "Didn't get it?",
+          resent: 'Sent again. Give it a minute to arrive.',
+          sending: 'Sending…',
           success: 'An email has been sent to you with instructions on how to reset your password.',
         },
         verifyEmail: {
@@ -1891,11 +1919,29 @@ const baseTranslations = defineTranslations({
                     "Help protect your account from unauthorized access. You'll be prompted for a verification code each time you sign in.",
                   descriptionQR:
                     'Scan the QR code above using the two-factor authentication app of your choice. Then, enter the 6-digit code generated into the field below.',
+                  step: 'Step {step} of {count}',
+                  scanLabel: 'Scan',
+                  verifyLabel: 'Verify',
+                  verifying: 'Verifying…',
+                  recoveryLabel: 'Recovery codes',
+                  scanTitle: 'Scan the QR code',
+                  scanDescription: 'Open your authenticator app and scan the code to add your {name} account.',
+                  verifyTitle: 'Enter the code',
+                  verifyDescription: 'Type the 6-digit code your app shows for {name} to confirm it works.',
+                  recoveryTitle: 'Save your recovery codes',
+                  recoveryDescription: 'Each code works once. Use one if you lose access to your authenticator app.',
+                  secretLabel: "Can't scan? Enter this key",
+                  copySetupKey: 'Copy setup key',
                 },
                 recoveryCodes: {
                   title: 'Recovery Codes',
                   description:
                     'Below are your recovery codes. Store these in a safe place. If you lose access to your authentication device, you can use these codes to regain access to your account.',
+                  savedConfirmation: "I've saved these somewhere safe",
+                  copyAll: 'Copy all',
+                  copyAllLabel: 'Copy all recovery codes',
+                  finish: 'Finish setup',
+                  shownOnce: 'Shown once only',
                 },
               },
               button: {
