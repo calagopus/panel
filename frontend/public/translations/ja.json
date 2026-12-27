@@ -1188,7 +1188,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Calagopusへようこそ",
+          "title": "Regexへようこそ",
           "subtitle": "ゲームサーバー管理システムを稼働させましょう！",
           "wizardIntro": "このセットアップウィザードでは以下をご案内します：",
           "steps": {
@@ -1324,7 +1324,7 @@
         },
         "finished": {
           "title": "セットアップ完了！",
-          "subtitle": "Calagopusパネルを使用する準備が整いました",
+          "subtitle": "Regexパネルを使用する準備が整いました",
           "setupTitle": "セットアップ内容",
           "items": {
             "account": "管理者アカウント",
@@ -2231,7 +2231,7 @@
                   "emailVerificationRequired": "メール確認を必須にする",
                   "emailVerificationRequiredDescription": "新規ユーザーはパネルを使用する前にメールアドレスを確認する必要があります。メール送信の設定が必要です。",
                   "telemetryEnabled": "テレメトリを有効化",
-                  "telemetryEnabledDescription": "Calagopusの改善に役立てるため、制限された匿名の使用統計データの収集を許可します。",
+                  "telemetryEnabledDescription": "Regexの改善に役立てるため、制限された匿名の使用統計データの収集を許可します。",
                   "registrationEnabled": "新規登録を有効化",
                   "passwordLoginEnabled": "パスワードログインを有効化",
                   "passwordLoginEnabledDescription": "ユーザー名とパスワードによるサインインを許可します。これを無効にすると、OAuthプロバイダーとセキュリティキーのみがログイン手段となり、ローカル登録、パスワードリセット、SFTPパスワード認証も停止します。"
@@ -2264,7 +2264,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "テレメトリ無効化の確認",
-                    "content": "テレメトリを無効にしてもよろしいですか？テレメトリは匿名の使用状況データを提供することでCalagopusの改善に役立っています。無効にするとデータの送信が完全に停止します。"
+                    "content": "テレメトリを無効にしてもよろしいですか？テレメトリは匿名の使用状況データを提供することでRegexの改善に役立っています。無効にするとデータの送信が完全に停止します。"
                   },
                   "enableRegistration": {
                     "title": "新規登録有効化の確認"

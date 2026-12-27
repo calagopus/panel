@@ -25,6 +25,13 @@
     "note": "<strong>注意:</strong> このリンクの有効期限は <strong>24時間</strong> です。",
     "footer": "このアカウントの作成や変更を依頼していない場合は、このメールを無視してください。変更は行われません。"
   },
+  "registration_code": {
+    "subject": "メールアドレスを確認",
+    "greeting": "こんにちは、",
+    "intro": "以下のコードを使用して <strong>{{ email }}</strong> を確認し、<strong>{{ settings.app.name }}</strong> でアカウント作成を続けてください。",
+    "note": "<strong>注意:</strong> このコードの有効期限は <strong>10分</strong> で、一度だけ使用できます。",
+    "footer": "アカウント作成をリクエストしていない場合は、このメールを無視してください。アカウントは作成されません。"
+  },
   "two_factor_code": {
     "subject": "ログインコード",
     "greeting": "<strong>{{ user.username }}</strong> さん、こんにちは、",

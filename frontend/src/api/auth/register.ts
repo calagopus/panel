@@ -7,6 +7,7 @@ import { parseFromApi, serializeForApi } from '@/lib/serialization/api-transform
 const registerWithCaptchaSchema = authRegisterSchema.extend({
   language: z.string().optional(),
   captcha: z.string().nullable().optional(),
+  registrationToken: z.string().optional(),
 });
 
 interface Response {

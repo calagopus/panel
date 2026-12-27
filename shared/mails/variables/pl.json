@@ -1,4 +1,11 @@
 {
+  "registration_code": {
+    "subject": "Zweryfikuj adres e-mail",
+    "greeting": "Dzień dobry,",
+    "intro": "Użyj poniższego kodu, aby zweryfikować <strong>{{ email }}</strong> i kontynuować tworzenie konta w <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Uwaga:</strong> Ten kod wygaśnie za <strong>10 minut</strong> i można go użyć tylko raz.",
+    "footer": "Jeśli nie prosiłeś o utworzenie konta, zignoruj tę wiadomość. Konto nie zostanie utworzone."
+  },
   "server_restored": {
     "button": "Dostęp do serwera"
   }

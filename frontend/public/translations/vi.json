@@ -1422,7 +1422,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Chào mừng đến với Calagopus",
+          "title": "Chào mừng đến với Regex",
           "subtitle": "Hãy cùng thiết lập và vận hành hệ thống quản lý máy chủ trò chơi của bạn!",
           "wizardIntro": "Trình hướng dẫn thiết lập này sẽ hướng dẫn bạn thực hiện các bước sau:",
           "steps": {
@@ -1564,7 +1564,7 @@
         },
         "finished": {
           "title": "Thiết lập hoàn tất!",
-          "subtitle": "Bạn đã thiết lặp Calagopus thành công. Dưới đây là một số thông tin về những gì đã được thiết lập:",
+          "subtitle": "Bạn đã thiết lặp Regex thành công. Dưới đây là một số thông tin về những gì đã được thiết lập:",
           "setupTitle": "Những Gì Đã Được Thiết Lập",
           "items": {
             "account": "Tài khoản quản trị viên của bạn",
@@ -2805,7 +2805,7 @@
                   "emailRequiresMail": "Tính năng này cần phương thức gửi mail, hãy tắt hoặc cấu hình trên tab Mail.",
                   "registrationEnabledNoPasswordLogin": "Đăng ký cục bộ dùng mật khẩu, nên không hoạt động khi đăng nhập bằng mật khẩu bị tắt.",
                   "telemetryEnabled": "Bật Đo Lường",
-                  "telemetryEnabledDescription": "Cho phép Calagopus thu thập dữ liệu sử dụng ẩn danh và hạn chế để giúp cải thiện ứng dụng.",
+                  "telemetryEnabledDescription": "Cho phép Regex thu thập dữ liệu sử dụng ẩn danh và hạn chế để giúp cải thiện ứng dụng.",
                   "registrationEnabled": "Bật Đăng Ký",
                   "passwordLoginEnabled": "Bật đăng nhập bằng mật khẩu",
                   "passwordLoginEnabledDescription": "Cho phép người dùng đăng nhập bằng tên người dùng và mật khẩu. Việc tắt tính năng này sẽ khiến các nhà cung cấp OAuth và khóa bảo mật trở thành những phương thức truy cập duy nhất, đồng thời vô hiệu hóa việc đăng ký tài khoản cục bộ, đặt lại mật khẩu và xác thực mật khẩu qua SFTP."
@@ -2846,7 +2846,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Xác Nhận Tắt Đo Lường",
-                    "content": "Bạn có chắc muốn tắt đo lường? Đo lường giúp chúng tôi cải thiện Calagopus bằng cách cung cấp dữ liệu sử dụng ẩn danh. Tắt đo lường sẽ ngăn mọi dữ liệu được gửi."
+                    "content": "Bạn có chắc muốn tắt đo lường? Đo lường giúp chúng tôi cải thiện Regex bằng cách cung cấp dữ liệu sử dụng ẩn danh. Tắt đo lường sẽ ngăn mọi dữ liệu được gửi."
                   },
                   "enableRegistration": {
                     "title": "Xác Nhận Bật Đăng Ký",

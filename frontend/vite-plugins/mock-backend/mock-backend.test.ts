@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import type { Row } from './util.ts';
+import { MOCK_CODE } from './auth.ts';
 import { createHandler, createRouter } from './index.ts';
 import { createDatabase } from './seed/index.ts';
 import { readRoutePermissions } from './sources.ts';
@@ -141,4 +142,89 @@ test('an exported database can be imported again', () => {
   sql.load(copy, `${sql.dump(source)}\nCREATE INDEX i ON x (a); -- done`, true);
   const read = (database: typeof copy) => sql.query(database, 'SELECT * FROM x', 10, true)[0].rows;
   assert.deepEqual(read(copy), read(source));
+});
+
+test('registration verifies the email and consumes its token', async () => {
+  const suffix = Date.now();
+  const email = `registration-${suffix}@example.com`;
+  const username = `registration${suffix}`;
+
+  assert.equal((await request('POST', '/api/auth/register/email', { email })).status, 200);
+  assert.equal((await request('POST', '/api/auth/register/verify-email', { email, code: '000000' })).status, 400);
+
+  const verified = await request('POST', '/api/auth/register/verify-email', { email, code: MOCK_CODE });
+  assert.equal(verified.status, 200);
+  assert.equal(verified.body.registration_token.length, 96);
+
+  const payload = {
+    username,
+    email,
+    name_first: null,
+    name_last: null,
+    password: 'password',
+    language: 'en',
+    registration_token: verified.body.registration_token,
+  };
+  const registered = await request('POST', '/api/auth/register', payload);
+  assert.equal(registered.status, 200);
+  assert.equal(registered.body.user.email_verified, true);
+  assert.equal((await request('POST', '/api/auth/register', payload)).status, 400);
+});
+
+test('registration code requests do not expose existing accounts', async () => {
+  const suffix = Date.now();
+  const newEmail = `cooldown-${suffix}@example.com`;
+  assert.equal((await request('POST', '/api/auth/register/email', { email: newEmail })).status, 200);
+  assert.equal((await request('POST', '/api/auth/register/email', { email: newEmail })).status, 429);
+
+  const existingEmail = 'admin@example.com';
+  assert.equal((await request('POST', '/api/auth/register/email', { email: existingEmail })).status, 200);
+  assert.equal((await request('POST', '/api/auth/register/email', { email: existingEmail })).status, 429);
+
+  const verified = await request('POST', '/api/auth/register/verify-email', {
+    email: existingEmail,
+    code: MOCK_CODE,
+  });
+  assert.equal(verified.status, 200);
+  const payload = {
+    username: `duplicate${suffix}`,
+    email: existingEmail,
+    name_first: null,
+    name_last: null,
+    password: 'password',
+    language: 'en',
+    registration_token: verified.body.registration_token,
+  };
+  const duplicate = await request('POST', '/api/auth/register', payload);
+  assert.equal(duplicate.status, 400);
+  assert.match(duplicate.body.errors[0], /username or email already exists/);
+
+  // A failed duplicate insert must not consume the registration token.
+  const retry = await request('POST', '/api/auth/register', payload);
+  assert.equal(retry.status, 400);
+  assert.match(retry.body.errors[0], /username or email already exists/);
+});
+
+test('registration works when email delivery is unavailable', async (context) => {
+  const mailMode = db.settings.mail_mode;
+  db.settings.mail_mode = { type: 'none' };
+  context.after(() => {
+    db.settings.mail_mode = mailMode;
+  });
+
+  const settings = await request('GET', '/api/settings');
+  assert.equal(settings.status, 200);
+  assert.equal(settings.body.app.email_verification_available, false);
+
+  const suffix = Date.now();
+  const response = await request('POST', '/api/auth/register', {
+    username: `noemail${suffix}`,
+    email: `noemail-${suffix}@example.com`,
+    name_first: null,
+    name_last: null,
+    password: 'password',
+    language: 'en',
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.user.email_verified, true);
 });

@@ -181,11 +181,11 @@ impl AppSettingsApp {
     #[cfg(test)]
     pub fn mock() -> Self {
         Self {
-            name: "Calagopus".into(),
-            icon: "/icon.svg".into(),
-            icon_light: None,
-            banner: None,
-            banner_light: None,
+            name: "Regex".into(),
+            icon: "/regex-mark.png".into(),
+            icon_light: Some("/regex-mark-light.png".into()),
+            banner: Some("/regex-wordmark.png".into()),
+            banner_light: Some("/regex-wordmark-light.png".into()),
             url: "http://localhost:8000".into(),
             additional_urls: Vec::new(),
             language: "en".into(),
@@ -212,22 +212,38 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
         &self,
         mut deserializer: SettingsDeserializer<'_>,
     ) -> Result<ExtensionSettings, anyhow::Error> {
+        let icon = deserializer
+            .take_raw_setting("icon")
+            .unwrap_or_else(|| "/regex-mark.png".into());
+        // Do not replace a custom dark icon's existing fallback with Regex artwork in light mode.
+        let icon_light = match deserializer.take_raw_setting("icon_light") {
+            Some(value) => value.into_optional(),
+            None if icon.as_str() == "/regex-mark.png" || icon.as_str() == "/icon.svg" => {
+                Some("/regex-mark-light.png".into())
+            }
+            None => None,
+        };
+        let banner = deserializer
+            .take_raw_setting("banner")
+            .map(|s| s.into_optional())
+            .unwrap_or_else(|| Some("/regex-wordmark.png".into()));
+        // The same fallback rule applies to custom banners.
+        let banner_light = match deserializer.take_raw_setting("banner_light") {
+            Some(value) => value.into_optional(),
+            None if banner.as_deref() == Some("/regex-wordmark.png") => {
+                Some("/regex-wordmark-light.png".into())
+            }
+            None => None,
+        };
+
         Ok(Box::new(AppSettingsApp {
             name: deserializer
                 .take_raw_setting("name")
-                .unwrap_or_else(|| "Calagopus".into()),
-            icon: deserializer
-                .take_raw_setting("icon")
-                .unwrap_or_else(|| "/icon.svg".into()),
-            icon_light: deserializer
-                .take_raw_setting("icon_light")
-                .and_then(|s| s.into_optional()),
-            banner: deserializer
-                .take_raw_setting("banner")
-                .and_then(|s| s.into_optional()),
-            banner_light: deserializer
-                .take_raw_setting("banner_light")
-                .and_then(|s| s.into_optional()),
+                .unwrap_or_else(|| "Regex".into()),
+            icon,
+            icon_light,
+            banner,
+            banner_light,
             url: deserializer
                 .take_raw_setting("url")
                 .unwrap_or_else(|| "http://localhost:8000".into()),

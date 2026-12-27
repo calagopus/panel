@@ -23,6 +23,13 @@
     "note": "<strong>Megjegyzés:</strong> Ez a link <strong>24 óra múlva</strong> lejár.",
     "footer": "Ha nem Ön hozta létre ezt a fiókot, illetve nem Ön kérte ezt a módosítást, kérjük, hagyja figyelmen kívül ezt az e-mailt. Semmi sem fog változni."
   },
+  "registration_code": {
+    "subject": "E-mail-cím megerősítése",
+    "greeting": "Üdvözöljük,",
+    "intro": "Használd az alábbi kódot a(z) <strong>{{ email }}</strong> e-mail-cím megerősítéséhez, és folytasd a fiók létrehozását a <strong>{{ settings.app.name }}</strong> oldalon.",
+    "note": "<strong>Megjegyzés:</strong> Ez a kód <strong>10 perc múlva</strong> lejár, és csak egyszer használható fel.",
+    "footer": "Ha nem kérted fiók létrehozását, hagyd figyelmen kívül ezt az e-mailt. Nem jön létre fiók."
+  },
   "two_factor_code": {
     "subject": "A Bejelentkezési Kódod",
     "intro": "Használd ezt a kódot hogy befejezd a belépést <strong>{{ settings.app.name }}</strong>.",

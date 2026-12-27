@@ -458,7 +458,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Calagopus'a Hoş Geldiniz",
+          "title": "Regex'a Hoş Geldiniz",
           "subtitle": "Oyun sunucusu yönetim sisteminizi kuralım ve çalıştıralım!",
           "wizardIntro": "Bu kurulum sihirbazı size şunlarda rehberlik edecek:",
           "steps": {
@@ -583,7 +583,7 @@
         },
         "finished": {
           "title": "Kurulum Tamamlandı!",
-          "subtitle": "Calagopus paneliniz kullanıma hazır",
+          "subtitle": "Regex paneliniz kullanıma hazır",
           "setupTitle": "Neleri Kurduk",
           "items": {
             "account": "Yönetici Hesabı",

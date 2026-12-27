@@ -247,6 +247,16 @@ impl BaseModel for User {
     }
 }
 
+pub struct CreateAutomaticAdminOptions<'a> {
+    pub username: &'a str,
+    pub email: &'a str,
+    pub name_first: Option<&'a str>,
+    pub name_last: Option<&'a str>,
+    pub password: &'a PasswordHashString,
+    pub language: &'a str,
+    pub email_verified: bool,
+}
+
 impl User {
     pub async fn create_account_created_token_with_transaction(
         &self,
@@ -325,21 +335,51 @@ impl User {
         language: &str,
     ) -> Result<uuid::Uuid, crate::database::DatabaseError> {
         let password = PasswordHashString::hash(password, database.password_algorithm()).await?;
+        let mut transaction = database.write().begin().await?;
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('auth/register'), 0)")
+            .execute(&mut *transaction)
+            .await?;
+        let uuid = Self::create_automatic_admin_with_transaction(
+            &mut transaction,
+            CreateAutomaticAdminOptions {
+                username,
+                email,
+                name_first,
+                name_last,
+                password: &password,
+                language,
+                email_verified: false,
+            },
+        )
+        .await?;
+        transaction.commit().await?;
 
+        Ok(uuid)
+    }
+
+    /// Creates the automatically-administered first user in an existing transaction. The
+    /// caller must hold the registration advisory lock so the empty-user check and insert are
+    /// serialized. The caller can atomically consume a registration token and mark a verified
+    /// email address.
+    pub async fn create_automatic_admin_with_transaction(
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        options: CreateAutomaticAdminOptions<'_>,
+    ) -> Result<uuid::Uuid, crate::database::DatabaseError> {
         let row = sqlx::query(
             r#"
-            INSERT INTO users (username, email, name_first, name_last, password, language, admin)
-            VALUES ($1, $2, $3, $4, $5, $6, (SELECT COUNT(*) = 0 FROM users))
+            INSERT INTO users (username, email, name_first, name_last, password, language, admin, email_verified)
+            VALUES ($1, $2, $3, $4, $5, $6, (SELECT COUNT(*) = 0 FROM users), $7)
             RETURNING users.uuid
             "#,
         )
-        .bind(username)
-        .bind(email)
-        .bind(name_first)
-        .bind(name_last)
-        .bind(password)
-        .bind(language)
-        .fetch_one(database.write())
+        .bind(options.username)
+        .bind(options.email)
+        .bind(options.name_first)
+        .bind(options.name_last)
+        .bind(options.password)
+        .bind(options.language)
+        .bind(options.email_verified)
+        .fetch_one(&mut **transaction)
         .await?;
 
         Ok(row.try_get("uuid")?)

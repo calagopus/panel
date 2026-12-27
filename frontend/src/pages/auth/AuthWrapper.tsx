@@ -1,5 +1,3 @@
-import { faGlobe } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { m } from 'motion/react';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ContainerRegistry, makeComponentHookable } from 'shared';
@@ -7,7 +5,6 @@ import AppIcon from '@/elements/AppIcon.tsx';
 import ContentContainer from '@/elements/containers/ContentContainer.tsx';
 import Copyright from '@/elements/Copyright.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
-import Select from '@/elements/input/Select.tsx';
 import { stepEase, StepMotionProvider } from '@/elements/motion/StepMotion.tsx';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
@@ -17,10 +14,35 @@ import { useRouteDirection } from './AuthMotion.tsx';
 
 let introPlayed = false;
 
+function AuthLanguageSelect() {
+  const { t, language, setLanguage } = useTranslations();
+  const settings = useGlobalStore((state) => state.settings);
+  const languages = useGlobalStore((state) => state.languages);
+
+  if (!settings.user.allowChangingLanguage || languages.length <= 1) return null;
+
+  return (
+    <select
+      aria-label={t('common.form.language', {})}
+      className='cursor-pointer bg-transparent font-sans !text-xs text-(--mantine-color-dimmed) outline-none'
+      value={language}
+      onChange={(event) => setLanguage(event.target.value)}
+    >
+      {languages.map((language) => (
+        <option key={language} value={language}>
+          {new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export interface Props {
   title?: string;
   registry?: ContainerRegistry<Props>;
   children: ReactNode;
+  /** Keeps a standalone page's layout while retaining the auth registry contract. */
+  layout?: 'default' | 'login01';
 }
 
 function AuthWrapper(props: Props) {
@@ -36,11 +58,9 @@ function AuthWrapper(props: Props) {
     return currentProps;
   }, [props]);
 
-  const { title, registry, children } = modifiedProps;
+  const { title, registry, children, layout = 'default' } = modifiedProps;
 
-  const { t, language, setLanguage } = useTranslations();
   const settings = useGlobalStore((state) => state.settings);
-  const languages = useGlobalStore((state) => state.languages);
   const authRegistry = window.extensionContext.extensionRegistry.pages.auth;
   const containerRef = useRef<HTMLDivElement>(null);
   const { getParent } = useCurrentWindow();
@@ -60,6 +80,39 @@ function AuthWrapper(props: Props) {
     useVisualViewportInset: true,
     deps: [getParent],
   });
+
+  if (layout === 'login01') {
+    return (
+      <StepMotionProvider>
+        <div className='auth-shadcn flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12'>
+          <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
+          <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
+
+          {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
+          <ExtensionSlot
+            components={registry?.prependedContentComponents ?? []}
+            name='prepended-content'
+            props={modifiedProps}
+          />
+
+          {children}
+
+          <ExtensionSlot
+            components={registry?.appendedContentComponents ?? []}
+            name='appended-content'
+            props={modifiedProps}
+          />
+
+          <div className='flex w-full max-w-sm flex-col items-center gap-2 font-sans'>
+            <Copyright className='text-center text-sm [&_a]:!font-sans [&_a]:!text-muted-foreground' />
+            <AuthLanguageSelect />
+          </div>
+
+          <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
+        </div>
+      </StepMotionProvider>
+    );
+  }
 
   return (
     <ContentContainer title={settings.app.name}>
@@ -100,20 +153,7 @@ function AuthWrapper(props: Props) {
                 props={modifiedProps}
               />
 
-              {settings.user.allowChangingLanguage && languages.length > 1 && (
-                <Select
-                  className='mt-4'
-                  size='xs'
-                  aria-label={t('common.form.language', {})}
-                  leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
-                  data={languages.map((language) => ({
-                    label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
-                    value: language,
-                  }))}
-                  value={language}
-                  onChange={(value) => value && setLanguage(value)}
-                />
-              )}
+              <AuthLanguageSelect />
 
               <Copyright className='mt-4 text-sm' />
             </m.div>

@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Box, Stepper, Text, Title } from '@mantine/core';
+import { Box, Stepper, Text, Title, useComputedColorScheme } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -17,6 +17,7 @@ import Card from '@/elements/data-display/Card.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Sidebar from '@/elements/navigation/Sidebar.tsx';
 import OobeSidebarFooter from '@/elements/oobe/OobeSidebarFooter.tsx';
+import { resolveAppIcon } from '@/lib/branding.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { to } from '@/lib/routes.ts';
 import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
@@ -58,6 +59,7 @@ export default function OobeRouter() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const settings = useGlobalStore((state) => state.settings);
+  const isLight = useComputedColorScheme('dark') === 'light';
   const setSettings = useGlobalStore((state) => state.setSettings);
   const { user } = useAuth();
 
@@ -242,7 +244,11 @@ export default function OobeRouter() {
         <ContentContainer title={t('pages.oobe.title', { name: settings.app.name })}>
           <div className='flex flex-col gap-4 items-center justify-center min-h-screen p-4'>
             <div className='flex flex-col items-center gap-2'>
-              <img src='/icon.svg' className='h-48' alt='Calagopus Icon' />
+              <img
+                src={resolveAppIcon(settings.app, isLight)}
+                className='h-48 w-auto object-contain'
+                alt={`${settings.app.name} Icon`}
+              />
               <div>
                 <Title order={2} ta='center'>
                   {t('pages.oobe.welcome.title', {})}

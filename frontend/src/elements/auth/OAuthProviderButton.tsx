@@ -1,7 +1,7 @@
 import { faFingerprint } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { z } from 'zod';
-import Button from '@/elements/buttons/Button.tsx';
+import Button, { type ButtonProps } from '@/elements/buttons/Button.tsx';
 import { useCustomIcon } from '@/lib/icons.ts';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -10,9 +10,19 @@ interface OAuthProviderButtonProps {
   oAuthProvider: z.infer<typeof oAuthProviderSchema>;
   href?: string;
   label?: string;
+  className?: string;
+  disabled?: boolean;
+  variant?: ButtonProps['variant'];
 }
 
-export default function OAuthProviderButton({ oAuthProvider, href, label }: OAuthProviderButtonProps) {
+export default function OAuthProviderButton({
+  oAuthProvider,
+  href,
+  label,
+  className,
+  disabled,
+  variant = 'filled',
+}: OAuthProviderButtonProps) {
   const { t } = useTranslations();
   const icon = useCustomIcon(oAuthProvider.icon, faFingerprint);
 
@@ -21,6 +31,10 @@ export default function OAuthProviderButton({ oAuthProvider, href, label }: OAut
       leftSection={<FontAwesomeIcon icon={icon} />}
       size='md'
       fullWidth
+      className={className}
+      disabled={disabled}
+      variant={variant}
+      data-slot='oauth-provider'
       onClick={() => {
         window.location.href = href ?? `/api/auth/oauth/redirect/${oAuthProvider.uuid}`;
       }}

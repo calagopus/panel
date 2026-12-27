@@ -146,7 +146,7 @@ impl AppSettingsServer {
                 usage_threshold: 90,
             },
             allow_changing_trash_settings: true,
-            container_prelude: "container@calagopus~".into(),
+            container_prelude: "container@regex~".into(),
         }
     }
 }
@@ -240,7 +240,7 @@ impl SettingsDeserializeExt for AppSettingsServerDeserializer {
                 .unwrap_or(true),
             container_prelude: deserializer
                 .take_raw_setting("container_prelude")
-                .unwrap_or_else(|| "container@calagopus~".into()),
+                .unwrap_or_else(|| "container@regex~".into()),
         }))
     }
 }

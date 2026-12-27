@@ -69,15 +69,16 @@ export default function EmailTwoFactorToggleButton() {
     } else {
       const { recoveryCodes } = await enableEmailTwoFactor();
       setRecoveryCodes(recoveryCodes);
+      stageStack.close('toggle');
       stageStack.open('recovery');
     }
   };
 
   useEffect(() => {
-    if (!stageStack.state.toggle) {
+    if (!stageStack.state.toggle && !stageStack.state.recovery) {
       setRecoveryCodes([]);
     }
-  }, [stageStack.state.toggle]);
+  }, [stageStack.state.toggle, stageStack.state.recovery]);
 
   const finishEnabling = () => {
     setEmailTwoFactor(true);

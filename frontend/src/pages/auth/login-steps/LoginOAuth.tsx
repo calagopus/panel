@@ -25,9 +25,7 @@ export default function LoginOAuth() {
 
   useEffect(() => {
     getOAuthProviders()
-      .then((oAuthProviders) => {
-        setOAuthProviders(oAuthProviders);
-      })
+      .then(setOAuthProviders)
       .catch((err) => setError(httpErrorToHuman(err)));
   }, []);
 

@@ -25,6 +25,13 @@
     "note": "<strong>Lưu ý:</strong> Liên kết này sẽ hết hạn sau <strong>24 giờ</strong>.",
     "footer": "Nếu bạn không tạo tài khoản này hoặc không yêu cầu thay đổi này, vui lòng bỏ qua email này. Sẽ không có thay đổi nào được thực hiện."
   },
+  "registration_code": {
+    "subject": "Xác minh email của bạn",
+    "greeting": "Xin chào,",
+    "intro": "Sử dụng mã bên dưới để xác minh <strong>{{ email }}</strong> và tiếp tục tạo tài khoản trên <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Lưu ý:</strong> Mã này sẽ hết hạn sau <strong>10 phút</strong> và chỉ có thể sử dụng một lần.",
+    "footer": "Nếu bạn không yêu cầu tạo tài khoản, vui lòng bỏ qua email này. Không có tài khoản nào được tạo."
+  },
   "two_factor_code": {
     "subject": "Mã đăng nhập của bạn",
     "greeting": "Xin chào <strong>{{ user.username }}</strong>,",

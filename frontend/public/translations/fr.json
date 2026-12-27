@@ -685,7 +685,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Bienvenue sur Calagopus",
+          "title": "Bienvenue sur Regex",
           "subtitle": "Mettons en marche votre système de gestion de serveurs de jeux !",
           "wizardIntro": "Cet assistant de configuration va vous guider pour :",
           "steps": {
@@ -816,7 +816,7 @@
         },
         "finished": {
           "title": "Configuration terminée !",
-          "subtitle": "Votre panel Calagopus est prêt à l'emploi",
+          "subtitle": "Votre panel Regex est prêt à l'emploi",
           "setupTitle": "Ce que nous avons configuré",
           "items": {
             "account": "Compte administrateur",
@@ -1490,7 +1490,7 @@
                   "sessionDurationSeconds": "Durée de session (secondes)",
                   "twoFactorRequirement": "Exigence d'authentification à deux facteurs",
                   "telemetryEnabled": "Activer la télémétrie",
-                  "telemetryEnabledDescription": "Autoriser Calagopus à collecter des données d'utilisation limitées et anonymes pour aider à améliorer l'application.",
+                  "telemetryEnabledDescription": "Autoriser Regex à collecter des données d'utilisation limitées et anonymes pour aider à améliorer l'application.",
                   "registrationEnabled": "Activer l'inscription"
                 },
                 "enum": {
@@ -1509,7 +1509,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Confirmer la désactivation de la télémétrie",
-                    "content": "Êtes-vous sûr de vouloir désactiver la télémétrie ? La télémétrie nous aide à améliorer Calagopus en fournissant des données d'utilisation anonymes. La désactiver empêchera l'envoi de toute donnée."
+                    "content": "Êtes-vous sûr de vouloir désactiver la télémétrie ? La télémétrie nous aide à améliorer Regex en fournissant des données d'utilisation anonymes. La désactiver empêchera l'envoi de toute donnée."
                   },
                   "enableRegistration": {
                     "title": "Confirmer l'activation de l'inscription"

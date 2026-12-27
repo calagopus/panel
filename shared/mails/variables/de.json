@@ -31,6 +31,13 @@
     "note": "<strong>Hinweis:</strong> Dieser Link läuft in <strong>24 Stunden</strong> ab.",
     "footer": "Falls du dieses Konto nicht erstellt oder diese Änderung nicht angefordert hast, ignoriere diese E-Mail bitte. Es wird nichts geändert."
   },
+  "registration_code": {
+    "subject": "Bestätige deine E-Mail-Adresse",
+    "greeting": "Hallo,",
+    "intro": "Verwende den folgenden Code, um <strong>{{ email }}</strong> zu bestätigen und die Erstellung deines Kontos bei <strong>{{ settings.app.name }}</strong> fortzusetzen.",
+    "note": "<strong>Hinweis:</strong> Dieser Code läuft in <strong>10 Minuten</strong> ab und kann nur einmal verwendet werden.",
+    "footer": "Falls du keine Kontoerstellung angefordert hast, ignoriere diese E-Mail. Es wird kein Konto erstellt."
+  },
   "two_factor_code": {
     "subject": "Dein Anmeldecode",
     "greeting": "Hallo <strong>{{ user.username }}</strong>,",

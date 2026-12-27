@@ -558,6 +558,34 @@ impl UserSession {
             .await;
     }
 
+    /// Sends the notification for an already-created session. This is separate from session
+    /// persistence so callers with an outer transaction can notify only after it commits.
+    pub async fn send_created_email(
+        state: &crate::State,
+        user: &User,
+        ip: sqlx::types::ipnetwork::IpNetwork,
+        user_agent: &str,
+    ) -> Result<(), crate::database::DatabaseError> {
+        let settings = state.settings.get().await?;
+
+        state
+            .mail
+            .send_template(
+                state,
+                "session_created",
+                user,
+                minijinja::context! {
+                    user => minijinja::value::Serde(user),
+                    ip => minijinja::value::Serde(ip.ip().to_compact_string()),
+                    user_agent => minijinja::value::Serde(user_agent),
+                    sessions_link => format!("{}/account/sessions", settings.app.url),
+                },
+            )
+            .await;
+
+        Ok(())
+    }
+
     pub async fn get_cookie<'a>(
         state: &crate::State,
         request_host: Option<&str>,
@@ -627,6 +655,10 @@ pub struct CreateUserSessionOptions {
     pub user_agent: compact_str::CompactString,
     #[garde(skip)]
     pub reauthentication_level: Option<UserSessionReauthenticationLevel>,
+    /// Whether to send the session-created notification. Callers using an outer transaction
+    /// should disable this and send the notification only after that transaction commits.
+    #[garde(skip)]
+    pub send_email: bool,
 }
 
 #[async_trait::async_trait]
@@ -679,31 +711,18 @@ impl CreatableModel for UserSession {
 
         Self::run_after_create_handlers(&mut result, &options, state, transaction).await?;
 
-        match User::by_uuid_with_transaction(transaction, options.user_uuid).await {
-            Ok(user) => {
-                let settings = state.settings.get().await?;
-
-                state
-                    .mail
-                    .send_template(
-                        state,
-                        "session_created",
-                        &user,
-                        minijinja::context! {
-                            user => minijinja::value::Serde(&user),
-                            ip => minijinja::value::Serde(options.ip.ip().to_compact_string()),
-                            user_agent => minijinja::value::Serde(&options.user_agent),
-                            sessions_link => format!("{}/account/sessions", settings.app.url),
-                        },
-                    )
-                    .await;
-            }
-            Err(err) => {
-                tracing::warn!(
-                    user = %options.user_uuid,
-                    "failed to fetch user for session created email: {:#?}",
-                    err
-                );
+        if options.send_email {
+            match User::by_uuid_with_transaction(transaction, options.user_uuid).await {
+                Ok(user) => {
+                    Self::send_created_email(state, &user, options.ip, &options.user_agent).await?;
+                }
+                Err(err) => {
+                    tracing::warn!(
+                        user = %options.user_uuid,
+                        "failed to fetch user for session created email: {:#?}",
+                        err
+                    );
+                }
             }
         }
 

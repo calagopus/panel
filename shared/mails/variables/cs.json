@@ -25,6 +25,13 @@
     "note": "<strong>Poznámka:</strong> Tento odkaz vyprší za <strong>24 minut</strong>.",
     "footer": "Pokud jste nevytvořili tento účet nebo nepožádali o tuto změnu, ignorujte prosím tento e-mail a nic se nezmění."
   },
+  "registration_code": {
+    "subject": "Ověřte svou e-mailovou adresu",
+    "greeting": "Dobrý den,",
+    "intro": "Pomocí níže uvedeného kódu ověřte <strong>{{ email }}</strong> a pokračujte ve vytváření účtu na <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Poznámka:</strong> Tento kód vyprší za <strong>10 minut</strong> a může být použit pouze jednou.",
+    "footer": "Pokud jste nepožádali o vytvoření účtu, tento e-mail ignorujte. Účet nebude vytvořen."
+  },
   "two_factor_code": {
     "subject": "Váš přihlašovací kód",
     "greeting": "Dobrý den <strong>{{ user.username }}</strong>",

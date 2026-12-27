@@ -23,6 +23,7 @@ mod get {
         password_login_enabled: bool,
         email_two_factor_enabled: bool,
         email_verification_required: bool,
+        email_verification_available: bool,
         two_factor_accepted_methods: &'a [shared::settings::app::TwoFactorMethod],
         debug: bool,
     }
@@ -103,6 +104,10 @@ mod get {
         (status = OK, body = inline(Response)),
     ))]
     pub async fn route(state: GetState) -> ApiResponseResult {
+        let email_verification_available = state
+            .mail
+            .template_deliverable(&state, "registration_code")
+            .await?;
         let settings = state.settings.get().await?;
         let inactive_extensions = state.extensions.load_inactive();
 
@@ -124,6 +129,7 @@ mod get {
                 password_login_enabled: settings.app.password_login_enabled,
                 email_two_factor_enabled: settings.app.email_two_factor_enabled,
                 email_verification_required: settings.app.email_verification_required,
+                email_verification_available,
                 two_factor_accepted_methods: &settings.app.two_factor_accepted_methods,
                 debug: state.env.is_debug(),
             },

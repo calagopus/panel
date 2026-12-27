@@ -25,6 +25,13 @@
     "note": "<strong>Piezīme:</strong> Saite nebūs derīga pēc <strong>24 stundām</strong>.",
     "footer": "Ja jūs neesat izveidojis šo kontu vai lūdzis veikt šīs izmaiņas, lūdzu, ignorējiet šo e-pastu. Nekas netiks mainīts."
   },
+  "registration_code": {
+    "subject": "Apstipriniet e-pasta adresi",
+    "greeting": "Sveiki,",
+    "intro": "Izmantojiet tālāk norādīto kodu, lai apstiprinātu <strong>{{ email }}</strong> un turpinātu konta izveidi platformā <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Piezīme:</strong> Šis kods vairs nedarbosies pēc <strong>10 minūtēm</strong>, un to var izmantot tikai vienu reizi.",
+    "footer": "Ja neesat pieprasījis konta izveidi, ignorējiet šo e-pastu. Konts netiks izveidots."
+  },
   "two_factor_code": {
     "subject": "Jūsu pieteikšanās kods",
     "greeting": "Sveiki <strong>{{ user.username }}</strong>,",

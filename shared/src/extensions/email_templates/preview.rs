@@ -13,7 +13,7 @@ pub type EmailTemplatePreviewContexts = BTreeMap<&'static str, EmailTemplatePrev
 const SAMPLE_TOKEN: &str = "b4c2d7e9f1a3";
 
 pub(super) fn core_preview_contexts() -> EmailTemplatePreviewContexts {
-    let contexts: [(&'static str, EmailTemplatePreviewContext); 13] = [
+    let contexts: [(&'static str, EmailTemplatePreviewContext); 14] = [
         (
             "account_created",
             Arc::new(|settings| {
@@ -57,6 +57,15 @@ pub(super) fn core_preview_contexts() -> EmailTemplatePreviewContexts {
             Arc::new(|settings| {
                 json!({
                     "user": User::preview_sample(settings),
+                    "code": "428613",
+                })
+            }),
+        ),
+        (
+            "registration_code",
+            Arc::new(|settings| {
+                json!({
+                    "email": User::preview_sample(settings).email,
                     "code": "428613",
                 })
             }),

@@ -61,6 +61,7 @@ export const publicSettingsSchema = z.object({
     passwordLoginEnabled: z.boolean(),
     emailTwoFactorEnabled: z.boolean(),
     emailVerificationRequired: z.boolean(),
+    emailVerificationAvailable: z.boolean().default(false),
     twoFactorAcceptedMethods: z.array(twoFactorMethod),
     debug: z.boolean(),
   }),

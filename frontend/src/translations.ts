@@ -123,6 +123,7 @@ const baseTranslations = defineTranslations({
         error: 'Error',
         warning: 'Warning',
         success: 'Success',
+        dismissError: 'Dismiss error',
         clockOffset:
           'Your system clock is out of sync with the server by more than 5 seconds. This may cause issues with passkey authentication and two-factor authentication. Please sync your clock if issues arise. Current offset: {offset} seconds.',
         passwordAuthUnavailable:
@@ -409,6 +410,22 @@ const baseTranslations = defineTranslations({
         author: 'Author',
         type: 'Type',
         password: 'Password',
+        showPassword: 'Show password',
+        hidePassword: 'Hide password',
+        passwordStrength: 'Password strength',
+        passwordStrengthLabels: {
+          weak: 'Weak',
+          fair: 'Fair',
+          good: 'Good',
+          strong: 'Strong',
+        },
+        passwordStrengthHints: {
+          weak: '8+ characters, mix character types',
+          weakLong: 'Try a longer passphrase',
+          fair: 'Add a number or symbol',
+          good: 'Nearly there, make it longer',
+          strong: 'Strong',
+        },
         host: 'Host',
         username: 'Username',
         usernameOrEmail: 'Username/Email',
@@ -1300,7 +1317,7 @@ const baseTranslations = defineTranslations({
         steps: {
           welcome: {
             label: 'Welcome',
-            description: 'Welcome to Calagopus',
+            description: 'Welcome to Regex',
           },
           register: {
             label: 'Register',
@@ -1339,7 +1356,7 @@ const baseTranslations = defineTranslations({
           progress: '{complete} of {total} complete',
         },
         welcome: {
-          title: 'Welcome to Calagopus',
+          title: 'Welcome to Regex',
           subtitle: "Let's get your game server management system up and running!",
           wizardIntro: 'This setup wizard will guide you through:',
           steps: {
@@ -1436,7 +1453,7 @@ const baseTranslations = defineTranslations({
           title: 'Application Settings',
           form: {
             applicationName: 'Application Name',
-            applicationNamePlaceholder: 'Calagopus',
+            applicationNamePlaceholder: 'Regex',
             applicationUrl: 'Application URL',
             registration: 'Enable Registration',
             registrationDescription: 'Allow new users to register their own account.',
@@ -1501,7 +1518,7 @@ const baseTranslations = defineTranslations({
         },
         finished: {
           title: 'Setup Complete!',
-          subtitle: 'Your Calagopus panel is ready to use',
+          subtitle: 'Your Regex panel is ready to use',
           setupTitle: "What We've Set Up",
           items: {
             account: 'Administrator Account',
@@ -1532,8 +1549,20 @@ const baseTranslations = defineTranslations({
             'The application URL does not match the current URL. Expected: `{appUrl}`, Current: `{currentUrl}`.',
         },
         login: {
+          title: 'Sign in to {name}',
+          homeLabel: 'Go to {name} home',
+          footer: {
+            label: 'Footer',
+            terms: 'Terms',
+            privacy: 'Privacy',
+            docs: 'Docs',
+            contactSupport: 'Contact support',
+          },
           error: {
             usernameRequired: 'Please enter a username',
+            emailInvalid: 'Enter a valid email address.',
+            passwordRequired: 'Enter your password.',
+            passwordTooLong: 'Password must be 512 characters or fewer.',
             registrationDisabled: 'No matching Account could be found and registration is currently disabled.',
             userAlreadyExists:
               'An account with this username or email already exists. Sign in another way first, then connect this provider under Account → OAuth Links.',
@@ -1563,6 +1592,7 @@ const baseTranslations = defineTranslations({
               constraintError: 'The authenticator could not meet the required constraints.',
               noUsernamelessKey:
                 'No passkey that can be used without a username was found on this device. If you have one that was set up without "Allow signing in without a username", enter your username first and it will work as usual.',
+              noPasskeyRegistered: 'No passkey is registered for this email or username.',
             },
             state: {
               waiting: {
@@ -1629,6 +1659,9 @@ const baseTranslations = defineTranslations({
             },
             email: {
               subtitle: 'We can email you a one-time code to finish signing in.',
+              resendPrompt: "Didn't get it?",
+              resendReady: 'You can request a new code now.',
+              sending: 'Sending…',
             },
             totpRecovery: {
               subtitle: 'Enter a recovery code',
@@ -1641,13 +1674,23 @@ const baseTranslations = defineTranslations({
         },
         register: {
           title: 'Register',
+          heading: 'Create your account',
           subtitle: 'Please enter your details to register',
+          checkEmail: 'Check your email',
+          emailSubtitle: 'Enter your email and we’ll send you a verification code.',
+          codeSubtitle: 'Enter the 6-digit code from that email.',
+          sentTo: 'We sent a 6-digit code to {email}.',
+          verifiedEmail: 'Email verified',
+          emailVerificationUnavailable:
+            'Email delivery is not configured, so you can create your account without verification.',
+          alreadyHaveAccount: 'Already have an account?',
           form: {
             usernamePlaceholder: 'Your username',
             emailPlaceholder: 'you@example.com',
             firstNamePlaceholder: 'Your first name',
             lastNamePlaceholder: 'Your last name',
             passwordPlaceholder: 'Enter a strong password',
+            passwordHint: 'Use 8 or more characters with a mix of letters and numbers.',
           },
           button: {
             register: 'Register',
@@ -1655,13 +1698,21 @@ const baseTranslations = defineTranslations({
         },
         forgotPassword: {
           title: 'Forgot Password',
+          heading: 'Reset your password',
+          checkEmail: 'Check your email',
           subtitle: 'Enter your email to receive instructions on how to reset your password',
           form: {
             emailPlaceholder: 'you@example.com',
           },
           button: {
             request: 'Request Password Reset',
+            backToLogin: 'Back to sign in',
+            resend: 'Resend link',
           },
+          sentTo: 'We sent a reset link to {email}.',
+          didntReceive: "Didn't get it?",
+          resent: 'Sent again. Give it a minute to arrive.',
+          sending: 'Sending…',
           success: 'An email has been sent to you with instructions on how to reset your password.',
         },
         verifyEmail: {
@@ -1875,11 +1926,29 @@ const baseTranslations = defineTranslations({
                     "Help protect your account from unauthorized access. You'll be prompted for a verification code each time you sign in.",
                   descriptionQR:
                     'Scan the QR code above using the two-factor authentication app of your choice. Then, enter the 6-digit code generated into the field below.',
+                  step: 'Step {step} of {count}',
+                  scanLabel: 'Scan',
+                  verifyLabel: 'Verify',
+                  verifying: 'Verifying…',
+                  recoveryLabel: 'Recovery codes',
+                  scanTitle: 'Scan the QR code',
+                  scanDescription: 'Open your authenticator app and scan the code to add your {name} account.',
+                  verifyTitle: 'Enter the code',
+                  verifyDescription: 'Type the 6-digit code your app shows for {name} to confirm it works.',
+                  recoveryTitle: 'Save your recovery codes',
+                  recoveryDescription: 'Each code works once. Use one if you lose access to your authenticator app.',
+                  secretLabel: "Can't scan? Enter this key",
+                  copySetupKey: 'Copy setup key',
                 },
                 recoveryCodes: {
                   title: 'Recovery Codes',
                   description:
                     'Below are your recovery codes. Store these in a safe place. If you lose access to your authentication device, you can use these codes to regain access to your account.',
+                  savedConfirmation: "I've saved these somewhere safe",
+                  copyAll: 'Copy all',
+                  copyAllLabel: 'Copy all recovery codes',
+                  finish: 'Finish setup',
+                  shownOnce: 'Shown once only',
                 },
               },
               button: {
@@ -2838,7 +2907,7 @@ const baseTranslations = defineTranslations({
                     'Local registration uses passwords, so it does not work while password login is disabled.',
                   telemetryEnabled: 'Enable Telemetry',
                   telemetryEnabledDescription:
-                    'Allow Calagopus to collect limited and anonymous usage data to help improve the application.',
+                    'Allow Regex to collect limited and anonymous usage data to help improve the application.',
                   registrationEnabled: 'Enable Registration',
                   passwordLoginEnabled: 'Enable Password Login',
                   passwordLoginEnabledDescription:
@@ -2883,7 +2952,7 @@ const baseTranslations = defineTranslations({
                   disableTelemetry: {
                     title: 'Confirm Disabling Telemetry',
                     content:
-                      'Are you sure you want to disable telemetry? Telemetry helps us improve Calagopus by providing anonymous usage data. Disabling telemetry will prevent any data from being sent.',
+                      'Are you sure you want to disable telemetry? Telemetry helps us improve Regex by providing anonymous usage data. Disabling telemetry will prevent any data from being sent.',
                   },
                   enableRegistration: {
                     title: 'Confirm Enabling Registration',

@@ -394,7 +394,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Välkommen till Calagopus",
+          "title": "Välkommen till Regex",
           "subtitle": "Låt oss få igång ditt spelserverhanteringssystem!",
           "wizardIntro": "Den här installationsguiden guidar dig genom:",
           "steps": {
@@ -514,7 +514,7 @@
         },
         "finished": {
           "title": "Installationen är klar!",
-          "subtitle": "Din Calagopus panel är redo att användas",
+          "subtitle": "Din Regex panel är redo att användas",
           "setupTitle": "Vad vi har satt upp",
           "items": {
             "account": "Administratörskonto",

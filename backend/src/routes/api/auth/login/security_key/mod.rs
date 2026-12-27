@@ -246,6 +246,7 @@ mod post {
                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                     .unwrap_or("unknown")
                     .into(),
+                send_email: true,
                 reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
             },
         )
