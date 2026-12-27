@@ -3,7 +3,7 @@ import { axiosInstance } from '@/api/axios.ts';
 import { parseFromApi } from '@/lib/serialization/api-transform.ts';
 
 const requestSchema = z.object({
-  email: z.email(),
+  email: z.email().max(255),
   code: z.string().length(6),
 });
 

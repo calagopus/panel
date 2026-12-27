@@ -8,7 +8,7 @@ export const authForgotPasswordSchema = z.object({
 
 export const authRegisterSchema = z.object({
   username: usernameSchema,
-  email: z.email(),
+  email: z.email().max(255),
   nameFirst: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
   nameLast: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
   password: z.string().min(8).max(512),

@@ -35,7 +35,7 @@ export default function Register() {
   const { doLogin } = useAuth();
   const { t, language } = useTranslations();
   const settings = useGlobalStore((state) => state.settings);
-  const emailVerificationAvailable = settings.app.emailVerificationAvailable ?? true;
+  const emailVerificationAvailable = settings.app.emailVerificationAvailable ?? false;
 
   const [step, setStep] = useState<RegisterStep>('email');
   const [email, setEmail] = useState('');
@@ -153,14 +153,6 @@ export default function Register() {
     emailForm.setFieldValue('email', email);
   };
 
-  const goToCode = () => {
-    setStep('code');
-    setRegistrationToken('');
-    setCode('');
-    setCodeError('');
-    setError('');
-  };
-
   const inputProps = (field: RegisterField) => {
     const { error: fieldError, ...props } = detailsForm.getInputProps(field);
     return { ...props, 'aria-invalid': Boolean(fieldError) || undefined };
@@ -205,8 +197,7 @@ export default function Register() {
       >
         {urlMismatch && (
           <AuthFormAlert
-            variant='warning'
-            title={t('common.alert.warning', {})}
+            variant='default'
             message={t('pages.auth.alert.urlMismatch', {
               appUrl: settings.app.url,
               currentUrl: window.location.origin,
@@ -460,7 +451,7 @@ export default function Register() {
                     {t('pages.auth.register.button.register', {})}
                   </Button>
                   {emailVerificationAvailable && (
-                    <Button type='button' variant='ghost' disabled={loading} onClick={goToCode} className='w-full'>
+                    <Button type='button' variant='ghost' disabled={loading} onClick={goToEmail} className='w-full'>
                       {t('common.button.back', {})}
                     </Button>
                   )}

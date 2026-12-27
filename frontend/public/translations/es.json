@@ -289,12 +289,23 @@
         "viewDocumentation": "Ver documentación",
         "undo": "Deshacer",
         "clearUserFilter": "Borrar filtro de usuario",
-        "deleteFailedBackups": "{count} eliminaciones fallidas"
+        "deleteFailedBackups": "{count} eliminaciones fallidas",
+        "resendCode": "Reenviar código",
+        "resendCodeIn": "Reenviar código ({seconds}s)",
+        "sendCode": "Enviar código",
+        "useEmail": "Enviarme un código por correo",
+        "usePassword": "Usar contraseña",
+        "useRecoveryCode": "Usar código de recuperación",
+        "useTotp": "Usar aplicación de autenticación",
+        "previous": "Anterior"
       },
       "alert": {
         "warning": "Advertencia",
         "success": "Éxito",
-        "passwordAuthUnavailable": "Tu contraseña no funcionará para esta conexión. Usa una clave SSH en su lugar. Puedes añadir una en la página de Claves SSH de tu cuenta."
+        "passwordAuthUnavailable": "Tu contraseña no funcionará para esta conexión. Usa una clave SSH en su lugar. Puedes añadir una en la página de Claves SSH de tu cuenta.",
+        "clockOffset": "Tu reloj del sistema no está sincronizado con el servidor en más de 5 segundos. Esto puede causar problemas con la autenticación mediante passkeys y la autenticación en dos factores. Sincroniza tu reloj si surge algún problema. Desfase actual: {offset} segundos.",
+        "dismissError": "Descartar error",
+        "error": "Error"
       },
       "divider": {
         "or": "O"
@@ -399,6 +410,9 @@
             "expires": "Eliminado {timestamp}",
             "expiresUnknown": "Sin previsión de borrado"
           }
+        },
+        "passwordInput": {
+          "toggleVisibility": "Alternar la visibilidad de la contraseña"
         }
       },
       "modal": {
@@ -535,7 +549,28 @@
         "target": "Destino",
         "replaceWith": "Remplazar por",
         "caseInsensitive": "Ignorar mayúsculas y minúsculas",
-        "truncateDirectory": "¿Quieres eliminar todos los archivos de este servidor antes de realizar esta acción? Esto no se puede deshacer."
+        "truncateDirectory": "¿Quieres eliminar todos los archivos de este servidor antes de realizar esta acción? Esto no se puede deshacer.",
+        "hidePassword": "Ocultar contraseña",
+        "passwordStrength": "Seguridad de la contraseña",
+        "passwordStrengthHints": {
+          "fair": "Añade un número o un símbolo",
+          "good": "Casi lo tienes, hazla más larga",
+          "strong": "Fuerte",
+          "weak": "8+ caracteres, combina tipos de caracteres",
+          "weakLong": "Prueba con una frase de contraseña más larga"
+        },
+        "passwordStrengthLabels": {
+          "fair": "Aceptable",
+          "good": "Buena",
+          "strong": "Fuerte",
+          "weak": "Débil"
+        },
+        "rule": {
+          "username": "De 3 a 48 caracteres; solo letras, dígitos, guiones bajos, puntos y guiones; no puede empezar ni terminar con punto o guion.",
+          "invalidCharacters": "Contiene caracteres que no están permitidos aquí.",
+          "nameMismatch": "El nombre no coincide."
+        },
+        "showPassword": "Mostrar contraseña"
       },
       "table": {
         "selectRow": "Seleccionar fila",
@@ -749,7 +784,11 @@
       "custom": "Personalizado",
       "system": "Sistema",
       "schedule": "Programación",
-      "impersonatedBy": "Suplantado por {username}"
+      "impersonatedBy": "Suplantado por {username}",
+      "twoFactor": {
+        "enterEmailCode": "Introduce el código de 6 dígitos que enviamos a tu correo electrónico.",
+        "enterTotpCode": "Introduce el código de 6 dígitos de tu aplicación de autenticación."
+      }
     },
     "elements": {
       "lockedConfigPaths": {
@@ -1251,7 +1290,16 @@
             "usernameRequired": "Introduce un usuario",
             "registrationDisabled": "No se ha encontrado ninguna cuenta coincidente y el registro está desactivado actualmente.",
             "securityKeyRequired": "Esta cuenta requiere autenticación de dos factores, inicia sesión con una clave de seguridad en su lugar.",
-            "passwordLoginDisabled": "El inicio de sesión con contraseña está desactivado en este panel. Usa una de las opciones siguientes."
+            "passwordLoginDisabled": "El inicio de sesión con contraseña está desactivado en este panel. Usa una de las opciones siguientes.",
+            "accountPasswordLoginDisabled": "El inicio de sesión con contraseña está desactivado para esta cuenta. Usa una clave de seguridad o una de las opciones siguientes.",
+            "emailInvalid": "Introduce una dirección de correo electrónico válida.",
+            "emailNotVerified": "Tu dirección de correo electrónico no está verificada con este proveedor. Verifícala allí primero y vuelve a intentarlo.",
+            "emailReserved": "El proveedor devolvió una dirección de correo reservado que no se puede usar para una cuenta.",
+            "oauthCancelled": "Se canceló el inicio de sesión con el proveedor.",
+            "oauthFailed": "El inicio de sesión con el proveedor falló ({code}). Inténtalo de nuevo.",
+            "passwordRequired": "Introduce tu contraseña.",
+            "passwordTooLong": "La contraseña debe tener 512 caracteres o menos.",
+            "userAlreadyExists": "Ya existe una cuenta con este nombre de usuario o correo electrónico. Primero inicia sesión de otra forma y luego conecta este proveedor en Cuenta → Vincular OAuth."
           },
           "passkey": {
             "error": {
@@ -1264,7 +1312,25 @@
               "securityError": "Las passkeys solo pueden usarse por HTTPS y con un dominio válido.",
               "authenticatorError": "Algo salió mal con el autenticador.",
               "constraintError": "El autenticador no pudo cumplir las restricciones requeridas.",
-              "noUsernamelessKey": "No se ha encontrado en este dispositivo ninguna clave de acceso que se pueda usar sin nombre de usuario. Si tienes una que se configuró sin \"Permitir iniciar sesión sin nombre de usuario\", introduce primero tu nombre de usuario y funcionará con normalidad."
+              "noUsernamelessKey": "No se ha encontrado en este dispositivo ninguna clave de acceso que se pueda usar sin nombre de usuario. Si tienes una que se configuró sin \"Permitir iniciar sesión sin nombre de usuario\", introduce primero tu nombre de usuario y funcionará con normalidad.",
+              "noPasskeyRegistered": "No hay ninguna passkey registrada para este correo electrónico o nombre de usuario."
+            },
+            "state": {
+              "error": {
+                "title": "Falló la comprobación de la passkey"
+              },
+              "success": {
+                "description": "Iniciando sesión...",
+                "title": "¡Bienvenido de nuevo!"
+              },
+              "verifying": {
+                "description": "Comprobando tu passkey con el servidor.",
+                "title": "Verificando"
+              },
+              "waiting": {
+                "description": "Sigue el aviso de tu navegador para verificar tu identidad.",
+                "title": "Esperando tu passkey"
+              }
             }
           },
           "step": {
@@ -1283,7 +1349,8 @@
               "button": {
                 "passkeyLogin": "Iniciar sesión con una llave de acceso",
                 "oauthLogin": "Iniciar sesión con OAuth"
-              }
+              },
+              "passkeySubtitle": "Elige una passkey guardada en este dispositivo o una clave de seguridad"
             },
             "passkey": {
               "title": "Autenticar con passkey",
@@ -1301,7 +1368,8 @@
               "button": {
                 "signIn": "Entrar",
                 "forgotPassword": "Olvidé mi contraseña"
-              }
+              },
+              "providerHint": "¿Te registraste con un proveedor? Úsalo para iniciar sesión."
             },
             "totp": {
               "title": "Autenticación en dos factores",
@@ -1311,7 +1379,10 @@
               }
             },
             "email": {
-              "subtitle": "Podemos enviarte por correo un código de un solo uso para completar el inicio de sesión."
+              "subtitle": "Podemos enviarte por correo un código de un solo uso para completar el inicio de sesión.",
+              "resendPrompt": "¿No lo recibiste?",
+              "resendReady": "Ya puedes solicitar un nuevo código.",
+              "sending": "Enviando…"
             },
             "totpRecovery": {
               "subtitle": "Introduce un código de recuperación",
@@ -1320,7 +1391,16 @@
                 "placeholder": "Introduce un código de recuperación"
               }
             }
-          }
+          },
+          "footer": {
+            "contactSupport": "Contacto",
+            "docs": "Documentación",
+            "label": "Pie de página",
+            "privacy": "Privacidad",
+            "terms": "Términos"
+          },
+          "homeLabel": "Ir al inicio de {name}",
+          "title": "Iniciar sesión en {name}"
         },
         "register": {
           "title": "Registrarse",
@@ -1329,24 +1409,46 @@
             "usernamePlaceholder": "Tu nombre de usuario",
             "firstNamePlaceholder": "Tu nombre",
             "lastNamePlaceholder": "Tu apellido",
-            "passwordPlaceholder": "Introduce una contraseña segura"
+            "passwordPlaceholder": "Introduce una contraseña segura",
+            "emailPlaceholder": "tu@ejemplo.com",
+            "passwordHint": "Usa 8 o más caracteres con una mezcla de letras y números."
           },
           "button": {
             "register": "Registrarse"
-          }
+          },
+          "alreadyHaveAccount": "¿Ya tienes una cuenta?",
+          "checkEmail": "Revisa tu correo",
+          "codeSubtitle": "Introduce el código de 6 dígitos de ese correo.",
+          "emailSubtitle": "Introduce tu correo y te enviaremos un código de verificación.",
+          "emailVerificationUnavailable": "El envío de correos no está configurado, por lo que puedes crear tu cuenta sin verificación.",
+          "heading": "Crea tu cuenta",
+          "sentTo": "Enviamos un código de 6 dígitos a {email}.",
+          "verifiedEmail": "Correo verificado"
         },
         "forgotPassword": {
           "title": "Olvidé mi contraseña",
           "subtitle": "Introduce tu correo para recibir instrucciones sobre cómo restablecer tu contraseña",
           "button": {
-            "request": "Solicitar restablecimiento de contraseña"
+            "request": "Solicitar restablecimiento de contraseña",
+            "backToLogin": "Volver a iniciar sesión",
+            "resend": "Reenviar enlace"
           },
-          "success": "Se te ha enviado un correo con instrucciones sobre cómo restablecer tu contraseña."
+          "success": "Se te ha enviado un correo con instrucciones sobre cómo restablecer tu contraseña.",
+          "checkEmail": "Revisa tu correo",
+          "didntReceive": "¿No lo recibiste?",
+          "form": {
+            "emailPlaceholder": "tu@ejemplo.com"
+          },
+          "heading": "Restablece tu contraseña",
+          "resent": "Enviado de nuevo. Dale un minuto para llegar.",
+          "sending": "Enviando…",
+          "sentTo": "Hemos enviado un enlace de restablecimiento a {email}."
         },
         "verifyEmail": {
           "title": "Verifica tu correo electrónico",
           "success": "Tu correo electrónico **{email}** ha sido verificado.",
-          "failed": "Este enlace de verificación es inválido o ha expirado. Solicita uno nuevo e inténtalo de nuevo."
+          "failed": "Este enlace de verificación es inválido o ha expirado. Solicita uno nuevo e inténtalo de nuevo.",
+          "loginRequired": "Inicia sesión en la cuenta para la que se envió este enlace y vuelve a abrirlo."
         },
         "resetPassword": {
           "title": "Restablecer contraseña",
@@ -1356,7 +1458,8 @@
             "confirmPasswordPlaceholder": "Repite tu contraseña"
           },
           "button": {
-            "reset": "Restablecer contraseña"
+            "reset": "Restablecer contraseña",
+            "requestNewLink": "Solicitar un nuevo enlace"
           },
           "toast": {
             "success": "La contraseña se ha restablecido."

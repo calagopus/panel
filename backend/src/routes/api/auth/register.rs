@@ -30,8 +30,12 @@ mod post {
         #[schema(min_length = 3, max_length = 48)]
         #[schema(pattern = "^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")]
         username: compact_str::CompactString,
-        #[garde(email, custom(shared::utils::validate_not_internal_email))]
-        #[schema(format = "email")]
+        #[garde(
+            email,
+            length(max = 255),
+            custom(shared::utils::validate_not_internal_email)
+        )]
+        #[schema(format = "email", max_length = 255)]
         email: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
         #[schema(min_length = 1, max_length = 255)]

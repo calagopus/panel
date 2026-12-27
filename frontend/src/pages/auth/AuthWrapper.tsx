@@ -1,5 +1,3 @@
-import { faGlobe } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { m } from 'motion/react';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ContainerRegistry, makeComponentHookable } from 'shared';
@@ -7,7 +5,6 @@ import AppIcon from '@/elements/AppIcon.tsx';
 import ContentContainer from '@/elements/containers/ContentContainer.tsx';
 import Copyright from '@/elements/Copyright.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
-import Select from '@/elements/input/Select.tsx';
 import { stepEase, StepMotionProvider } from '@/elements/motion/StepMotion.tsx';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
@@ -17,7 +14,7 @@ import { useRouteDirection } from './AuthMotion.tsx';
 
 let introPlayed = false;
 
-function AuthLanguageSelect({ className = '' }: { className?: string }) {
+function AuthLanguageSelect() {
   const { t, language, setLanguage } = useTranslations();
   const settings = useGlobalStore((state) => state.settings);
   const languages = useGlobalStore((state) => state.languages);
@@ -25,31 +22,17 @@ function AuthLanguageSelect({ className = '' }: { className?: string }) {
   if (!settings.user.allowChangingLanguage || languages.length <= 1) return null;
 
   return (
-    <div className={`flex items-center justify-center ${className}`}>
-      <Select
-        aria-label={t('common.form.language', {})}
-        size='xs'
-        variant='unstyled'
-        data={languages.map((language) => ({
-          label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
-          value: language,
-        }))}
-        value={language}
-        onChange={(value) => value && setLanguage(value)}
-        leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' aria-hidden='true' />}
-        leftSectionWidth={20}
-        className='w-36'
-        styles={{
-          input: {
-            paddingLeft: 22,
-            paddingRight: 18,
-            color: 'var(--mantine-color-dimmed)',
-            fontSize: 'var(--mantine-font-size-xs)',
-            cursor: 'pointer',
-          },
-        }}
-      />
-    </div>
+    <select
+      aria-label={t('common.form.language', {})}
+      value={language}
+      onChange={(event) => setLanguage(event.target.value)}
+    >
+      {languages.map((language) => (
+        <option key={language} value={language}>
+          {new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -169,7 +152,7 @@ function AuthWrapper(props: Props) {
                 props={modifiedProps}
               />
 
-              <AuthLanguageSelect className='mt-4' />
+              <AuthLanguageSelect />
 
               <Copyright className='mt-4 text-sm' />
             </m.div>

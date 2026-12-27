@@ -86,8 +86,7 @@ export default function ForgotPassword() {
       >
         {urlMismatch && (
           <AuthFormAlert
-            variant='warning'
-            title={t('common.alert.warning', {})}
+            variant='default'
             message={t('pages.auth.alert.urlMismatch', {
               appUrl: settings.app.url,
               currentUrl: window.location.origin,

@@ -45,8 +45,7 @@ export function AuthAlerts({ error, onCloseError }: { error: string; onCloseErro
         {Math.abs(timeOffset) > 5000 && (
           <CollapsibleAlert key='clock'>
             <AuthFormAlert
-              variant='warning'
-              title={t('common.alert.warning', {})}
+              variant='default'
               message={t('common.alert.clockOffset', {
                 offset: String(Math.round(timeOffset / 1000)),
               })}
@@ -56,8 +55,7 @@ export function AuthAlerts({ error, onCloseError }: { error: string; onCloseErro
         {![settings.app.url, ...settings.app.additionalUrls].includes(window.location.origin) && (
           <CollapsibleAlert key='url'>
             <AuthFormAlert
-              variant='warning'
-              title={t('common.alert.warning', {})}
+              variant='default'
               message={t('pages.auth.alert.urlMismatch', {
                 appUrl: settings.app.url,
                 currentUrl: window.location.origin,
