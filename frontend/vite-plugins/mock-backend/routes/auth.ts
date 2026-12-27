@@ -11,7 +11,7 @@ import {
   resolveCredential,
 } from '../auth.ts';
 import { type Context, HttpError, Reply, type Router } from '../http.ts';
-import { now, type Row, token, uuid } from '../util.ts';
+import { MINUTE, now, type Row, token, uuid } from '../util.ts';
 
 const redirect = (location: string) => new Reply(null, { Location: location }, 302);
 
@@ -23,17 +23,29 @@ export function sendMail(to: string, content: string) {
 const byLogin = (db: Database, name: string) =>
   db.users.find((user) => [user.username, user.email].some((value) => value.toLowerCase() === name?.toLowerCase()));
 
-export function authRoutes(router: Router) {
+export interface AuthRouteOptions {
+  /** Lifetime of every mock email OTP. The default matches the backend's ten-minute validity. */
+  emailOtpValidityMs?: number;
+}
+
+export function authRoutes(router: Router, options: AuthRouteOptions = {}) {
+  const emailOtpValidityMs = options.emailOtpValidityMs ?? 10 * MINUTE;
+  // Login and reauthentication did not previously track code issuance. Only an explicit
+  // dev-server lifetime enables those checks; the default router keeps its legacy behavior.
+  const emailOtpIsRecent = (created: string | undefined) =>
+    created !== undefined && isRecent(created, emailOtpValidityMs / MINUTE);
   const guest = { guest: true };
   // login attempts waiting for their second factor
-  const confirmations = new Map<string, string>();
+  const confirmations = new Map<string, { user: string; emailCodeCreated?: string }>();
+  const reauthenticationEmailOtps = new Map<string, { user: string; created: string }>();
   const registrationCodes = new Map<string, { created: string; attempts: number }>();
   const registrationTokens = new Map<string, { email: string; created: string }>();
 
-  const confirming = ({ db, body }: Context): Row => {
-    const user = db.users.find((entry) => entry.uuid === confirmations.get(body.confirmation_token));
-    if (!user) throw new HttpError(400, 'invalid or expired confirmation token');
-    return user;
+  const confirming = ({ db, body }: Context) => {
+    const confirmation = confirmations.get(body.confirmation_token);
+    const user = db.users.find((entry) => entry.uuid === confirmation?.user);
+    if (!user || !confirmation) throw new HttpError(400, 'invalid or expired confirmation token');
+    return { user, confirmation };
   };
 
   router.post(
@@ -52,7 +64,7 @@ export function authRoutes(router: Router) {
       if (methods.length === 0) return login(ctx, user);
 
       const confirmation = token();
-      confirmations.set(confirmation, user.uuid);
+      confirmations.set(confirmation, { user: user.uuid });
       return { type: 'two_factor_required', user: db.renderUser(user), token: confirmation, methods };
     },
     guest,
@@ -61,7 +73,14 @@ export function authRoutes(router: Router) {
   router.post(
     '/api/auth/login/checkpoint',
     (ctx) => {
-      const user = confirming(ctx);
+      const { user, confirmation } = confirming(ctx);
+      if (
+        ctx.body.method === 'email' &&
+        options.emailOtpValidityMs !== undefined &&
+        !emailOtpIsRecent(confirmation.emailCodeCreated)
+      ) {
+        throw new HttpError(400, 'invalid or expired confirmation code');
+      }
       if (!checkCode(user, ctx.body.code, ctx.body.method)) throw new HttpError(400, 'invalid confirmation code');
       confirmations.delete(ctx.body.confirmation_token);
       return login(ctx, user);
@@ -70,7 +89,11 @@ export function authRoutes(router: Router) {
   );
   router.post(
     '/api/auth/login/checkpoint/email',
-    (ctx) => sendMail(confirming(ctx).email, `your login code is ${MOCK_CODE}`),
+    (ctx) => {
+      const { user, confirmation } = confirming(ctx);
+      confirmation.emailCodeCreated = now();
+      return sendMail(user.email, `your login code is ${MOCK_CODE}`);
+    },
     guest,
   );
 
@@ -119,7 +142,7 @@ export function authRoutes(router: Router) {
     (ctx) => {
       const email = String(ctx.body.email ?? '').toLowerCase();
       const pending = registrationCodes.get(email);
-      if (!pending || !isRecent(pending.created, 10)) throw new HttpError(400, 'invalid or expired code');
+      if (!pending || !emailOtpIsRecent(pending.created)) throw new HttpError(400, 'invalid or expired code');
       if (ctx.body.code !== MOCK_CODE) {
         pending.attempts += 1;
         if (pending.attempts >= 5) registrationCodes.delete(email);
@@ -283,6 +306,7 @@ export function authRoutes(router: Router) {
   });
   router.post('/api/client/account/reauthentication', (ctx) => {
     const { db, body, user } = ctx;
+    const emailOtpKey = ctx.session?.uuid ?? user.uuid;
     const codeRequired = db.twoFactorMethods(user).some((method) => method !== 'security_key');
     let level: 'any' | 'full' | null = null;
 
@@ -297,20 +321,29 @@ export function authRoutes(router: Router) {
       level = codeRequired ? 'any' : 'full';
     }
     if (body.code != null) {
+      if (body.method === 'email' && options.emailOtpValidityMs !== undefined) {
+        const pending = reauthenticationEmailOtps.get(emailOtpKey);
+        if (!pending || pending.user !== user.uuid || !emailOtpIsRecent(pending.created)) {
+          throw new HttpError(403, 'invalid or expired confirmation code');
+        }
+      }
       if (!checkCode(user, body.code, body.method)) throw new HttpError(403, 'invalid confirmation code');
       level = user.password === null || body.password != null ? 'full' : (level ?? 'any');
     }
     if (!level) throw new HttpError(400, 'no reauthentication method provided');
 
+    reauthenticationEmailOtps.delete(emailOtpKey);
     reauthenticate(ctx, level);
     return { level };
   });
   router.delete('/api/client/account/reauthentication', ({ session }) => {
     if (session) session.reauthentication = null;
   });
-  router.post('/api/client/account/reauthentication/email', ({ user }) =>
-    sendMail(user.email, `your confirmation code is ${MOCK_CODE}`),
-  );
+  router.post('/api/client/account/reauthentication/email', (ctx) => {
+    const key = ctx.session?.uuid ?? ctx.user.uuid;
+    reauthenticationEmailOtps.set(key, { user: ctx.user.uuid, created: now() });
+    return sendMail(ctx.user.email, `your confirmation code is ${MOCK_CODE}`);
+  });
   router.get('/api/client/account/reauthentication/security-key', (ctx) => ({
     options: requestOptions(ctx, ctx.user),
   }));

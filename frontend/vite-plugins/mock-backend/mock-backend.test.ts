@@ -26,10 +26,10 @@ before(async () => {
 after(() => server.close());
 
 /** `fetch` would clean up the odd paths some of the tests are about. */
-function request(method: string, url: string, body?: Row, cookie = '') {
+function request(method: string, url: string, body?: Row, cookie = '', targetPort = port) {
   return new Promise<{ status: number; cookie: string; body: any }>((resolve, reject) => {
     const headers = { 'content-type': 'application/json', cookie };
-    const req = http.request({ port, method, path: url, headers }, async (res) => {
+    const req = http.request({ port: targetPort, method, path: url, headers }, async (res) => {
       const text = (await res.toArray()).join('');
       const json = res.headers['content-type']?.includes('json');
       const [set = ''] = res.headers['set-cookie'] ?? [];
@@ -227,4 +227,84 @@ test('registration works when email delivery is unavailable', async (context) =>
   });
   assert.equal(response.status, 200);
   assert.equal(response.body.user.email_verified, true);
+});
+
+test('dev-server email OTPs can expire after one second', async (context) => {
+  const testDb = createDatabase('http://localhost');
+  const testRouter = createRouter({ emailOtpValidityMs: 1000 });
+  const testHandler = createHandler(testDb, testRouter);
+  const testServer = http.createServer((req, res) => void testHandler(req, res, () => res.writeHead(418).end()));
+  await new Promise<void>((resolve) => testServer.listen(0, '127.0.0.1', resolve));
+  const testPort = (testServer.address() as AddressInfo).port;
+  context.after(() => new Promise<void>((resolve) => testServer.close(() => resolve())));
+  const call = (method: string, url: string, body?: Row, cookie = '') => request(method, url, body, cookie, testPort);
+
+  const email = `short-otp-${Date.now()}@example.com`;
+  assert.equal((await call('POST', '/api/auth/register/email', { email })).status, 200);
+
+  const admin = testDb.users.find((user) => user.username === 'admin')!;
+  admin.email_two_factor_enabled = true;
+  const login = await call('POST', '/api/auth/login', { user: 'admin', password: 'password' });
+  assert.equal(login.status, 200);
+  const confirmationToken = login.body.token;
+  assert.equal(
+    (await call('POST', '/api/auth/login/checkpoint/email', { confirmation_token: confirmationToken })).status,
+    200,
+  );
+
+  const alexLogin = await call('POST', '/api/auth/login', { user: 'alex', password: 'password' });
+  assert.equal(alexLogin.status, 200);
+  assert.equal(
+    (await call('POST', '/api/client/account/reauthentication/email', undefined, alexLogin.cookie)).status,
+    200,
+  );
+
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+
+  assert.equal((await call('POST', '/api/auth/register/verify-email', { email, code: MOCK_CODE })).status, 400);
+  assert.equal(
+    (
+      await call('POST', '/api/auth/login/checkpoint', {
+        confirmation_token: confirmationToken,
+        code: MOCK_CODE,
+        method: 'email',
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await call('POST', '/api/client/account/reauthentication', { code: MOCK_CODE, method: 'email' }, alexLogin.cookie))
+      .status,
+    403,
+  );
+
+  const freshEmail = `fresh-otp-${Date.now()}@example.com`;
+  assert.equal((await call('POST', '/api/auth/register/email', { email: freshEmail })).status, 200);
+  assert.equal(
+    (await call('POST', '/api/auth/register/verify-email', { email: freshEmail, code: MOCK_CODE })).status,
+    200,
+  );
+  assert.equal(
+    (await call('POST', '/api/auth/login/checkpoint/email', { confirmation_token: confirmationToken })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await call('POST', '/api/auth/login/checkpoint', {
+        confirmation_token: confirmationToken,
+        code: MOCK_CODE,
+        method: 'email',
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await call('POST', '/api/client/account/reauthentication/email', undefined, alexLogin.cookie)).status,
+    200,
+  );
+  assert.equal(
+    (await call('POST', '/api/client/account/reauthentication', { code: MOCK_CODE, method: 'email' }, alexLogin.cookie))
+      .status,
+    200,
+  );
 });

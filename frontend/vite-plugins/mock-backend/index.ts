@@ -14,7 +14,7 @@ import { infrastructureRoutes } from './routes/admin-infrastructure.ts';
 import { panelRoutes } from './routes/admin-panel.ts';
 import { adminServerRoutes } from './routes/admin-servers.ts';
 import { adminUserRoutes } from './routes/admin-users.ts';
-import { authRoutes } from './routes/auth.ts';
+import { authRoutes, type AuthRouteOptions } from './routes/auth.ts';
 import { databaseRoutes } from './routes/databases.ts';
 import { fileRoutes } from './routes/files.ts';
 import { publicRoutes } from './routes/public.ts';
@@ -25,11 +25,11 @@ import { createSockets } from './sockets.ts';
 
 const PATHS = /^\/(?:api|wings-proxy|avatars|assets)(?:\/|$)|^\/(?:openapi\.json|site\.webmanifest)$/;
 
-export function createRouter(): Router {
+export function createRouter(options: AuthRouteOptions = {}): Router {
   const router = new Router();
   for (const register of [
     publicRoutes,
-    authRoutes,
+    (router: Router) => authRoutes(router, options),
     accountRoutes,
     teamRoutes,
     serverRoutes,
@@ -171,7 +171,9 @@ export function mockBackend(): Plugin {
 
     configureServer(server) {
       db = createDatabase('http://localhost:5173');
-      const router = createRouter();
+      // Keep the short lifetime specific to the mock Vite dev server. Other callers, including
+      // the mock test harness, retain the backend's normal ten-minute email OTP validity.
+      const router = createRouter({ emailOtpValidityMs: 1000 });
       const stopClock = startClock(db);
       const upgrade = createSockets(db, router, (req) => {
         restoreFrameCookies(req);
