@@ -158,7 +158,7 @@ export function publicRoutes(router: Router) {
 
   router.get('/openapi.json', () => ({
     openapi: '3.1.0',
-    info: { title: 'Regex Panel (mock backend)', version: 'mock' },
+    info: { title: 'Calagopus Panel (mock backend)', version: 'mock' },
     paths: Object.fromEntries(
       Array.from(new Set(router.routes.map(({ pattern }) => pattern)), (pattern) => [
         pattern.replace(/:(\w+)/g, '{$1}'),

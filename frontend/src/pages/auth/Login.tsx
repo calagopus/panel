@@ -25,12 +25,14 @@ import { Input } from '@/components/ui/input.tsx';
 import { Spinner } from '@/components/ui/spinner.tsx';
 import Captcha, { useCaptcha } from '@/elements/captcha/Captcha.tsx';
 import { webauthnErrorMessage } from '@/lib/auth/webauthn.ts';
+import { resolveAppIcon } from '@/lib/branding.ts';
 import { useCustomIcon } from '@/lib/icons.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import { useRelativePageStore } from '@/stores/relativePage.ts';
 import { authRouteState } from './AuthMotion.tsx';
+import AuthWrapper from './AuthWrapper.tsx';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROJECT_URL = 'https://github.com/impulseOSS/regex';
@@ -58,15 +60,7 @@ interface BrandMarkProps {
 const BrandMark = ({ className }: BrandMarkProps) => {
   const settings = useGlobalStore((state) => state.settings);
   const isLight = useComputedColorScheme('dark') === 'light';
-  const configuredIcon = isLight ? settings.app.iconLight : settings.app.icon;
-  // Older persisted settings may still point at the previous icon. Use the
-  // selected Regex artwork for that legacy value until settings are updated.
-  const icon =
-    !configuredIcon || configuredIcon === '/icon.svg'
-      ? isLight
-        ? '/regex-mark-light.png'
-        : '/regex-mark.png'
-      : configuredIcon;
+  const icon = resolveAppIcon(settings.app, isLight);
 
   return <img src={icon} alt='' className={className} />;
 };
@@ -107,6 +101,7 @@ export default function Login() {
 
   const webauthnEnabled = settings.webauthn?.enabled !== false && window.isSecureContext;
   const discoverableEnabled = webauthnEnabled && settings.webauthn?.allowDiscoverable !== false;
+  const showIdentifier = settings.app.passwordLoginEnabled || webauthnEnabled;
 
   React.useEffect(() => {
     setTitle(settings.app.name);
@@ -156,7 +151,7 @@ export default function Login() {
 
     if (!value) next.identifier = 'Enter your email or username.';
     else if (value.includes('@') && !EMAIL_PATTERN.test(value)) next.identifier = 'Enter a valid email address.';
-    if (!password) next.password = 'Enter your password.';
+    if (settings.app.passwordLoginEnabled && !password) next.password = 'Enter your password.';
 
     return next;
   };
@@ -165,14 +160,20 @@ export default function Login() {
     event.preventDefault();
     if (pending) return;
 
+    // With password login disabled, the identifier form is only a shortcut to
+    // the passkey flow. OAuth buttons are independent and never need a password.
+    if (!settings.app.passwordLoginEnabled) {
+      if (webauthnEnabled) await handlePasskey();
+      return;
+    }
+
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    if (!settings.app.passwordLoginEnabled) {
-      setErrors({ form: t('pages.auth.login.error.passwordLoginDisabled', {}) });
-      return;
-    }
+    // Keep the same captcha gate as the other authentication forms. In
+    // particular, do not let Enter bypass an incomplete interactive widget.
+    if (!captcha.isValid) return;
 
     setPending('password');
     setErrors({});
@@ -258,135 +259,154 @@ export default function Login() {
   };
 
   return (
-    <section
-      data-slot='login'
-      className='auth-shadcn flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12'
-    >
-      <a href='/' aria-label={`${settings.app.name} home`} className='text-foreground'>
-        <BrandMark className='size-9 object-contain' />
-      </a>
+    <AuthWrapper layout='login01' registry={window.extensionContext.extensionRegistry.pages.auth.login.container}>
+      <section
+        data-slot='login'
+        className='auth-shadcn flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12'
+      >
+        <a href='/' aria-label={`${settings.app.name} home`} className='text-foreground'>
+          <BrandMark className='size-9 object-contain' />
+        </a>
 
-      <h1 className='text-2xl font-semibold tracking-tight'>Sign in to {settings.app.name}</h1>
+        <h1 className='text-2xl font-semibold tracking-tight'>Sign in to {settings.app.name}</h1>
 
-      <div className='flex w-full max-w-sm flex-col gap-4'>
-        {errors.form && (
-          <Alert variant='destructive' data-slot='login-error'>
-            <CircleAlert />
-            <AlertTitle>{errors.form}</AlertTitle>
-          </Alert>
-        )}
+        <div className='flex w-full max-w-sm flex-col gap-4'>
+          {errors.form && (
+            <Alert variant='destructive' data-slot='login-error'>
+              <CircleAlert />
+              <AlertTitle>{errors.form}</AlertTitle>
+            </Alert>
+          )}
 
-        <Card data-slot='login-card'>
-          <CardContent>
-            <form data-slot='login-form' noValidate onSubmit={handleSubmit}>
-              <FieldGroup className='gap-5'>
-                <Field data-invalid={Boolean(errors.identifier) || undefined}>
-                  <FieldLabel htmlFor='login01-email'>Email or username</FieldLabel>
-                  <Input
-                    id='login01-email'
-                    type='text'
-                    value={identifier}
-                    onChange={(event) => {
-                      setIdentifier(event.target.value);
-                      setErrors((current) => ({ ...current, identifier: undefined, form: undefined }));
-                    }}
-                    autoComplete='username'
-                    autoFocus
-                    aria-invalid={Boolean(errors.identifier) || undefined}
-                    aria-describedby={errors.identifier ? 'login01-email-error' : undefined}
-                  />
-                  <FieldError id='login01-email-error'>{errors.identifier}</FieldError>
-                </Field>
-
-                {settings.app.passwordLoginEnabled && (
-                  <Field data-invalid={Boolean(errors.password) || undefined}>
-                    <div className='flex items-center justify-between'>
-                      <FieldLabel htmlFor='login01-password'>Password</FieldLabel>
-                      <NavLink
-                        to='/auth/forgot-password'
-                        className='text-sm text-primary underline-offset-4 hover:underline'
-                      >
-                        Forgot password?
-                      </NavLink>
-                    </div>
-                    <PasswordInput
-                      id='login01-password'
-                      value={password}
-                      disabled={pending !== null}
-                      onValueChange={(value) => {
-                        setPassword(value);
-                        setErrors((current) => ({ ...current, password: undefined, form: undefined }));
-                      }}
-                    >
-                      <PasswordInputField
-                        autoComplete='current-password'
-                        aria-invalid={Boolean(errors.password) || undefined}
-                        aria-describedby={errors.password ? 'login01-password-error' : undefined}
+          <Card data-slot='login-card'>
+            <CardContent>
+              <form data-slot='login-form' noValidate onSubmit={handleSubmit}>
+                <FieldGroup className='gap-5'>
+                  {showIdentifier && (
+                    <Field data-invalid={Boolean(errors.identifier) || undefined}>
+                      <FieldLabel htmlFor='login01-email'>Email or username</FieldLabel>
+                      <Input
+                        id='login01-email'
+                        type='text'
+                        value={identifier}
+                        onChange={(event) => {
+                          setIdentifier(event.target.value);
+                          setErrors((current) => ({ ...current, identifier: undefined, form: undefined }));
+                        }}
+                        autoComplete='username'
+                        autoFocus
+                        aria-invalid={Boolean(errors.identifier) || undefined}
+                        aria-describedby={errors.identifier ? 'login01-email-error' : undefined}
                       />
-                    </PasswordInput>
-                    <FieldError id='login01-password-error'>{errors.password}</FieldError>
-                  </Field>
-                )}
+                      <FieldError id='login01-email-error'>{errors.identifier}</FieldError>
+                    </Field>
+                  )}
 
-                {settings.app.passwordLoginEnabled && (
-                  <>
-                    <Button type='submit' disabled={pending !== null} className='w-full'>
-                      {pending === 'password' && <Spinner />}
-                      {pending === 'password' ? 'Signing in…' : 'Sign in'}
+                  {settings.app.passwordLoginEnabled && (
+                    <Field data-invalid={Boolean(errors.password) || undefined}>
+                      <div className='flex items-center justify-between'>
+                        <FieldLabel htmlFor='login01-password'>Password</FieldLabel>
+                        <NavLink
+                          to='/auth/forgot-password'
+                          className='text-sm text-primary underline-offset-4 hover:underline'
+                        >
+                          Forgot password?
+                        </NavLink>
+                      </div>
+                      <PasswordInput
+                        id='login01-password'
+                        value={password}
+                        disabled={pending !== null}
+                        onValueChange={(value) => {
+                          setPassword(value);
+                          setErrors((current) => ({ ...current, password: undefined, form: undefined }));
+                        }}
+                      >
+                        <PasswordInputField
+                          autoComplete='current-password'
+                          aria-invalid={Boolean(errors.password) || undefined}
+                          aria-describedby={errors.password ? 'login01-password-error' : undefined}
+                        />
+                      </PasswordInput>
+                      <FieldError id='login01-password-error'>{errors.password}</FieldError>
+                    </Field>
+                  )}
+
+                  {settings.app.passwordLoginEnabled && (
+                    <>
+                      <Button type='submit' disabled={pending !== null || !captcha.isValid} className='w-full'>
+                        {pending === 'password' && <Spinner />}
+                        {pending === 'password' ? 'Signing in…' : 'Sign in'}
+                      </Button>
+
+                      <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+                        <FieldSeparator>or</FieldSeparator>
+                      </div>
+                    </>
+                  )}
+
+                  {webauthnEnabled && (
+                    <Button
+                      type='button'
+                      variant='outline'
+                      disabled={pending !== null}
+                      onClick={handlePasskey}
+                      className='w-full'
+                    >
+                      {pending === 'passkey' ? <Spinner /> : <KeyRound />}
+                      {pending === 'passkey' ? 'Waiting for passkey…' : 'Sign in with a passkey'}
                     </Button>
+                  )}
 
-                    <div className='[&_[data-slot=field-separator-content]]:bg-card'>
-                      <FieldSeparator>or</FieldSeparator>
-                    </div>
-                  </>
-                )}
+                  {oAuthProviders.length > 3 ? (
+                    <Button
+                      type='button'
+                      variant='outline'
+                      disabled={pending !== null}
+                      onClick={() => navigate('/auth/login/oauth', { state: authRouteState(1) })}
+                      className='w-full'
+                    >
+                      {t('pages.auth.login.step.username.button.oauthLogin', {})}
+                    </Button>
+                  ) : (
+                    oAuthProviders.map((provider) => (
+                      <OAuthProviderButton key={provider.uuid} provider={provider} disabled={pending !== null} />
+                    ))
+                  )}
+                </FieldGroup>
+              </form>
+            </CardContent>
+          </Card>
 
-                {webauthnEnabled && (
-                  <Button
-                    type='button'
-                    variant='outline'
-                    disabled={pending !== null}
-                    onClick={handlePasskey}
-                    className='w-full'
-                  >
-                    {pending === 'passkey' ? <Spinner /> : <KeyRound />}
-                    {pending === 'passkey' ? 'Waiting for passkey…' : 'Sign in with a passkey'}
-                  </Button>
-                )}
+          <Captcha {...captcha.props} />
 
-                {oAuthProviders.map((provider) => (
-                  <OAuthProviderButton key={provider.uuid} provider={provider} disabled={pending !== null} />
-                ))}
-              </FieldGroup>
-            </form>
-          </CardContent>
-        </Card>
+          {settings.app.registrationEnabled && settings.app.passwordLoginEnabled && (
+            <p className='text-center text-sm text-muted-foreground'>
+              New to {settings.app.name}?{' '}
+              <NavLink to='/auth/register' className='font-medium text-primary underline-offset-4 hover:underline'>
+                Create an account
+              </NavLink>
+            </p>
+          )}
+        </div>
 
-        <Captcha {...captcha.props} />
-
-        {settings.app.registrationEnabled && settings.app.passwordLoginEnabled && (
-          <p className='text-center text-sm text-muted-foreground'>
-            New to {settings.app.name}?{' '}
-            <NavLink to='/auth/register' className='font-medium text-primary underline-offset-4 hover:underline'>
-              Create an account
-            </NavLink>
-          </p>
-        )}
-      </div>
-
-      <nav aria-label='Footer' className='flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
-        {FOOTER_LINKS.map(({ label, href }) => (
-          <a
-            key={label}
-            href={href}
-            target={href.startsWith('http') ? '_blank' : undefined}
-            rel={href.startsWith('http') ? 'noreferrer' : undefined}
-            className='hover:text-foreground hover:underline'
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
-    </section>
+        <nav
+          aria-label='Footer'
+          className='flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground'
+        >
+          {FOOTER_LINKS.map(({ label, href }) => (
+            <a
+              key={label}
+              href={href}
+              target={href.startsWith('http') ? '_blank' : undefined}
+              rel={href.startsWith('http') ? 'noreferrer' : undefined}
+              className='hover:text-foreground hover:underline'
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </section>
+    </AuthWrapper>
   );
 }

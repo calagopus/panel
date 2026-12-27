@@ -17,6 +17,7 @@ import Card from '@/elements/data-display/Card.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Sidebar from '@/elements/navigation/Sidebar.tsx';
 import OobeSidebarFooter from '@/elements/oobe/OobeSidebarFooter.tsx';
+import { resolveAppIcon } from '@/lib/branding.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { to } from '@/lib/routes.ts';
 import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
@@ -244,7 +245,7 @@ export default function OobeRouter() {
           <div className='flex flex-col gap-4 items-center justify-center min-h-screen p-4'>
             <div className='flex flex-col items-center gap-2'>
               <img
-                src={isLight ? (settings.app.iconLight ?? settings.app.icon) : settings.app.icon}
+                src={resolveAppIcon(settings.app, isLight)}
                 className='h-48 w-auto object-contain'
                 alt={`${settings.app.name} Icon`}
               />

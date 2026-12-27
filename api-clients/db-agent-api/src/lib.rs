@@ -1,4 +1,4 @@
-//! The Regex Panel DB Agent API library.
+//! The Calagopus Panel DB Agent API library.
 //!
 //! Used for communicating with the DB Agent daemon. This library contains
 //! auto-generated code from the OpenAPI specification as well as

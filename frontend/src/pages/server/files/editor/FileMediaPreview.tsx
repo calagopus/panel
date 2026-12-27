@@ -67,7 +67,7 @@ export function FileAudioPreview({ src }: FileAudioPreviewProps) {
     const audio = rootRef.current?.querySelector('audio') as PitchAdjustableAudioElement | null;
     if (!audio) return;
 
-    // Regex intentionally links speed and pitch for file previews.
+    // Calagopus intentionally links speed and pitch for file previews.
     audio.preservesPitch = false;
     audio.mozPreservesPitch = false;
     audio.webkitPreservesPitch = false;

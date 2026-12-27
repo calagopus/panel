@@ -17,6 +17,7 @@ import { ServerCan } from '@/elements/Can.tsx';
 import Card from '@/elements/data-display/Card.tsx';
 import Progress from '@/elements/feedback/Progress.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
+import { replaceContainerPrelude } from '@/lib/console.ts';
 import { fillBlockElements } from '@/lib/editor/xterm.ts';
 import { redactConsoleLine } from '@/lib/network/redact.ts';
 import { CORE_QUICK_ACTION_CATEGORIES } from '@/lib/quickActions/coreQuickActions.tsx';
@@ -190,11 +191,9 @@ export default function Terminal({ popout = false }: { popout?: boolean }) {
         processed = redactConsoleLine(processed);
       }
 
-      if (processed.includes('container@pterodactyl~')) {
-        processed = processed.replace('container@pterodactyl~', containerPreludeRef.current);
-      }
+      processed = replaceContainerPrelude(processed, containerPreludeRef.current);
 
-      if (prelude && !processed.includes('\x1b[1m\x1b[41m')) {
+      if (prelude && !processed.includes('\x1b[1m\x1b[41m') && !processed.includes(containerPreludeRef.current)) {
         processed = `\x1b[1m\x1b[33m${containerPreludeRef.current} \x1b[0m${processed}`;
       }
 

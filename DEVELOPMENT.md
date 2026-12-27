@@ -1,6 +1,6 @@
-# Developing for Regex
+# Developing for Calagopus
 
-Regex is a game server management panel rebuilt from the ground up in Rust, compatible with Pterodactyl/Pelican eggs and migration paths.
+Calagopus is a game server management panel rebuilt from the ground up in Rust, compatible with Pterodactyl/Pelican eggs and migration paths.
 
 ## Tech Stack
 

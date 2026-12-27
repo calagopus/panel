@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import 'highlight.js/styles/a11y-light.min.css';
 
 @custom-variant sm (@container page (width >= 40rem));
@@ -322,10 +321,10 @@ html:has(.auth-shadcn) {
 
   /* Fallback until useContainerAutoHeight measures the real room below the console page header. */
   --console-fit-height: calc(100dvh - 9rem);
-  /* Room kept below the console for the page margin and the global Regex copyright footer. */
+  /* Room kept below the console for the page margin and the global Calagopus copyright footer. */
   --console-fit-reserve: 4.25rem;
 
-  /* Leave room for the normal page header and global Regex copyright footer. */
+  /* Leave room for the normal page header and global Calagopus copyright footer. */
   --file-manager-workspace-height: calc(100dvh - 8rem);
   --file-manager-workspace-min-height: 42rem;
   --file-manager-workspace-gap: 0.75rem;

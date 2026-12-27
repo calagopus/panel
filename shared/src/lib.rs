@@ -1,4 +1,4 @@
-//! Shared library for the Regex Panel.
+//! Shared library for the Calagopus Panel.
 //!
 //! This library contains code that is shared between the backend and extensions.
 //! It includes models, utilities, and other common functionality to avoid repetition
