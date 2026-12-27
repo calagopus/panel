@@ -24,6 +24,7 @@ function AuthLanguageSelect() {
   return (
     <select
       aria-label={t('common.form.language', {})}
+      className='cursor-pointer bg-transparent font-sans !text-xs text-(--mantine-color-dimmed) outline-none'
       value={language}
       onChange={(event) => setLanguage(event.target.value)}
     >

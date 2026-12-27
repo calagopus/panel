@@ -42,14 +42,6 @@ import { AuthAlerts, authRouteState, useRouteDirection } from './AuthMotion.tsx'
 import AuthWrapper from './AuthWrapper.tsx';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PROJECT_URL = 'https://github.com/impulseOSS/regex';
-
-const FOOTER_LINKS = [
-  { label: 'terms', href: '#' },
-  { label: 'privacy', href: '#' },
-  { label: 'docs', href: PROJECT_URL },
-  { label: 'contactSupport', href: `${PROJECT_URL}/issues` },
-] as const;
 
 const loginOAuthButtonClass =
   '!h-9 !rounded-[var(--radius)] !border !border-[var(--border)] !bg-background !font-medium !text-[var(--foreground)] !shadow-none hover:!bg-accent hover:!text-accent-foreground';
@@ -644,23 +636,6 @@ export default function Login() {
             </p>
           )}
         </div>
-
-        <nav
-          aria-label={t('pages.auth.login.footer.label', {})}
-          className='flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground'
-        >
-          {FOOTER_LINKS.map(({ label, href }) => (
-            <a
-              key={label}
-              href={href}
-              target={href.startsWith('http') ? '_blank' : undefined}
-              rel={href.startsWith('http') ? 'noreferrer' : undefined}
-              className='hover:text-foreground hover:underline'
-            >
-              {t(`pages.auth.login.footer.${label}`, {})}
-            </a>
-          ))}
-        </nav>
       </section>
     </AuthWrapper>
   );
