@@ -222,17 +222,20 @@ mod post {
             user.email_verified = true;
         }
 
+        let session_ip: sqlx::types::ipnetwork::IpNetwork = ip.0.into();
+        let session_user_agent: compact_str::CompactString = headers
+            .get("User-Agent")
+            .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
+            .unwrap_or("unknown")
+            .into();
         let key = UserSession::create_with_transaction(
             &state,
             shared::models::user_session::CreateUserSessionOptions {
                 user_uuid: user.uuid,
-                ip: ip.0.into(),
-                user_agent: headers
-                    .get("User-Agent")
-                    .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
-                    .unwrap_or("unknown")
-                    .into(),
+                ip: session_ip,
+                user_agent: session_user_agent.clone(),
                 reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
+                send_email: false,
             },
             &mut transaction,
         )
@@ -240,6 +243,15 @@ mod post {
         transaction.commit().await?;
 
         User::invalidate_cached(&state.database, user.uuid).await;
+        if let Err(err) =
+            UserSession::send_created_email(&state, &user, session_ip, &session_user_agent).await
+        {
+            tracing::warn!(
+                user = %user.uuid,
+                "failed to send session created email: {:#?}",
+                err
+            );
+        }
 
         if registration_verification.is_none()
             && !user.admin
