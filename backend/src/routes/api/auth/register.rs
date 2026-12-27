@@ -14,7 +14,7 @@ mod post {
         models::{
             ByUuid, CreatableModel,
             registration_email_verification::RegistrationEmailVerification,
-            user::User,
+            user::{CreateAutomaticAdminOptions, User},
             user_email_verification::UserEmailVerification,
             user_session::{UserSession, UserSessionReauthenticationLevel},
         },
@@ -176,13 +176,15 @@ mod post {
 
         let user_uuid = match User::create_automatic_admin_with_transaction(
             &mut transaction,
-            &data.username,
-            &data.email,
-            data.name_first.as_deref(),
-            data.name_last.as_deref(),
-            &password_hash,
-            &language,
-            registration_verification.is_some(),
+            CreateAutomaticAdminOptions {
+                username: &data.username,
+                email: &data.email,
+                name_first: data.name_first.as_deref(),
+                name_last: data.name_last.as_deref(),
+                password: &password_hash,
+                language: &language,
+                email_verified: registration_verification.is_some(),
+            },
         )
         .await
         {
