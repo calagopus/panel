@@ -336,6 +336,9 @@ impl User {
     ) -> Result<uuid::Uuid, crate::database::DatabaseError> {
         let password = PasswordHashString::hash(password, database.password_algorithm()).await?;
         let mut transaction = database.write().begin().await?;
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('auth/register'), 0)")
+            .execute(&mut *transaction)
+            .await?;
         let uuid = Self::create_automatic_admin_with_transaction(
             &mut transaction,
             CreateAutomaticAdminOptions {
@@ -355,7 +358,9 @@ impl User {
     }
 
     /// Creates the automatically-administered first user in an existing transaction. The
-    /// caller can atomically consume a registration token and mark a verified email address.
+    /// caller must hold the registration advisory lock so the empty-user check and insert are
+    /// serialized. The caller can atomically consume a registration token and mark a verified
+    /// email address.
     pub async fn create_automatic_admin_with_transaction(
         transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
         options: CreateAutomaticAdminOptions<'_>,
