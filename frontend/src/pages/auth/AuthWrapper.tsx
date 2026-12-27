@@ -64,41 +64,31 @@ function AuthWrapper(props: Props) {
   });
 
   if (layout === 'login01') {
-    const hasExtensions =
-      authRegistry.prependedComponents.length > 0 ||
-      authRegistry.appendedComponents.length > 0 ||
-      (registry?.propsInterceptors.length ?? 0) > 0 ||
-      (registry?.prependedComponents.length ?? 0) > 0 ||
-      (registry?.prependedContentComponents.length ?? 0) > 0 ||
-      (registry?.appendedContentComponents.length ?? 0) > 0;
-
     return (
       <StepMotionProvider>
-        <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
-        <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
+        <div className='auth-shadcn flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12'>
+          <ExtensionSlot components={authRegistry.prependedComponents} name='auth-prepended' />
+          <ExtensionSlot components={registry?.prependedComponents ?? []} name='prepended' props={modifiedProps} />
 
-        {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
-        <ExtensionSlot
-          components={registry?.prependedContentComponents ?? []}
-          name='prepended-content'
-          props={modifiedProps}
-        />
+          {title && <h1 className='text-3xl font-bold mb-4'>{title}</h1>}
+          <ExtensionSlot
+            components={registry?.prependedContentComponents ?? []}
+            name='prepended-content'
+            props={modifiedProps}
+          />
 
-        {children}
+          {children}
 
-        <ExtensionSlot
-          components={registry?.appendedContentComponents ?? []}
-          name='appended-content'
-          props={modifiedProps}
-        />
+          <ExtensionSlot
+            components={registry?.appendedContentComponents ?? []}
+            name='appended-content'
+            props={modifiedProps}
+          />
 
-        {/* Login 01 owns its footer by default. Extensions can opt into the
-            legacy auth chrome without changing the standalone design. */}
-        {hasExtensions && (
-          <>
+          <div className='flex w-full max-w-sm flex-col items-center gap-3 font-sans'>
             {settings.user.allowChangingLanguage && languages.length > 1 && (
               <Select
-                className='mt-4'
+                className='w-full [&_input]:!border-[var(--border)] [&_input]:!bg-background [&_input]:!text-[var(--foreground)] [&_svg]:!text-muted-foreground'
                 size='xs'
                 aria-label={t('common.form.language', {})}
                 leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
@@ -110,11 +100,11 @@ function AuthWrapper(props: Props) {
                 onChange={(value) => value && setLanguage(value)}
               />
             )}
-            <Copyright className='mt-4 text-sm' />
-          </>
-        )}
+            <Copyright className='text-center text-sm [&_a]:!font-sans [&_a]:!text-muted-foreground' />
+          </div>
 
-        <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
+          <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
+        </div>
       </StepMotionProvider>
     );
   }

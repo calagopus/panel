@@ -123,6 +123,7 @@ const baseTranslations = defineTranslations({
         error: 'Error',
         warning: 'Warning',
         success: 'Success',
+        dismissError: 'Dismiss error',
         clockOffset:
           'Your system clock is out of sync with the server by more than 5 seconds. This may cause issues with passkey authentication and two-factor authentication. Please sync your clock if issues arise. Current offset: {offset} seconds.',
         passwordAuthUnavailable:
@@ -409,6 +410,8 @@ const baseTranslations = defineTranslations({
         author: 'Author',
         type: 'Type',
         password: 'Password',
+        showPassword: 'Show password',
+        hidePassword: 'Hide password',
         host: 'Host',
         username: 'Username',
         usernameOrEmail: 'Username/Email',
@@ -1532,8 +1535,20 @@ const baseTranslations = defineTranslations({
             'The application URL does not match the current URL. Expected: `{appUrl}`, Current: `{currentUrl}`.',
         },
         login: {
+          title: 'Sign in to {name}',
+          homeLabel: 'Go to {name} home',
+          footer: {
+            label: 'Footer',
+            terms: 'Terms',
+            privacy: 'Privacy',
+            docs: 'Docs',
+            contactSupport: 'Contact support',
+          },
           error: {
             usernameRequired: 'Please enter a username',
+            emailInvalid: 'Enter a valid email address.',
+            passwordRequired: 'Enter your password.',
+            passwordTooLong: 'Password must be 512 characters or fewer.',
             registrationDisabled: 'No matching Account could be found and registration is currently disabled.',
             userAlreadyExists:
               'An account with this username or email already exists. Sign in another way first, then connect this provider under Account → OAuth Links.',
@@ -1563,6 +1578,7 @@ const baseTranslations = defineTranslations({
               constraintError: 'The authenticator could not meet the required constraints.',
               noUsernamelessKey:
                 'No passkey that can be used without a username was found on this device. If you have one that was set up without "Allow signing in without a username", enter your username first and it will work as usual.',
+              noPasskeyRegistered: 'No passkey is registered for this email or username.',
             },
             state: {
               waiting: {

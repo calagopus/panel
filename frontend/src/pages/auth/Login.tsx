@@ -3,10 +3,8 @@
 // Adapted to use Regex branding and the panel's existing authentication APIs.
 
 import '@fontsource-variable/outfit';
-import { faFingerprint } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useComputedColorScheme } from '@mantine/core';
-import { CircleAlert, KeyRound } from 'lucide-react';
+import { CircleAlert, KeyRound, X } from 'lucide-react';
 import * as React from 'react';
 import { NavLink, useNavigate, useSearchParams } from 'react-router';
 import getDiscoverableSecurityKeyChallenge from '@/api/auth/getDiscoverableSecurityKeyChallenge.ts';
@@ -23,29 +21,45 @@ import { Card, CardContent } from '@/components/ui/card.tsx';
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { Spinner } from '@/components/ui/spinner.tsx';
+import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
 import Captcha, { useCaptcha } from '@/elements/captcha/Captcha.tsx';
+import PasskeyAnimation, {
+  PASSKEY_ERROR_DURATION,
+  PASSKEY_SUCCESS_DURATION,
+  type PasskeyAnimationState,
+  waitForPasskeyAnimation,
+} from '@/elements/feedback/PasskeyAnimation.tsx';
+import HiddenUsernameInput from '@/elements/input/HiddenUsernameInput.tsx';
+import { StepTransition, useShake, useStepDirection } from '@/elements/motion/StepMotion.tsx';
 import { webauthnErrorMessage } from '@/lib/auth/webauthn.ts';
 import { resolveAppIcon } from '@/lib/branding.ts';
-import { useCustomIcon } from '@/lib/icons.ts';
+import { authPasswordSchema, authUsernameSchema } from '@/lib/schemas/auth.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import { useRelativePageStore } from '@/stores/relativePage.ts';
-import { authRouteState } from './AuthMotion.tsx';
+import { AuthAlerts, authRouteState, useRouteDirection } from './AuthMotion.tsx';
 import AuthWrapper from './AuthWrapper.tsx';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROJECT_URL = 'https://github.com/impulseOSS/regex';
 
 const FOOTER_LINKS = [
-  { label: 'Terms', href: '#' },
-  { label: 'Privacy', href: '#' },
-  { label: 'Docs', href: PROJECT_URL },
-  { label: 'Contact support', href: `${PROJECT_URL}/issues` },
-];
+  { label: 'terms', href: '#' },
+  { label: 'privacy', href: '#' },
+  { label: 'docs', href: PROJECT_URL },
+  { label: 'contactSupport', href: `${PROJECT_URL}/issues` },
+] as const;
 
+const loginOAuthButtonClass =
+  '!h-9 !rounded-[var(--radius)] !border !border-[var(--border)] !bg-background !font-medium !text-[var(--foreground)] !shadow-none hover:!bg-accent hover:!text-accent-foreground';
+
+type LoginUser = Parameters<ReturnType<typeof useAuth>['doLogin']>[0];
 type OAuthProvider = Awaited<ReturnType<typeof getOAuthProviders>>[number];
-type Pending = 'password' | 'passkey' | null;
+type Step = 'identifier' | 'passkey' | 'password';
+type View = Step | 'identifier-passkey';
+
+const viewOrder = ['identifier', 'identifier-passkey', 'passkey', 'password'] as const;
 
 interface Errors {
   identifier?: string;
@@ -65,25 +79,6 @@ const BrandMark = ({ className }: BrandMarkProps) => {
   return <img src={icon} alt='' className={className} />;
 };
 
-function OAuthProviderButton({ provider, disabled }: { provider: OAuthProvider; disabled: boolean }) {
-  const icon = useCustomIcon(provider.icon, faFingerprint);
-
-  return (
-    <Button
-      type='button'
-      variant='outline'
-      disabled={disabled}
-      onClick={() => {
-        window.location.href = `/api/auth/oauth/redirect/${provider.uuid}`;
-      }}
-      className='w-full'
-    >
-      <FontAwesomeIcon icon={icon} />
-      Continue with {provider.name}
-    </Button>
-  );
-}
-
 export default function Login() {
   const { doLogin } = useAuth();
   const settings = useGlobalStore((state) => state.settings);
@@ -92,16 +87,24 @@ export default function Login() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const [step, setStep] = React.useState<Step>('identifier');
+  const [loading, setLoading] = React.useState(false);
   const [identifier, setIdentifier] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [errors, setErrors] = React.useState<Errors>({});
-  const [pending, setPending] = React.useState<Pending>(null);
   const [oAuthProviders, setOAuthProviders] = React.useState<OAuthProvider[]>([]);
+  const [hasPasskey, setHasPasskey] = React.useState(false);
+  const [passkeyState, setPasskeyState] = React.useState<PasskeyAnimationState>('idle');
+  const [cardRef, shakeCard] = useShake();
   const captcha = useCaptcha();
 
   const webauthnEnabled = settings.webauthn?.enabled !== false && window.isSecureContext;
   const discoverableEnabled = webauthnEnabled && settings.webauthn?.allowDiscoverable !== false;
   const showIdentifier = settings.app.passwordLoginEnabled || webauthnEnabled;
+  const passkeyCeremonyActive = passkeyState !== 'idle';
+  const view: View = step === 'identifier' && passkeyCeremonyActive ? 'identifier-passkey' : step;
+  const routeDirection = useRouteDirection();
+  const direction = useStepDirection(viewOrder, view, routeDirection);
 
   React.useEffect(() => {
     setTitle(settings.app.name);
@@ -117,65 +120,209 @@ export default function Login() {
     const error = searchParams.get('error');
     if (!error) return;
 
+    let message: string;
     switch (error) {
       case 'registration_disabled':
-        setErrors({ form: t('pages.auth.login.error.registrationDisabled', {}) });
+        message = t('pages.auth.login.error.registrationDisabled', {});
         break;
       case 'user_already_exists':
-        setErrors({ form: t('pages.auth.login.error.userAlreadyExists', {}) });
+        message = t('pages.auth.login.error.userAlreadyExists', {});
         break;
       case 'security_key_required':
-        setErrors({ form: t('pages.auth.login.error.securityKeyRequired', {}) });
+        message = t('pages.auth.login.error.securityKeyRequired', {});
         break;
       case 'email_not_verified':
-        setErrors({ form: t('pages.auth.login.error.emailNotVerified', {}) });
+        message = t('pages.auth.login.error.emailNotVerified', {});
         break;
       case 'email_reserved':
-        setErrors({ form: t('pages.auth.login.error.emailReserved', {}) });
+        message = t('pages.auth.login.error.emailReserved', {});
         break;
       case 'access_denied':
-        setErrors({ form: t('pages.auth.login.error.oauthCancelled', {}) });
+        message = t('pages.auth.login.error.oauthCancelled', {});
         break;
       default:
-        setErrors({ form: t('pages.auth.login.error.oauthFailed', { code: error }) });
+        message = t('pages.auth.login.error.oauthFailed', { code: error });
         break;
     }
 
+    setErrors({ form: message });
     searchParams.delete('error');
     setSearchParams(searchParams);
   }, [searchParams, setSearchParams, t]);
 
-  const validate = (): Errors => {
-    const next: Errors = {};
-    const value = identifier.trim();
-
-    if (!value) next.identifier = 'Enter your email or username.';
-    else if (value.includes('@') && !EMAIL_PATTERN.test(value)) next.identifier = 'Enter a valid email address.';
-    if (settings.app.passwordLoginEnabled && !password) next.password = 'Enter your password.';
-
-    return next;
+  const showFormError = (message: string) => {
+    setErrors((current) => ({ ...current, form: message }));
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (pending) return;
+  const fail = (message: string) => {
+    showFormError(message);
+    shakeCard();
+  };
 
-    // With password login disabled, the identifier form is only a shortcut to
-    // the passkey flow. OAuth buttons are independent and never need a password.
-    if (!settings.app.passwordLoginEnabled) {
-      if (webauthnEnabled) await handlePasskey();
+  const goToStep = (next: Step) => {
+    setErrors({});
+    setStep(next);
+  };
+
+  const validateIdentifier = (): string | undefined => {
+    const value = identifier.trim();
+    if (!authUsernameSchema.safeParse({ username: value }).success) {
+      return t('pages.auth.login.error.usernameRequired', {});
+    }
+    if (value.includes('@') && !EMAIL_PATTERN.test(value)) {
+      return t('pages.auth.login.error.emailInvalid', {});
+    }
+    return undefined;
+  };
+
+  const validatePassword = (): string | undefined => {
+    if (!password) return t('pages.auth.login.error.passwordRequired', {});
+    if (!authPasswordSchema.safeParse({ password }).success) {
+      return t('pages.auth.login.error.passwordTooLong', {});
+    }
+    return undefined;
+  };
+
+  const runPasskeyAuth = async (
+    getChallenge: () => Promise<{ uuid: string; options?: CredentialRequestOptions }>,
+    submit: (uuid: string, credential: PublicKeyCredential) => Promise<{ user: LoginUser }>,
+    dismissedMessage: string,
+    { automatic = false, requireRegistered = false }: { automatic?: boolean; requireRegistered?: boolean } = {},
+  ) => {
+    if (!window.navigator.credentials) {
+      fail(t('pages.auth.login.passkey.error.notSupported', {}));
       return;
     }
 
-    const next = validate();
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    setLoading(true);
+    setErrors({});
+    setPasskeyState('waiting');
 
-    // Keep the same captcha gate as the other authentication forms. In
-    // particular, do not let Enter bypass an incomplete interactive widget.
-    if (!captcha.isValid) return;
+    try {
+      const { uuid, options } = await getChallenge();
+      if (requireRegistered && options?.publicKey?.allowCredentials?.length === 0) {
+        showFormError(t('pages.auth.login.passkey.error.noPasskeyRegistered', {}));
+        setPasskeyState('idle');
+        return;
+      }
 
-    setPending('password');
+      const credential = await window.navigator.credentials.get(options!);
+      setPasskeyState('verifying');
+      const response = await submit(uuid, credential as PublicKeyCredential);
+
+      setPasskeyState('success');
+      await waitForPasskeyAnimation(PASSKEY_SUCCESS_DURATION);
+      doLogin(response.user);
+    } catch (err) {
+      if (automatic && err instanceof DOMException && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+        setPasskeyState('idle');
+        return;
+      }
+
+      let message: string;
+      if (!(err instanceof DOMException)) {
+        message = httpErrorToHuman(err);
+      } else {
+        switch (err.name) {
+          case 'AbortError':
+            message = t('pages.auth.login.passkey.error.cancelled', {});
+            break;
+          case 'NotAllowedError':
+            message = dismissedMessage;
+            break;
+          default:
+            message = webauthnErrorMessage(err) ?? `${err.name}: ${err.message}`;
+            break;
+        }
+      }
+
+      showFormError(message);
+      setPasskeyState('error');
+      await waitForPasskeyAnimation(PASSKEY_ERROR_DURATION);
+      setPasskeyState('idle');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const doDiscoverablePasskeyAuth = () =>
+    runPasskeyAuth(
+      getDiscoverableSecurityKeyChallenge,
+      postDiscoverableSecurityKeyChallenge,
+      t('pages.auth.login.passkey.error.noUsernamelessKey', {}),
+    );
+
+  const doPasskeyAuth = () => {
+    if (!identifier.trim()) return doDiscoverablePasskeyAuth();
+    return runPasskeyAuth(
+      () => getSecurityKeys(identifier.trim()),
+      postSecurityKeyChallenge,
+      t('pages.auth.login.passkey.error.dismissed', {}),
+      { requireRegistered: true },
+    );
+  };
+
+  const handleIdentifierSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
+
+    const identifierError = validateIdentifier();
+    setErrors((current) => ({ ...current, identifier: identifierError, form: undefined }));
+    if (identifierError) {
+      shakeCard();
+      return;
+    }
+
+    if (!webauthnEnabled) {
+      if (settings.app.passwordLoginEnabled) goToStep('password');
+      return;
+    }
+
+    setLoading(true);
+    setErrors({});
+
+    try {
+      const keys = await getSecurityKeys(identifier.trim());
+      const userHasPasskey = keys.options.publicKey?.allowCredentials?.length !== 0;
+      setHasPasskey(userHasPasskey);
+
+      if (!userHasPasskey) {
+        if (!settings.app.passwordLoginEnabled) {
+          fail(t('pages.auth.login.error.passwordLoginDisabled', {}));
+          return;
+        }
+        setStep('password');
+        return;
+      }
+
+      setStep('passkey');
+      await runPasskeyAuth(
+        () => Promise.resolve(keys),
+        postSecurityKeyChallenge,
+        t('pages.auth.login.passkey.error.dismissed', {}),
+        { automatic: true, requireRegistered: true },
+      );
+    } catch (err) {
+      fail(httpErrorToHuman(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
+
+    if (!identifier.trim()) {
+      goToStep('identifier');
+      return;
+    }
+
+    const passwordError = validatePassword();
+    setErrors((current) => ({ ...current, password: passwordError, form: undefined }));
+    if (passwordError || !captcha.isValid) return;
+
+    setLoading(true);
     setErrors({});
 
     try {
@@ -203,195 +350,312 @@ export default function Login() {
       }
     } catch (err) {
       const message = httpErrorToHuman(err);
-      setErrors({
-        form:
-          message === 'password login is disabled for this account'
-            ? t('pages.auth.login.error.accountPasswordLoginDisabled', {})
-            : message,
-      });
-      setPassword('');
-      document.getElementById('login01-password')?.focus();
+      if (message === 'password login is disabled for this account') {
+        showFormError(t('pages.auth.login.error.accountPasswordLoginDisabled', {}));
+        if (hasPasskey) setStep('passkey');
+      } else {
+        fail(message);
+        setPassword('');
+        document.getElementById('login01-password')?.focus();
+      }
     } finally {
-      setPending(null);
+      setLoading(false);
     }
   };
 
-  const handlePasskey = async () => {
-    if (pending) return;
-
-    setErrors({});
-    setPending('passkey');
-
-    try {
-      if (!webauthnEnabled || !window.navigator.credentials) {
-        setErrors({ form: t('pages.auth.login.passkey.error.notSupported', {}) });
-        return;
-      }
-
-      const value = identifier.trim();
-      if (!value && !discoverableEnabled) {
-        setErrors({ form: t('pages.auth.login.passkey.error.noUsernamelessKey', {}) });
-        return;
-      }
-      const useDiscoverable = !value;
-      const challenge = useDiscoverable ? await getDiscoverableSecurityKeyChallenge() : await getSecurityKeys(value);
-
-      if (!useDiscoverable && challenge.options.publicKey?.allowCredentials?.length === 0) {
-        setErrors({ form: 'No passkey is registered for this email or username.' });
-        return;
-      }
-
-      const credential = await window.navigator.credentials.get(challenge.options);
-      const response = useDiscoverable
-        ? await postDiscoverableSecurityKeyChallenge(challenge.uuid, credential as PublicKeyCredential)
-        : await postSecurityKeyChallenge(challenge.uuid, credential as PublicKeyCredential);
-
-      doLogin(response.user);
-    } catch (err) {
-      const message =
-        err instanceof DOMException
-          ? (webauthnErrorMessage(err) ?? t('pages.auth.login.passkey.error.cancelled', {}))
-          : httpErrorToHuman(err);
-      setErrors({ form: message });
-    } finally {
-      setPending(null);
+  const handlePasskeyButton = () => {
+    if (loading) return;
+    if (identifier.trim()) {
+      setStep('passkey');
+      doPasskeyAuth();
+    } else {
+      doDiscoverablePasskeyAuth();
     }
   };
+
+  const passkeyLabels: Record<PasskeyAnimationState, { title?: string; description?: string }> = {
+    idle: {},
+    waiting: {
+      title: t('pages.auth.login.passkey.state.waiting.title', {}),
+      description: t('pages.auth.login.passkey.state.waiting.description', {}),
+    },
+    verifying: {
+      title: t('pages.auth.login.passkey.state.verifying.title', {}),
+      description: t('pages.auth.login.passkey.state.verifying.description', {}),
+    },
+    success: {
+      title: t('pages.auth.login.passkey.state.success.title', {}),
+      description: t('pages.auth.login.passkey.state.success.description', {}),
+    },
+    error: {
+      title: t('pages.auth.login.passkey.state.error.title', {}),
+    },
+  };
+
+  const passkeyAnimation = (
+    <PasskeyAnimation
+      state={passkeyState}
+      title={passkeyLabels[passkeyState].title}
+      description={passkeyLabels[passkeyState].description}
+      size={80}
+    />
+  );
+
+  const renderOAuthButtons = () =>
+    oAuthProviders.length > 3 ? (
+      <Button
+        type='button'
+        variant='outline'
+        disabled={loading}
+        onClick={() => navigate('/auth/login/oauth', { state: authRouteState(1) })}
+        className='w-full'
+      >
+        {t('pages.auth.login.step.username.button.oauthLogin', {})}
+      </Button>
+    ) : (
+      oAuthProviders.map((provider) => (
+        <OAuthProviderButton
+          key={provider.uuid}
+          oAuthProvider={provider}
+          disabled={loading}
+          variant='outline'
+          className={`w-full ${loginOAuthButtonClass}`}
+        />
+      ))
+    );
+
+  const renderIdentifier = () => {
+    if (!showIdentifier) {
+      return <div className='flex flex-col gap-4'>{renderOAuthButtons()}</div>;
+    }
+
+    return (
+      <form data-slot='login-form' noValidate onSubmit={handleIdentifierSubmit}>
+        <FieldGroup className='gap-5'>
+          <Field data-invalid={Boolean(errors.identifier) || undefined}>
+            <FieldLabel htmlFor='login01-email'>{t('common.form.usernameOrEmail', {})}</FieldLabel>
+            <Input
+              id='login01-email'
+              type='text'
+              value={identifier}
+              onChange={(event) => {
+                setIdentifier(event.target.value);
+                setErrors((current) => ({ ...current, identifier: undefined, form: undefined }));
+              }}
+              autoComplete='username'
+              autoFocus
+              aria-invalid={Boolean(errors.identifier) || undefined}
+              aria-describedby={errors.identifier ? 'login01-email-error' : undefined}
+            />
+            <FieldError id='login01-email-error'>{errors.identifier}</FieldError>
+          </Field>
+
+          {settings.app.passwordLoginEnabled && (
+            <NavLink
+              to='/auth/forgot-password'
+              className='w-fit text-sm text-primary underline-offset-4 hover:underline'
+            >
+              {t('pages.auth.login.step.username.link.forgotPassword', {})}
+            </NavLink>
+          )}
+
+          <Button type='submit' disabled={loading} className='w-full'>
+            {loading && <Spinner />}
+            {t('common.button.continue', {})}
+          </Button>
+
+          {(oAuthProviders.length > 0 || discoverableEnabled) && (
+            <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+              <FieldSeparator>{t('common.divider.or', {})}</FieldSeparator>
+            </div>
+          )}
+
+          {webauthnEnabled && (discoverableEnabled || identifier.trim()) && (
+            <Button type='button' variant='outline' disabled={loading} onClick={handlePasskeyButton} className='w-full'>
+              {loading ? <Spinner /> : <KeyRound />}
+              {t('pages.auth.login.step.username.button.passkeyLogin', {})}
+            </Button>
+          )}
+
+          {renderOAuthButtons()}
+        </FieldGroup>
+      </form>
+    );
+  };
+
+  const renderPassword = () => (
+    <form data-slot='login-form' noValidate onSubmit={handlePasswordSubmit}>
+      <HiddenUsernameInput username={identifier} />
+      <FieldGroup className='gap-5'>
+        <p className='text-sm text-muted-foreground'>
+          {t('pages.auth.login.step.password.subtitle', { username: identifier })}
+        </p>
+        <Field data-invalid={Boolean(errors.password) || undefined}>
+          <div className='flex items-center justify-between'>
+            <FieldLabel htmlFor='login01-password'>{t('common.form.password', {})}</FieldLabel>
+            <NavLink to='/auth/forgot-password' className='text-sm text-primary underline-offset-4 hover:underline'>
+              {t('pages.auth.login.step.password.button.forgotPassword', {})}
+            </NavLink>
+          </div>
+          <PasswordInput
+            id='login01-password'
+            value={password}
+            disabled={loading}
+            onValueChange={(value) => {
+              setPassword(value);
+              setErrors((current) => ({ ...current, password: undefined, form: undefined }));
+            }}
+          >
+            <PasswordInputField
+              autoComplete='current-password'
+              toggleLabel={{
+                show: t('common.form.showPassword', {}),
+                hide: t('common.form.hidePassword', {}),
+              }}
+              autoFocus
+              aria-invalid={Boolean(errors.password) || undefined}
+              aria-describedby={errors.password ? 'login01-password-error' : undefined}
+            />
+          </PasswordInput>
+          <FieldError id='login01-password-error'>{errors.password}</FieldError>
+        </Field>
+
+        <Button type='submit' disabled={loading || !captcha.isValid} className='w-full'>
+          {loading && <Spinner />}
+          {t('pages.auth.login.step.password.button.signIn', {})}
+        </Button>
+
+        <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+          <FieldSeparator>{t('common.divider.or', {})}</FieldSeparator>
+        </div>
+
+        <Button
+          type='button'
+          variant='outline'
+          disabled={loading}
+          onClick={() => goToStep('identifier')}
+          className='w-full'
+        >
+          {t('common.button.back', {})}
+        </Button>
+
+        {oAuthProviders.length > 0 && (
+          <>
+            <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+              <FieldSeparator>{t('common.divider.or', {})}</FieldSeparator>
+            </div>
+            <p className='text-sm text-muted-foreground'>{t('pages.auth.login.step.password.providerHint', {})}</p>
+            {renderOAuthButtons()}
+          </>
+        )}
+      </FieldGroup>
+    </form>
+  );
+
+  const renderPasskey = () => (
+    <div className='flex flex-col gap-5'>
+      {passkeyAnimation}
+      <Button type='button' disabled={loading} onClick={doPasskeyAuth} className='w-full'>
+        {loading ? <Spinner /> : <KeyRound />}
+        {t('pages.auth.login.step.passkey.button.usePasskey', {})}
+      </Button>
+      <div className='[&_[data-slot=field-separator-content]]:bg-card'>
+        <FieldSeparator>{t('common.divider.or', {})}</FieldSeparator>
+      </div>
+      {settings.app.passwordLoginEnabled && (
+        <Button
+          type='button'
+          variant='outline'
+          disabled={passkeyCeremonyActive}
+          onClick={() => goToStep('password')}
+          className='w-full'
+        >
+          {t('common.button.usePassword', {})}
+        </Button>
+      )}
+      <Button
+        type='button'
+        variant='ghost'
+        disabled={passkeyCeremonyActive}
+        onClick={() => goToStep('identifier')}
+        className='w-full'
+      >
+        {t('common.button.back', {})}
+      </Button>
+    </div>
+  );
+
+  const viewContent = (() => {
+    switch (view) {
+      case 'identifier-passkey':
+        return passkeyAnimation;
+      case 'passkey':
+        return renderPasskey();
+      case 'password':
+        return renderPassword();
+      default:
+        return renderIdentifier();
+    }
+  })();
 
   return (
     <AuthWrapper layout='login01' registry={window.extensionContext.extensionRegistry.pages.auth.login.container}>
-      <section
-        data-slot='login'
-        className='auth-shadcn flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12'
-      >
-        <a href='/' aria-label={`${settings.app.name} home`} className='text-foreground'>
+      <section data-slot='login' className='auth-shadcn flex w-full flex-col items-center gap-6 bg-background'>
+        <a
+          href='/'
+          aria-label={t('pages.auth.login.homeLabel', { name: settings.app.name })}
+          className='text-foreground'
+        >
           <BrandMark className='size-9 object-contain' />
         </a>
 
-        <h1 className='text-2xl font-semibold tracking-tight'>Sign in to {settings.app.name}</h1>
+        <h1 className='text-2xl font-semibold tracking-tight'>
+          {t('pages.auth.login.title', { name: settings.app.name })}
+        </h1>
 
         <div className='flex w-full max-w-sm flex-col gap-4'>
+          <AuthAlerts error='' onCloseError={() => setErrors((current) => ({ ...current, form: undefined }))} />
           {errors.form && (
-            <Alert variant='destructive' data-slot='login-error'>
+            <Alert variant='destructive' data-slot='login-error' className='pr-10'>
               <CircleAlert />
               <AlertTitle>{errors.form}</AlertTitle>
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                className='absolute right-2 top-2 size-6'
+                aria-label={t('common.alert.dismissError', {})}
+                onClick={() => setErrors((current) => ({ ...current, form: undefined }))}
+              >
+                <X />
+              </Button>
             </Alert>
           )}
 
-          <Card data-slot='login-card'>
-            <CardContent>
-              <form data-slot='login-form' noValidate onSubmit={handleSubmit}>
-                <FieldGroup className='gap-5'>
-                  {showIdentifier && (
-                    <Field data-invalid={Boolean(errors.identifier) || undefined}>
-                      <FieldLabel htmlFor='login01-email'>Email or username</FieldLabel>
-                      <Input
-                        id='login01-email'
-                        type='text'
-                        value={identifier}
-                        onChange={(event) => {
-                          setIdentifier(event.target.value);
-                          setErrors((current) => ({ ...current, identifier: undefined, form: undefined }));
-                        }}
-                        autoComplete='username'
-                        autoFocus
-                        aria-invalid={Boolean(errors.identifier) || undefined}
-                        aria-describedby={errors.identifier ? 'login01-email-error' : undefined}
-                      />
-                      <FieldError id='login01-email-error'>{errors.identifier}</FieldError>
-                    </Field>
-                  )}
-
-                  {settings.app.passwordLoginEnabled && (
-                    <Field data-invalid={Boolean(errors.password) || undefined}>
-                      <div className='flex items-center justify-between'>
-                        <FieldLabel htmlFor='login01-password'>Password</FieldLabel>
-                        <NavLink
-                          to='/auth/forgot-password'
-                          className='text-sm text-primary underline-offset-4 hover:underline'
-                        >
-                          Forgot password?
-                        </NavLink>
-                      </div>
-                      <PasswordInput
-                        id='login01-password'
-                        value={password}
-                        disabled={pending !== null}
-                        onValueChange={(value) => {
-                          setPassword(value);
-                          setErrors((current) => ({ ...current, password: undefined, form: undefined }));
-                        }}
-                      >
-                        <PasswordInputField
-                          autoComplete='current-password'
-                          aria-invalid={Boolean(errors.password) || undefined}
-                          aria-describedby={errors.password ? 'login01-password-error' : undefined}
-                        />
-                      </PasswordInput>
-                      <FieldError id='login01-password-error'>{errors.password}</FieldError>
-                    </Field>
-                  )}
-
-                  {settings.app.passwordLoginEnabled && (
-                    <>
-                      <Button type='submit' disabled={pending !== null || !captcha.isValid} className='w-full'>
-                        {pending === 'password' && <Spinner />}
-                        {pending === 'password' ? 'Signing in…' : 'Sign in'}
-                      </Button>
-
-                      <div className='[&_[data-slot=field-separator-content]]:bg-card'>
-                        <FieldSeparator>or</FieldSeparator>
-                      </div>
-                    </>
-                  )}
-
-                  {webauthnEnabled && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={pending !== null}
-                      onClick={handlePasskey}
-                      className='w-full'
-                    >
-                      {pending === 'passkey' ? <Spinner /> : <KeyRound />}
-                      {pending === 'passkey' ? 'Waiting for passkey…' : 'Sign in with a passkey'}
-                    </Button>
-                  )}
-
-                  {oAuthProviders.length > 3 ? (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={pending !== null}
-                      onClick={() => navigate('/auth/login/oauth', { state: authRouteState(1) })}
-                      className='w-full'
-                    >
-                      {t('pages.auth.login.step.username.button.oauthLogin', {})}
-                    </Button>
-                  ) : (
-                    oAuthProviders.map((provider) => (
-                      <OAuthProviderButton key={provider.uuid} provider={provider} disabled={pending !== null} />
-                    ))
-                  )}
-                </FieldGroup>
-              </form>
-            </CardContent>
-          </Card>
+          <div ref={cardRef}>
+            <Card data-slot='login-card'>
+              <CardContent>
+                <StepTransition stepKey={view} direction={direction}>
+                  {viewContent}
+                </StepTransition>
+              </CardContent>
+            </Card>
+          </div>
 
           <Captcha {...captcha.props} />
 
-          {settings.app.registrationEnabled && settings.app.passwordLoginEnabled && (
+          {view === 'identifier' && settings.app.registrationEnabled && settings.app.passwordLoginEnabled && (
             <p className='text-center text-sm text-muted-foreground'>
-              New to {settings.app.name}?{' '}
+              {t('pages.auth.login.step.username.link.notRegistered', {})}{' '}
               <NavLink to='/auth/register' className='font-medium text-primary underline-offset-4 hover:underline'>
-                Create an account
+                {t('pages.auth.login.step.username.link.createAccount', {})}
               </NavLink>
             </p>
           )}
         </div>
 
         <nav
-          aria-label='Footer'
+          aria-label={t('pages.auth.login.footer.label', {})}
           className='flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground'
         >
           {FOOTER_LINKS.map(({ label, href }) => (
@@ -402,7 +666,7 @@ export default function Login() {
               rel={href.startsWith('http') ? 'noreferrer' : undefined}
               className='hover:text-foreground hover:underline'
             >
-              {label}
+              {t(`pages.auth.login.footer.${label}`, {})}
             </a>
           ))}
         </nav>
