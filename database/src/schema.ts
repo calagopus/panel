@@ -363,6 +363,28 @@ export const userTwoFactorCodesTable = pgTable(
   (cols) => [index('user_two_factor_codes_user_uuid_idx').on(cols.user_uuid)],
 );
 
+export const registrationEmailVerificationsTable = pgTable(
+  'registration_email_verifications',
+  {
+    uuid: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    email: varchar({ length: 255 }).notNull(),
+    code: text().notNull(),
+    token_start: char({ length: 16 }),
+    token: text(),
+    attempts: integer().default(0).notNull(),
+    created: timestamp().defaultNow().notNull(),
+    verified_at: timestamp(),
+  },
+  (cols) => [
+    uniqueIndex('registration_email_verifications_email_idx').on(sql`lower(${cols.email})`),
+    index('registration_email_verifications_created_idx').on(cols.created),
+    index('registration_email_verifications_token_start_idx').on(cols.token_start),
+  ],
+);
+
 export const userSecurityKeysTable = pgTable(
   'user_security_keys',
   {

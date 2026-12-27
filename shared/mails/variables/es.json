@@ -25,6 +25,13 @@
     "note": "<strong>Nota:</strong> Este enlace caducará en <strong>24 horas</strong>.",
     "footer": "Si no creaste esta cuenta ni solicitaste este cambio, ignora este correo electrónico. No se realizará ningún cambio."
   },
+  "registration_code": {
+    "subject": "Verifica tu correo electrónico",
+    "greeting": "Hola,",
+    "intro": "Usa el siguiente código para verificar <strong>{{ email }}</strong> y continuar creando tu cuenta en <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Nota:</strong> Este código expirará en <strong>10 minutos</strong> y es de un único uso.",
+    "footer": "Si no solicitaste crear una cuenta, ignora este correo. No se creará ninguna cuenta."
+  },
   "two_factor_code": {
     "subject": "Tu código de acceso",
     "greeting": "Hola <strong>{{ user.username }}</strong>,",

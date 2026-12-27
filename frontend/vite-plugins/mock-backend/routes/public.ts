@@ -41,6 +41,7 @@ export function publicSettings(db: Database): Row {
     disabled_extensions: db.disabledExtensions,
     captcha_provider: pick(captcha, ['type', 'site_key', 'api_url', 'v3']),
     app: {
+      email_verification_available: db.settings.mail_mode.type !== 'none',
       ...pick(app, [
         'url',
         'additional_urls',

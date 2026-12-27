@@ -1,6 +1,9 @@
 use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+mod email;
+mod verify_email;
+
 mod post {
     use axum::http::StatusCode;
     use garde::Validate;
@@ -9,6 +12,7 @@ mod post {
         ApiError, GetState,
         models::{
             ByUuid, CreatableModel,
+            registration_email_verification::RegistrationEmailVerification,
             user::User,
             user_email_verification::UserEmailVerification,
             user_session::{UserSession, UserSessionReauthenticationLevel},
@@ -45,6 +49,10 @@ mod post {
         #[schema(min_length = 2, max_length = 15)]
         language: Option<compact_str::CompactString>,
 
+        #[garde(length(chars, min = 96, max = 96))]
+        #[schema(min_length = 96, max_length = 96)]
+        registration_token: Option<String>,
+
         #[garde(skip)]
         captcha: Option<String>,
     }
@@ -71,6 +79,10 @@ mod post {
                 .ok();
         }
 
+        let email_verification_available = state
+            .mail
+            .template_deliverable(&state, "registration_code")
+            .await?;
         let settings = state.settings.get().await?;
         if !settings.app.registration_enabled {
             return ApiResponse::error("registration is disabled")
@@ -105,6 +117,34 @@ mod post {
                 .ok();
         }
 
+        let initial_registration = User::count(&state.database).await == 0;
+        if email_verification_available
+            && !initial_registration
+            && data.registration_token.is_none()
+        {
+            return ApiResponse::error("email verification is required")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
+        let registration_verification = match data.registration_token.as_deref() {
+            Some(token) => {
+                let uuid = RegistrationEmailVerification::registration_uuid(
+                    &state.database,
+                    &data.email,
+                    token,
+                )
+                .await?;
+                if uuid.is_none() {
+                    return ApiResponse::error("invalid or expired registration token")
+                        .with_status(StatusCode::BAD_REQUEST)
+                        .ok();
+                }
+                uuid
+            }
+            None => None,
+        };
+
         let mut user = match User::create_automatic_admin(
             &state.database,
             &data.username,
@@ -131,7 +171,17 @@ mod post {
             }
         };
 
-        if user.admin {
+        if let Some(verification_uuid) = registration_verification {
+            sqlx::query("UPDATE users SET email_verified = true WHERE users.uuid = $1")
+                .bind(user.uuid)
+                .execute(state.database.write())
+                .await?;
+
+            RegistrationEmailVerification::delete_by_uuid(&state.database, verification_uuid)
+                .await?;
+            User::invalidate_cached(&state.database, user.uuid).await;
+            user.email_verified = true;
+        } else if user.admin {
             sqlx::query!(
                 "UPDATE users
                 SET email_verified = true
@@ -207,5 +257,7 @@ mod post {
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .routes(routes!(post::route))
+        .nest("/email", email::router(state))
+        .nest("/verify-email", verify_email::router(state))
         .with_state(state.clone())
 }

@@ -6,6 +6,9 @@ import { useCustomIcon } from '@/lib/icons.ts';
 import { oAuthProviderSchema } from '@/lib/schemas/generic.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
+export const isGitHubOAuthProvider = (provider: { name: string; icon: string | null }) =>
+  provider.name.toLowerCase() === 'github' || provider.icon?.toLowerCase().includes('github') === true;
+
 interface OAuthProviderButtonProps {
   oAuthProvider: z.infer<typeof oAuthProviderSchema>;
   href?: string;

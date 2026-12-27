@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import getOAuthProviders from '@/api/auth/getOAuthProviders.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import OAuthProviderButton from '@/elements/auth/OAuthProviderButton.tsx';
+import OAuthProviderButton, { isGitHubOAuthProvider } from '@/elements/auth/OAuthProviderButton.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
@@ -26,7 +26,7 @@ export default function LoginOAuth() {
   useEffect(() => {
     getOAuthProviders()
       .then((oAuthProviders) => {
-        setOAuthProviders(oAuthProviders);
+        setOAuthProviders(oAuthProviders.filter((provider) => !isGitHubOAuthProvider(provider)));
       })
       .catch((err) => setError(httpErrorToHuman(err)));
   }, []);

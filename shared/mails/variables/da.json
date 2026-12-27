@@ -25,6 +25,13 @@
     "note": "<strong>Bemærk:</strong> Dette link udløber om <strong>24 timer</strong>.",
     "footer": "Hvis du ikke har oprettet denne konto eller anmodet om denne ændring, kan du ignorere denne e-mail. Intet bliver ændret."
   },
+  "registration_code": {
+    "subject": "Bekræft din e-mailadresse",
+    "greeting": "Hej,",
+    "intro": "Brug koden nedenfor til at bekræfte <strong>{{ email }}</strong> og fortsætte med at oprette din konto på <strong>{{ settings.app.name }}</strong>.",
+    "note": "<strong>Bemærk:</strong> Denne kode udløber om <strong>10 minutter</strong> og kan kun bruges én gang.",
+    "footer": "Hvis du ikke har bedt om at oprette en konto, kan du ignorere denne e-mail. Der oprettes ingen konto."
+  },
   "two_factor_code": {
     "subject": "Din login-kode",
     "greeting": "Hej <strong>{{ user.username }}</strong>,",

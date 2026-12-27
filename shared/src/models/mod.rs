@@ -49,6 +49,7 @@ pub mod node_mount;
 pub mod node_tunnel;
 pub mod oauth_provider;
 pub mod oauth_provider_mapping;
+pub mod registration_email_verification;
 pub mod role;
 pub mod server;
 pub mod server_activity;

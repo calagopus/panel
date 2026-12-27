@@ -1676,6 +1676,13 @@ const baseTranslations = defineTranslations({
           title: 'Register',
           heading: 'Create your account',
           subtitle: 'Please enter your details to register',
+          checkEmail: 'Check your email',
+          emailSubtitle: 'Enter your email and we’ll send you a verification code.',
+          codeSubtitle: 'Enter the 6-digit code from that email.',
+          sentTo: 'We sent a 6-digit code to {email}.',
+          verifiedEmail: 'Email verified',
+          emailVerificationUnavailable:
+            'Email delivery is not configured, so you can create your account without verification.',
           alreadyHaveAccount: 'Already have an account?',
           form: {
             usernamePlaceholder: 'Your username',

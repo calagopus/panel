@@ -10,6 +10,7 @@ use shared::{
         egg_repository::EggRepository,
         node::Node,
         oauth_provider_mapping::OAuthProviderMapping,
+        registration_email_verification::RegistrationEmailVerification,
         server_activity::{CreateServerActivityOptions, ServerActivity},
         server_backup::{BackupDisk, CreateServerBackupOptions, ServerBackup, ServerBackupKind},
         server_database_instance::ServerDatabaseInstance,
@@ -469,6 +470,24 @@ pub async fn define_background_tasks(
                     tracing::info!(
                         "deleted {} expired user email verifications",
                         deleted_email_verifications
+                    );
+                }
+
+                Ok(())
+            },
+        )
+        .await;
+    background_task_builder
+        .add_cron_task(
+            "delete_expired_registration_email_verifications",
+            croner::Cron::from_str("0 */30 * * * *").unwrap(),
+            async |state| {
+                let deleted =
+                    RegistrationEmailVerification::delete_expired(&state.database).await?;
+                if deleted > 0 {
+                    tracing::info!(
+                        "deleted {} expired registration email verifications",
+                        deleted
                     );
                 }
 

@@ -6,7 +6,12 @@ const limit = (hits: number, seconds = 60): Row => ({ hits, window_seconds: seco
 export const defaultSettings = (origin: string): Row => ({
   oobe_step: null,
   storage_driver: { type: 'filesystem', path: '/var/lib/calagopus' },
-  mail_mode: { type: 'none' },
+  mail_mode: {
+    type: 'filesystem',
+    path: '/tmp/regex-mock-mail',
+    from_address: 'no-reply@example.com',
+    from_name: 'Regex',
+  },
   captcha_provider: { type: 'none' },
   app: {
     name: 'Regex',

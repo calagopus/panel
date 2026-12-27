@@ -1,0 +1,313 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7d09d7fa-e04c-40c5-8a00-d1e6aded4e46",
+  "prevIds": [
+    "352d2c13-12ab-4ffd-bf14-234849d97549"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "registration_email_verifications"
+      ],
+      "writes": [
+        "s|tbl|public.registration_email_verifications",
+        "n|tbl|public.registration_email_verifications",
+        "e|tbl|public.registration_email_verifications",
+        "n|rel|public.registration_email_verifications",
+        "n|type|public.registration_email_verifications",
+        "n|rel|public.registration_email_verifications_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "registration_email_verifications",
+        "registration_email_verifications_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.registration_email_verifications_email_idx",
+        "n|idx|public.registration_email_verifications_email_idx",
+        "e|idx|public.registration_email_verifications_email_idx",
+        "n|rel|public.registration_email_verifications_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.registration_email_verifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "registration_email_verifications",
+        "registration_email_verifications_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.registration_email_verifications_created_idx",
+        "n|idx|public.registration_email_verifications_created_idx",
+        "e|idx|public.registration_email_verifications_created_idx",
+        "n|rel|public.registration_email_verifications_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.registration_email_verifications",
+        "n|sch|public",
+        "n|col|public.registration_email_verifications.created"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "registration_email_verifications",
+        "registration_email_verifications_token_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.registration_email_verifications_token_start_idx",
+        "n|idx|public.registration_email_verifications_token_start_idx",
+        "e|idx|public.registration_email_verifications_token_start_idx",
+        "n|rel|public.registration_email_verifications_token_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.registration_email_verifications",
+        "n|sch|public",
+        "n|col|public.registration_email_verifications.token_start"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "registration_email_verifications",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "email",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "token_start",
+        "type": "char(16)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "token",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "verified_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "registration_email_verifications_email_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"email\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "registration_email_verifications_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "registration_email_verifications_token_start_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registration_email_verifications",
+        "name": "registration_email_verifications_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

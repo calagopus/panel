@@ -7,7 +7,6 @@ import AppIcon from '@/elements/AppIcon.tsx';
 import ContentContainer from '@/elements/containers/ContentContainer.tsx';
 import Copyright from '@/elements/Copyright.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
-import Select from '@/elements/input/Select.tsx';
 import { stepEase, StepMotionProvider } from '@/elements/motion/StepMotion.tsx';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
@@ -16,6 +15,32 @@ import { useGlobalStore } from '@/stores/global.ts';
 import { useRouteDirection } from './AuthMotion.tsx';
 
 let introPlayed = false;
+
+function AuthLanguageSelect({ className = '' }: { className?: string }) {
+  const { t, language, setLanguage } = useTranslations();
+  const settings = useGlobalStore((state) => state.settings);
+  const languages = useGlobalStore((state) => state.languages);
+
+  if (!settings.user.allowChangingLanguage || languages.length <= 1) return null;
+
+  return (
+    <label className={`flex items-center justify-center gap-1.5 text-xs text-muted-foreground ${className}`}>
+      <FontAwesomeIcon icon={faGlobe} size='sm' aria-hidden='true' />
+      <select
+        aria-label={t('common.form.language', {})}
+        value={language}
+        onChange={(event) => setLanguage(event.target.value)}
+        className='max-w-40 cursor-pointer bg-transparent text-xs text-muted-foreground outline-none'
+      >
+        {languages.map((language) => (
+          <option key={language} value={language} className='bg-background text-foreground'>
+            {new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export interface Props {
   title?: string;
@@ -40,9 +65,7 @@ function AuthWrapper(props: Props) {
 
   const { title, registry, children, layout = 'default' } = modifiedProps;
 
-  const { t, language, setLanguage } = useTranslations();
   const settings = useGlobalStore((state) => state.settings);
-  const languages = useGlobalStore((state) => state.languages);
   const authRegistry = window.extensionContext.extensionRegistry.pages.auth;
   const containerRef = useRef<HTMLDivElement>(null);
   const { getParent } = useCurrentWindow();
@@ -85,22 +108,9 @@ function AuthWrapper(props: Props) {
             props={modifiedProps}
           />
 
-          <div className='flex w-full max-w-sm flex-col items-center gap-3 font-sans'>
-            {settings.user.allowChangingLanguage && languages.length > 1 && (
-              <Select
-                className='w-full [&_input]:!border-[var(--border)] [&_input]:!bg-background [&_input]:!text-[var(--foreground)] [&_svg]:!text-muted-foreground'
-                size='xs'
-                aria-label={t('common.form.language', {})}
-                leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
-                data={languages.map((language) => ({
-                  label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
-                  value: language,
-                }))}
-                value={language}
-                onChange={(value) => value && setLanguage(value)}
-              />
-            )}
+          <div className='flex w-full max-w-sm flex-col items-center gap-2 font-sans'>
             <Copyright className='text-center text-sm [&_a]:!font-sans [&_a]:!text-muted-foreground' />
+            <AuthLanguageSelect />
           </div>
 
           <ExtensionSlot components={authRegistry.appendedComponents} name='auth-appended' />
@@ -148,20 +158,7 @@ function AuthWrapper(props: Props) {
                 props={modifiedProps}
               />
 
-              {settings.user.allowChangingLanguage && languages.length > 1 && (
-                <Select
-                  className='mt-4'
-                  size='xs'
-                  aria-label={t('common.form.language', {})}
-                  leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' />}
-                  data={languages.map((language) => ({
-                    label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
-                    value: language,
-                  }))}
-                  value={language}
-                  onChange={(value) => value && setLanguage(value)}
-                />
-              )}
+              <AuthLanguageSelect className='mt-4' />
 
               <Copyright className='mt-4 text-sm' />
             </m.div>

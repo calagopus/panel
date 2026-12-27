@@ -27,6 +27,8 @@ export function authRoutes(router: Router) {
   const guest = { guest: true };
   // login attempts waiting for their second factor
   const confirmations = new Map<string, string>();
+  const registrationCodes = new Map<string, { created: string; attempts: number }>();
+  const registrationTokens = new Map<string, { email: string; created: string }>();
 
   const confirming = ({ db, body }: Context): Row => {
     const user = db.users.find((entry) => entry.uuid === confirmations.get(body.confirmation_token));
@@ -89,12 +91,71 @@ export function authRoutes(router: Router) {
   }
 
   router.post(
+    '/api/auth/register/email',
+    (ctx) => {
+      const { db, body } = ctx;
+      if (!db.settings.app.registration_enabled) throw new HttpError(403, 'registration is disabled');
+      const email = String(body.email ?? '').toLowerCase();
+      if (db.users.some((user) => user.email.toLowerCase() === email)) {
+        throw new HttpError(409, 'user with email already exists');
+      }
+
+      const pending = registrationCodes.get(email);
+      if (pending && isRecent(pending.created, 1)) throw new HttpError(429, 'a code was already sent recently');
+      for (const [key, value] of registrationTokens) {
+        if (value.email === email) registrationTokens.delete(key);
+      }
+      registrationCodes.set(email, { created: now(), attempts: 0 });
+      sendMail(email, `your registration code is ${MOCK_CODE}`);
+    },
+    guest,
+  );
+
+  router.post(
+    '/api/auth/register/verify-email',
+    (ctx) => {
+      const email = String(ctx.body.email ?? '').toLowerCase();
+      const pending = registrationCodes.get(email);
+      if (!pending || !isRecent(pending.created, 10)) throw new HttpError(400, 'invalid or expired code');
+      if (ctx.body.code !== MOCK_CODE) {
+        pending.attempts += 1;
+        if (pending.attempts >= 5) registrationCodes.delete(email);
+        throw new HttpError(400, 'invalid or expired code');
+      }
+
+      const registrationToken = token(72);
+      registrationTokens.set(registrationToken, { email, created: now() });
+      registrationCodes.delete(email);
+      return { registration_token: registrationToken };
+    },
+    guest,
+  );
+
+  router.post(
     '/api/auth/register',
     (ctx) => {
       const { db, body } = ctx;
       if (!db.settings.app.registration_enabled) throw new HttpError(403, 'registration is disabled');
-      const { captcha: _, ...data } = body;
-      const user = db.createUser({ ...data, email_verified: !db.settings.app.email_verification_required });
+      const { captcha: _, registration_token: registrationToken, ...data } = body;
+      let emailVerified = !db.settings.app.email_verification_required;
+      const emailVerificationAvailable = db.settings.mail_mode.type !== 'none';
+      const initialRegistration = db.users.length === 0;
+
+      if (emailVerificationAvailable && !initialRegistration && !registrationToken) {
+        throw new HttpError(400, 'email verification is required');
+      }
+
+      if (registrationToken) {
+        const pending = registrationTokens.get(registrationToken);
+        if (!pending || pending.email !== String(data.email).toLowerCase() || !isRecent(pending.created, 15)) {
+          throw new HttpError(400, 'invalid or expired registration token');
+        }
+        emailVerified = true;
+        registrationTokens.delete(registrationToken);
+        registrationCodes.delete(pending.email);
+      }
+
+      const user = db.createUser({ ...data, email_verified: emailVerified });
       if (!user.email_verified) sendVerification(ctx, user);
       return login(ctx, user);
     },

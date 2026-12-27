@@ -190,6 +190,13 @@ impl Default for ExtensionEmailTemplateBuilder {
                     default_enabled: true,
                 },
                 EmailTemplate {
+                    identifier: "registration_code",
+                    available_variables: vec!["email", "code"],
+                    default_subject: "{{ settings.app.name }} - {{ vars.subject }}",
+                    default_content: include_str!("../../../mails/registration_code.html"),
+                    default_enabled: true,
+                },
+                EmailTemplate {
                     identifier: "session_created",
                     available_variables: vec!["user", "ip", "user_agent", "sessions_link"],
                     default_subject: "{{ settings.app.name }} - {{ vars.subject }}",
@@ -521,6 +528,7 @@ mod tests {
                 "account_created",
                 "email_verification",
                 "password_reset",
+                "registration_code",
                 "two_factor_code",
             ]
         );
