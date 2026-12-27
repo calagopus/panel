@@ -187,7 +187,7 @@ impl RegistrationEmailVerification {
         .fetch_optional(database.write())
         .await?;
 
-        row.map(|row| row.try_get("uuid")).transpose()
+        Ok(row.map(|row| row.try_get("uuid")).transpose()?)
     }
 
     pub async fn delete_by_uuid(
