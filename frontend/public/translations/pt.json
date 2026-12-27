@@ -1097,7 +1097,7 @@
         },
         "finished": {
           "title": "Instalação concluída!",
-          "subtitle": "Seu painel Calagopus está pronto para ser usado",
+          "subtitle": "Seu painel Regex está pronto para ser usado",
           "setupTitle": "O que estabelecemos",
           "items": {
             "account": "Conta de administrador",
@@ -1791,7 +1791,7 @@
                   "emailVerificationRequired": "Exigir verificação de e-mail",
                   "emailVerificationRequiredDescription": "Novos usuários devem confirmar seu endereço de e-mail antes de usarem o painel. Requer um servidor de e-mail configurado.",
                   "telemetryEnabled": "Habilitar telemetria",
-                  "telemetryEnabledDescription": "Permita que Calagopus colete dados de uso limitados e anônimos para ajudar a melhorar o aplicativo.",
+                  "telemetryEnabledDescription": "Permita que Regex colete dados de uso limitados e anônimos para ajudar a melhorar o aplicativo.",
                   "registrationEnabled": "Habilitar Cadastro",
                   "passwordLoginEnabled": "Habilitar Login por Senha",
                   "passwordLoginEnabledDescription": "Permite que os usuários façam login com um nome de usuário e senha. Desativar isso, deixa os provedores OAuth e as chaves de segurança como as únicas entradas, além de parar o registro local, redefinições de senha e autenticação de senha SFTP."

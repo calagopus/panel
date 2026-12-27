@@ -935,7 +935,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Velkommen til Calagopus",
+          "title": "Velkommen til Regex",
           "subtitle": "Lad os få dit game server management-system op at køre!",
           "wizardIntro": "Denne opsætningsguide fører dig igennem:",
           "steps": {
@@ -1061,7 +1061,7 @@
         },
         "finished": {
           "title": "Opsætning fuldført!",
-          "subtitle": "Dit Calagopus-panel er klar til brug",
+          "subtitle": "Dit Regex-panel er klar til brug",
           "setupTitle": "Det, vi har sat op",
           "items": {
             "account": "Administratorkonto",
@@ -1867,7 +1867,7 @@
                   "emailVerificationRequired": "Kræv e-mailbekræftelse",
                   "emailVerificationRequiredDescription": "Nye brugere skal bekræfte deres e-mailadresse, før de kan bruge panelet. Kræver en konfigureret mail-transport.",
                   "telemetryEnabled": "Aktivér telemetri",
-                  "telemetryEnabledDescription": "Tillad Calagopus at indsamle begrænsede og anonyme brugsdata for at hjælpe med at forbedre applikationen.",
+                  "telemetryEnabledDescription": "Tillad Regex at indsamle begrænsede og anonyme brugsdata for at hjælpe med at forbedre applikationen.",
                   "registrationEnabled": "Aktivér registrering"
                 },
                 "enum": {
@@ -1890,7 +1890,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Bekræft deaktivering af telemetri",
-                    "content": "Er du sikker på, at du vil deaktivere telemetri? Telemetri hjælper os med at forbedre Calagopus via anonyme brugsdata. Deaktiveres telemetri, bliver der ikke sendt nogen data."
+                    "content": "Er du sikker på, at du vil deaktivere telemetri? Telemetri hjælper os med at forbedre Regex via anonyme brugsdata. Deaktiveres telemetri, bliver der ikke sendt nogen data."
                   },
                   "enableRegistration": {
                     "title": "Bekræft aktivering af registrering"

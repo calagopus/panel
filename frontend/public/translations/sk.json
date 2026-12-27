@@ -519,7 +519,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Vitajte v Calagopus",
+          "title": "Vitajte v Regex",
           "subtitle": "Poďme spustiť váš systém správy herného servera!",
           "wizardIntro": "Tento sprievodca nastavením vás prevedie:",
           "steps": {
@@ -641,7 +641,7 @@
         },
         "finished": {
           "title": "Nastavenie je dokončené!",
-          "subtitle": "Váš panel Calagopus je pripravený na použitie",
+          "subtitle": "Váš panel Regex je pripravený na použitie",
           "setupTitle": "Čo sme nastavili",
           "items": {
             "account": "Účet správcu",
@@ -1277,7 +1277,7 @@
                   "sessionDurationSeconds": "Trvanie relácie (sekundy)",
                   "twoFactorRequirement": "Požiadavka dvojfaktorového overenia",
                   "telemetryEnabled": "Povoliť telemetriu",
-                  "telemetryEnabledDescription": "Umožní Calagopusu zhromažďovať obmedzené a anonymné údaje o používaní, ktoré pomôžu zlepšiť aplikáciu.",
+                  "telemetryEnabledDescription": "Umožní Regexu zhromažďovať obmedzené a anonymné údaje o používaní, ktoré pomôžu zlepšiť aplikáciu.",
                   "registrationEnabled": "Povoliť registráciu"
                 },
                 "enum": {
@@ -1296,7 +1296,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Potvrdiť vypnutie telemetrie",
-                    "content": "Naozaj chcete zakázať telemetriu? Telemetria nám pomáha zlepšovať Calagopus poskytovaním anonymných údajov o používaní. Vypnutím telemetrie zabránite odosielaniu akýchkoľvek údajov."
+                    "content": "Naozaj chcete zakázať telemetriu? Telemetria nám pomáha zlepšovať Regex poskytovaním anonymných údajov o používaní. Vypnutím telemetrie zabránite odosielaniu akýchkoľvek údajov."
                   },
                   "enableRegistration": {
                     "title": "Potvrdiť povolenie registrácie"

@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature or improvement for Calagopus
+description: Suggest a new feature or improvement for Regex
 labels: ["feature"]
 body:
   - type: markdown
@@ -34,7 +34,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: Which part of Calagopus does this relate to?
+      description: Which part of Regex does this relate to?
       options:
         - Frontend / UI
         - Backend / API

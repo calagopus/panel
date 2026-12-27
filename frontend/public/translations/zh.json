@@ -920,7 +920,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "歡迎使用 Calagopus",
+          "title": "歡迎使用 Regex",
           "subtitle": "讓我們開始設定你的遊戲伺服器管理系統！",
           "wizardIntro": "此設定精靈會引導你完成：",
           "steps": {
@@ -1049,7 +1049,7 @@
         },
         "finished": {
           "title": "設定完成！",
-          "subtitle": "你的 Calagopus 面板已可使用",
+          "subtitle": "你的 Regex 面板已可使用",
           "setupTitle": "我們已設定的內容",
           "items": {
             "account": "管理員帳戶",
@@ -1745,7 +1745,7 @@
                   "sessionDurationSeconds": "工作階段持續時間（秒）",
                   "twoFactorRequirement": "雙因素驗證需求",
                   "telemetryEnabled": "啟用遙測",
-                  "telemetryEnabledDescription": "允許 Calagopus 收集有限且匿名的使用資料以協助改善應用程式。",
+                  "telemetryEnabledDescription": "允許 Regex 收集有限且匿名的使用資料以協助改善應用程式。",
                   "registrationEnabled": "啟用註冊"
                 },
                 "enum": {
@@ -1764,7 +1764,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "確認停用遙測",
-                    "content": "你確定要停用遙測嗎？遙測透過提供匿名使用資料協助我們改善 Calagopus。停用遙測將阻止任何資料被傳送。"
+                    "content": "你確定要停用遙測嗎？遙測透過提供匿名使用資料協助我們改善 Regex。停用遙測將阻止任何資料被傳送。"
                   },
                   "enableRegistration": {
                     "title": "確認啟用註冊"

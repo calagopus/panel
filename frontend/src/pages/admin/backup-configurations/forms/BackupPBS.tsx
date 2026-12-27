@@ -66,7 +66,7 @@ export default function BackupPBS({
       type: 'text',
       name: 'backupIdPrefix',
       label: t('pages.admin.backupConfigurations.tabs.general.page.pbs.form.backupIdPrefix', {}),
-      props: { placeholder: 'calagopus' },
+      props: { placeholder: 'regex' },
     },
     {
       type: 'secret',

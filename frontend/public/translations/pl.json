@@ -623,7 +623,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Witaj w Calagopus",
+          "title": "Witaj w Regex",
           "subtitle": "Ustawmy twój system zarządzania serwerami!",
           "wizardIntro": "Kreator konfiguracji przeprowadzi Cię przez:",
           "steps": {
@@ -755,7 +755,7 @@
         },
         "finished": {
           "title": "Konfiguracja zakończona!",
-          "subtitle": "Twój panel Calagopus jest gotowy do użycia",
+          "subtitle": "Twój panel Regex jest gotowy do użycia",
           "setupTitle": "Co utworzyliśmy",
           "items": {
             "account": "Konto administratora",
@@ -1345,7 +1345,7 @@
                   "sessionDurationSeconds": "Czas trwania sesji (w sekundach)",
                   "twoFactorRequirement": "Wymóg weryfikacji dwuetapowej",
                   "telemetryEnabled": "Włącz telemetrę",
-                  "telemetryEnabledDescription": "Pozwól Calagopus zbierać ograniczone i anonimowe dane użytkowania, aby pomóc w ulepszeniu aplikacji.",
+                  "telemetryEnabledDescription": "Pozwól Regex zbierać ograniczone i anonimowe dane użytkowania, aby pomóc w ulepszeniu aplikacji.",
                   "registrationEnabled": "Włącz rejestrację"
                 },
                 "enum": {
@@ -1364,7 +1364,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Potwierdź wyłączenie telemetrii",
-                    "content": "Czy na pewno chcesz wyłączyć telemetrię? Telemetria pomaga nam ulepszyć Calagopus dostarczając anonimowe dane użytkowania. Wyłączenie telemetrii uniemożliwi wysyłanie jakichkolwiek danych."
+                    "content": "Czy na pewno chcesz wyłączyć telemetrię? Telemetria pomaga nam ulepszyć Regex dostarczając anonimowe dane użytkowania. Wyłączenie telemetrii uniemożliwi wysyłanie jakichkolwiek danych."
                   },
                   "enableRegistration": {
                     "title": "Potwierdź włączenie rejestracji"

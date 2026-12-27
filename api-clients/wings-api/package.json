@@ -6,7 +6,7 @@
     "generate": "pnpm build && cd lib && node --enable-source-maps index"
   },
   "keywords": [],
-  "author": "Calagopus",
+  "author": "Regex",
   "license": "MIT",
   "dependencies": {
     "change-case": "^5.4.4",

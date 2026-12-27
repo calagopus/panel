@@ -1,4 +1,4 @@
-# Contributing to Calagopus Panel
+# Contributing to Regex Panel
 
 Thanks for taking the time to contribute. This document covers how to propose and submit changes; see [DEVELOPMENT.md](./DEVELOPMENT.md) for setting up a local environment.
 

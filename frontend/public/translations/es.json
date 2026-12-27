@@ -1085,7 +1085,7 @@
     "pages": {
       "oobe": {
         "welcome": {
-          "title": "Te damos la bienvenida a Calagopus",
+          "title": "Te damos la bienvenida a Regex",
           "subtitle": "¡Vamos a poner en marcha tu sistema de gestión de servidores de juego!",
           "wizardIntro": "Este asistente de configuración te guiará por:",
           "steps": {
@@ -1217,7 +1217,7 @@
         },
         "finished": {
           "title": "¡Configuración completa!",
-          "subtitle": "Tu panel de Calagopus está listo para usarse",
+          "subtitle": "Tu panel de Regex está listo para usarse",
           "setupTitle": "Lo que hemos configurado",
           "items": {
             "account": "Cuenta de administrador",
@@ -2085,7 +2085,7 @@
                   "emailVerificationRequired": "Requiere verificación de correo electrónico",
                   "emailVerificationRequiredDescription": "Los nuevos usuarios deben confirmar su dirección de correo electrónico antes de poder usar el panel. Requiere un servicio de correo configurado.",
                   "telemetryEnabled": "Habilitar telemetría",
-                  "telemetryEnabledDescription": "Permite a Calagopus recopilar datos de uso limitados y anónimos para ayudar a mejorar la aplicación",
+                  "telemetryEnabledDescription": "Permite a Regex recopilar datos de uso limitados y anónimos para ayudar a mejorar la aplicación",
                   "registrationEnabled": "Habilitar registro",
                   "passwordLoginEnabled": "Habilitar inicio de sesión con contraseña",
                   "passwordLoginEnabledDescription": "Permite a los usuarios iniciar sesión con un nombre de usuario y una contraseña. Si desactivas esta opción, los proveedores de OAuth y las claves de seguridad serán las únicas formas de iniciar sesión, y también se desactivarán el registro de cuentas locales, los restablecimientos de contraseña y la autenticación mediante contraseña en SFTP."
@@ -2116,7 +2116,7 @@
                 "modal": {
                   "disableTelemetry": {
                     "title": "Confirmar la desactivación de la telemetría",
-                    "content": "¿Quieres desactivar la telemetría? La telemetría nos ayuda a mejorar Calagopus mediante datos de uso anónimos. Si desactivas la telemetría, no se enviará ningún dato."
+                    "content": "¿Quieres desactivar la telemetría? La telemetría nos ayuda a mejorar Regex mediante datos de uso anónimos. Si desactivas la telemetría, no se enviará ningún dato."
                   },
                   "enableRegistration": {
                     "title": "Confirmar la activación del registro"

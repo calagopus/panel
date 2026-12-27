@@ -1,4 +1,4 @@
-//! The Calagopus Panel Wings API library.
+//! The Regex Panel Wings API library.
 //!
 //! Used for communicating with the Wings daemon. This library contains
 //! auto-generated code from the OpenAPI specification as well as

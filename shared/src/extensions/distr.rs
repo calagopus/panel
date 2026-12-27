@@ -294,7 +294,7 @@ impl ExtensionDistrFile {
     pub fn parse_from_reader(file: std::fs::File) -> Result<Self, anyhow::Error> {
         let mut zip = zip::ZipArchive::new(Arc::new(file)).map_err(|_| {
             anyhow::anyhow!(
-                "the uploaded file is not a zip archive. calagopus extensions are installed from `.c7s.zip` files."
+                "the uploaded file is not a zip archive. Regex extensions are installed from `.c7s.zip` files."
             )
         })?;
 
@@ -307,14 +307,14 @@ impl ExtensionDistrFile {
             "Metadata.toml",
         )?)
         .map_err(|err| {
-            anyhow::anyhow!("unable to parse `Metadata.toml` in calagopus extension archive: {err}")
+            anyhow::anyhow!("unable to parse `Metadata.toml` in Regex extension archive: {err}")
         })?;
 
         let cargo_toml: CargoToml =
             toml::from_slice(&Self::read_archive_file(&mut zip, "backend/Cargo.toml")?).map_err(
                 |err| {
                     anyhow::anyhow!(
-                        "unable to parse `backend/Cargo.toml` in calagopus extension archive: {err}"
+                        "unable to parse `backend/Cargo.toml` in Regex extension archive: {err}"
                     )
                 },
             )?;
@@ -325,7 +325,7 @@ impl ExtensionDistrFile {
         )?)
         .map_err(|err| {
             anyhow::anyhow!(
-                "unable to parse `frontend/package.json` in calagopus extension archive: {err}"
+                "unable to parse `frontend/package.json` in Regex extension archive: {err}"
             )
         })?;
 
@@ -345,7 +345,7 @@ impl ExtensionDistrFile {
         name: &str,
     ) -> Result<Vec<u8>, anyhow::Error> {
         let mut file = zip.by_name(name).map_err(|_| {
-            anyhow::anyhow!("unable to find file `{name}` in calagopus extension archive.")
+            anyhow::anyhow!("unable to find file `{name}` in Regex extension archive.")
         })?;
         let mut bytes = vec![0; file.size() as usize];
         file.read_exact(&mut bytes)?;
@@ -375,7 +375,7 @@ impl ExtensionDistrFile {
         }
 
         anyhow::anyhow!(
-            "unable to find `Metadata.toml` in the uploaded archive, so it is not a calagopus extension. if you downloaded a zip that contains another zip, extract it first and upload the `.c7s.zip` file from inside it."
+            "unable to find `Metadata.toml` in the uploaded archive, so it is not a Regex extension. if you downloaded a zip that contains another zip, extract it first and upload the `.c7s.zip` file from inside it."
         )
     }
 
@@ -549,38 +549,38 @@ impl ExtensionDistrFile {
 
         let mut package_segments = self.metadata_toml.package_name.split('.');
         let tld_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in calagopus extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
         })?;
         let author_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in calagopus extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
         })?;
         let identifier_segment = package_segments.next().ok_or_else(|| {
-            anyhow::anyhow!("invalid package name in calagopus extension archive. (too few segments, expected 3)")
+            anyhow::anyhow!("invalid package name in Regex extension archive. (too few segments, expected 3)")
         })?;
 
         if package_segments.next().is_some() {
             return Err(anyhow::anyhow!(
-                "invalid package name in calagopus extension archive. (too many segments, expected 3)"
+                "invalid package name in Regex extension archive. (too many segments, expected 3)"
             ));
         }
 
         if tld_segment.len() < 2 || tld_segment.len() > 6 {
             return Err(anyhow::anyhow!(
-                "invalid tld segment `{}` in calagopus extension archive package name.",
+                "invalid tld segment `{}` in Regex extension archive package name.",
                 tld_segment
             ));
         }
 
         if author_segment.len() < 3 || author_segment.len() > 30 {
             return Err(anyhow::anyhow!(
-                "invalid author segment `{}` in calagopus extension archive package name.",
+                "invalid author segment `{}` in Regex extension archive package name.",
                 author_segment
             ));
         }
 
         if identifier_segment.len() < 4 || identifier_segment.len() > 30 {
             return Err(anyhow::anyhow!(
-                "invalid identifier segment `{}` in calagopus extension archive package name.",
+                "invalid identifier segment `{}` in Regex extension archive package name.",
                 identifier_segment
             ));
         }
@@ -588,7 +588,7 @@ impl ExtensionDistrFile {
         for c in tld_segment.chars() {
             if !c.is_ascii_lowercase() {
                 return Err(anyhow::anyhow!(
-                    "invalid character `{c}` in tld segment of calagopus extension archive package name."
+                    "invalid character `{c}` in tld segment of Regex extension archive package name."
                 ));
             }
         }
@@ -596,7 +596,7 @@ impl ExtensionDistrFile {
         for c in author_segment.chars() {
             if !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '-' {
                 return Err(anyhow::anyhow!(
-                    "invalid character `{c}` in author segment of calagopus extension archive package name."
+                    "invalid character `{c}` in author segment of Regex extension archive package name."
                 ));
             }
         }
@@ -604,7 +604,7 @@ impl ExtensionDistrFile {
         for c in identifier_segment.chars() {
             if !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '-' {
                 return Err(anyhow::anyhow!(
-                    "invalid character `{c}` in identifier segment of calagopus extension archive package name."
+                    "invalid character `{c}` in identifier segment of Regex extension archive package name."
                 ));
             }
         }
@@ -612,7 +612,7 @@ impl ExtensionDistrFile {
         for dir in MUST_EXIST_DIRECTORIES {
             if self.zip.by_name(dir).ok().is_none_or(|e| !e.is_dir()) {
                 return Err(anyhow::anyhow!(
-                    "unable to find directory `{dir}` in calagopus extension archive."
+                    "unable to find directory `{dir}` in Regex extension archive."
                 ));
             }
         }
@@ -620,7 +620,7 @@ impl ExtensionDistrFile {
         for file in MUST_EXIST_FILES {
             if self.zip.by_name(file).ok().is_none_or(|e| !e.is_file()) {
                 return Err(anyhow::anyhow!(
-                    "unable to find file `{file}` in calagopus extension archive."
+                    "unable to find file `{file}` in Regex extension archive."
                 ));
             }
         }
@@ -629,7 +629,7 @@ impl ExtensionDistrFile {
             && self.zip.by_name("frontend/src/index.tsx").is_err()
         {
             return Err(anyhow::anyhow!(
-                "unable to find file `frontend/src/index.ts` or `frontend/src/index.tsx` in calagopus extension archive."
+                "unable to find file `frontend/src/index.ts` or `frontend/src/index.tsx` in Regex extension archive."
             ));
         }
 
@@ -642,7 +642,7 @@ impl ExtensionDistrFile {
 
             if !lib_string.contains("pub struct ExtensionStruct") {
                 return Err(anyhow::anyhow!(
-                    "unable to find `pub struct ExtensionStruct` in calagopus extension archive backend/src/lib.rs."
+                    "unable to find `pub struct ExtensionStruct` in Regex extension archive backend/src/lib.rs."
                 ));
             }
         }
@@ -660,7 +660,7 @@ impl ExtensionDistrFile {
 
             if !index_string.contains("export default ") {
                 return Err(anyhow::anyhow!(
-                    "unable to find `export default ` in calagopus extension archive frontend/src/index.ts."
+                    "unable to find `export default ` in Regex extension archive frontend/src/index.ts."
                 ));
             }
         }
@@ -669,7 +669,7 @@ impl ExtensionDistrFile {
             && let Err(err) = self.get_migrations()
         {
             return Err(anyhow::anyhow!(
-                "unable to parse migrations in calagopus extension archive. make sure they are formatted as directories `20260125115245_xxx_xxx/` containing `up.sql` and `down.sql`. {err}"
+                "unable to parse migrations in Regex extension archive. make sure they are formatted as directories `20260125115245_xxx_xxx/` containing `up.sql` and `down.sql`. {err}"
             ));
         }
 

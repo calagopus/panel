@@ -1,13 +1,13 @@
 <div align="center">
 
-![Calagopus Logo](https://calagopus.com/fulllogo.svg)
+![Regex Logo](./frontend/public/regex-wordmark-light.png)
 
-# Calagopus Panel
+# Regex Panel
 
 [![Rust](https://img.shields.io/badge/rust-stable-orange.svg?logo=rust)](https://www.rust-lang.org/)
-[![License](https://img.shields.io/github/license/calagopus/panel?color=blue)](https://github.com/calagopus/panel/blob/main/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/calagopus/panel?color=green)](https://github.com/calagopus/panel/issues)
-![GitHub stars](https://img.shields.io/github/stars/calagopus/panel)
+[![License](https://img.shields.io/github/license/impulseOSS/regex?color=blue)](https://github.com/impulseOSS/regex/blob/main/LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/impulseOSS/regex?color=green)](https://github.com/impulseOSS/regex/issues)
+![GitHub stars](https://img.shields.io/github/stars/impulseOSS/regex)
 [![Discord](https://img.shields.io/discord/1429911351777824892?label=discord&logo=discord&color=5865F2)](https://discord.gg/uSM8tvTxBV)
 [![Crowdin](https://img.shields.io/badge/translate-Crowdin-red?logo=crowdin)](https://crowdin.com/project/calagopus)
 
@@ -15,11 +15,11 @@
 
 </div>
 
-Calagopus is a ground-up reimplementation of [Pterodactyl Panel](https://github.com/pterodactyl/panel) in Rust. It keeps what made the original great - secure, container-based game server management - while aiming for better performance, a refreshed UI, more features, and a cleaner extension model on both the frontend and backend. If you already run Pterodactyl or Pelican, there is a supported migration path.
+Regex is a ground-up reimplementation of [Pterodactyl Panel](https://github.com/pterodactyl/panel) in Rust. It keeps what made the original great - secure, container-based game server management - while aiming for better performance, a refreshed UI, more features, and a cleaner extension model on both the frontend and backend. If you already run Pterodactyl or Pelican, there is a supported migration path.
 
 <div align="center">
 
-![Calagopus dashboard](./README-assets/dashboard.gif)
+![Regex dashboard](./README-assets/dashboard.gif)
 
 </div>
 
@@ -69,12 +69,12 @@ Contributions are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for PR guide
 
 ## Acknowledgments
 
-Calagopus builds on the ideas and ecosystem of [Pterodactyl](https://github.com/pterodactyl/panel) and [Pelican](https://github.com/pelican-dev/panel). Thanks to those projects and their communities.
+Regex builds on the ideas and ecosystem of [Pterodactyl](https://github.com/pterodactyl/panel) and [Pelican](https://github.com/pelican-dev/panel). Thanks to those projects and their communities.
 
 ## License
 
-See [LICENSE](https://github.com/calagopus/panel/blob/main/LICENSE).
+See [LICENSE](https://github.com/impulseOSS/regex/blob/main/LICENSE).
 
 ## Star History
 
-![Star History Chart](https://api.star-history.com/chart?repos=calagopus/panel&type=date&legend=top-left&sealed_token=B2O-QGHUHAa_2R6TXAtmVmA-ASHkIyhBD3Rm6jlD9mOeO9XJsHW0uBvsZ-5zINucUHJPH5c29w8c7lL_2Kr7tb5770-KK58lG2pGrET0ksegRMrP1IEbft05EdOtyO6RAUCo1FCK5gnNscF6lwXhRp5LLQd08n2sZgUisdnct1irxGRvQmzUx9o-Bk4o)
+![Star History Chart](https://api.star-history.com/chart?repos=impulseOSS/regex&type=date&legend=top-left&sealed_token=B2O-QGHUHAa_2R6TXAtmVmA-ASHkIyhBD3Rm6jlD9mOeO9XJsHW0uBvsZ-5zINucUHJPH5c29w8c7lL_2Kr7tb5770-KK58lG2pGrET0ksegRMrP1IEbft05EdOtyO6RAUCo1FCK5gnNscF6lwXhRp5LLQd08n2sZgUisdnct1irxGRvQmzUx9o-Bk4o)

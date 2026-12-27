@@ -24,7 +24,7 @@ const openapi: oas31.OpenAPIObject = JSON.parse(fs.readFileSync('../openapi.json
 setSchemas(openapi.components?.schemas ?? {})
 const output = fs.createWriteStream('../src/lib.rs', { flags: 'w' })
 
-output.write(`//! The Calagopus Panel DB Agent API library.
+output.write(`//! The Regex Panel DB Agent API library.
 //!
 //! Used for communicating with the DB Agent daemon. This library contains
 //! auto-generated code from the OpenAPI specification as well as

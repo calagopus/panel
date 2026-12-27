@@ -181,11 +181,11 @@ impl AppSettingsApp {
     #[cfg(test)]
     pub fn mock() -> Self {
         Self {
-            name: "Calagopus".into(),
-            icon: "/icon.svg".into(),
-            icon_light: None,
-            banner: None,
-            banner_light: None,
+            name: "Regex".into(),
+            icon: "/regex-mark.png".into(),
+            icon_light: Some("/regex-mark-light.png".into()),
+            banner: Some("/regex-wordmark.png".into()),
+            banner_light: Some("/regex-wordmark-light.png".into()),
             url: "http://localhost:8000".into(),
             additional_urls: Vec::new(),
             language: "en".into(),
@@ -215,19 +215,22 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
         Ok(Box::new(AppSettingsApp {
             name: deserializer
                 .take_raw_setting("name")
-                .unwrap_or_else(|| "Calagopus".into()),
+                .unwrap_or_else(|| "Regex".into()),
             icon: deserializer
                 .take_raw_setting("icon")
-                .unwrap_or_else(|| "/icon.svg".into()),
+                .unwrap_or_else(|| "/regex-mark.png".into()),
             icon_light: deserializer
                 .take_raw_setting("icon_light")
-                .and_then(|s| s.into_optional()),
+                .map(|s| s.into_optional())
+                .unwrap_or_else(|| Some("/regex-mark-light.png".into())),
             banner: deserializer
                 .take_raw_setting("banner")
-                .and_then(|s| s.into_optional()),
+                .map(|s| s.into_optional())
+                .unwrap_or_else(|| Some("/regex-wordmark.png".into())),
             banner_light: deserializer
                 .take_raw_setting("banner_light")
-                .and_then(|s| s.into_optional()),
+                .map(|s| s.into_optional())
+                .unwrap_or_else(|| Some("/regex-wordmark-light.png".into())),
             url: deserializer
                 .take_raw_setting("url")
                 .unwrap_or_else(|| "http://localhost:8000".into()),

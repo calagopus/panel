@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug or unexpected behavior in Calagopus
+description: Report a bug or unexpected behavior in Regex
 labels: ["bug"]
 body:
   - type: markdown
@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: What version of Calagopus are you running?
+      description: What version of Regex are you running?
       placeholder: "e.g. 1.0.0"
     validations:
       required: true
