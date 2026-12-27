@@ -7,6 +7,7 @@ import AppIcon from '@/elements/AppIcon.tsx';
 import ContentContainer from '@/elements/containers/ContentContainer.tsx';
 import Copyright from '@/elements/Copyright.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
+import Select from '@/elements/input/Select.tsx';
 import { stepEase, StepMotionProvider } from '@/elements/motion/StepMotion.tsx';
 import { useContainerAutoHeight } from '@/plugins/viewport/useContainerAutoHeight.ts';
 import { useCurrentWindow } from '@/providers/CurrentWindowProvider.tsx';
@@ -24,21 +25,31 @@ function AuthLanguageSelect({ className = '' }: { className?: string }) {
   if (!settings.user.allowChangingLanguage || languages.length <= 1) return null;
 
   return (
-    <label className={`flex items-center justify-center gap-1.5 text-xs text-muted-foreground ${className}`}>
-      <FontAwesomeIcon icon={faGlobe} size='sm' aria-hidden='true' />
-      <select
+    <div className={`flex items-center justify-center ${className}`}>
+      <Select
         aria-label={t('common.form.language', {})}
+        size='xs'
+        variant='unstyled'
+        data={languages.map((language) => ({
+          label: new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language,
+          value: language,
+        }))}
         value={language}
-        onChange={(event) => setLanguage(event.target.value)}
-        className='max-w-40 cursor-pointer bg-transparent text-xs text-muted-foreground outline-none'
-      >
-        {languages.map((language) => (
-          <option key={language} value={language} className='bg-background text-foreground'>
-            {new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={(value) => value && setLanguage(value)}
+        leftSection={<FontAwesomeIcon icon={faGlobe} size='sm' aria-hidden='true' />}
+        leftSectionWidth={20}
+        className='w-36'
+        styles={{
+          input: {
+            paddingLeft: 22,
+            paddingRight: 18,
+            color: 'var(--mantine-color-dimmed)',
+            fontSize: 'var(--mantine-font-size-xs)',
+            cursor: 'pointer',
+          },
+        }}
+      />
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@
 
 import '@fontsource-variable/outfit';
 import { useComputedColorScheme } from '@mantine/core';
-import { CircleAlert, KeyRound, X } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import * as React from 'react';
 import { NavLink, useNavigate, useSearchParams } from 'react-router';
 import getDiscoverableSecurityKeyChallenge from '@/api/auth/getDiscoverableSecurityKeyChallenge.ts';
@@ -15,7 +15,6 @@ import postDiscoverableSecurityKeyChallenge from '@/api/auth/postDiscoverableSec
 import postSecurityKeyChallenge from '@/api/auth/postSecurityKeyChallenge.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import { PasswordInput, PasswordInputField } from '@/components/password-input.tsx';
-import { Alert, AlertTitle } from '@/components/ui/alert.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Card, CardContent } from '@/components/ui/card.tsx';
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field.tsx';
@@ -38,6 +37,7 @@ import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
 import { useRelativePageStore } from '@/stores/relativePage.ts';
+import AuthFormAlert from './AuthFormAlert.tsx';
 import { AuthAlerts, authRouteState, useRouteDirection } from './AuthMotion.tsx';
 import AuthWrapper from './AuthWrapper.tsx';
 
@@ -616,20 +616,11 @@ export default function Login() {
         <div className='flex w-full max-w-sm flex-col gap-4'>
           <AuthAlerts error='' onCloseError={() => setErrors((current) => ({ ...current, form: undefined }))} />
           {errors.form && (
-            <Alert variant='destructive' data-slot='login-error' className='pr-10'>
-              <CircleAlert />
-              <AlertTitle>{errors.form}</AlertTitle>
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon'
-                className='absolute right-2 top-2 size-6'
-                aria-label={t('common.alert.dismissError', {})}
-                onClick={() => setErrors((current) => ({ ...current, form: undefined }))}
-              >
-                <X />
-              </Button>
-            </Alert>
+            <AuthFormAlert
+              data-slot='login-error'
+              message={errors.form}
+              onClose={() => setErrors((current) => ({ ...current, form: undefined }))}
+            />
           )}
 
           <div ref={cardRef}>

@@ -1,9 +1,7 @@
-import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { AnimatePresence, m } from 'motion/react';
 import { ReactNode, useState } from 'react';
 import { useLocation } from 'react-router';
 import Card from '@/elements/data-display/Card.tsx';
-import Alert from '@/elements/feedback/Alert.tsx';
 import {
   AnimatedHeight,
   CollapsibleAlert,
@@ -16,6 +14,7 @@ import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useGlobalStore } from '@/stores/global.ts';
+import AuthFormAlert from './AuthFormAlert.tsx';
 
 export interface AuthRouteState {
   authDirection?: StepDirection;
@@ -45,34 +44,30 @@ export function AuthAlerts({ error, onCloseError }: { error: string; onCloseErro
       <AnimatePresence initial={false}>
         {Math.abs(timeOffset) > 5000 && (
           <CollapsibleAlert key='clock'>
-            <Alert icon={faExclamationTriangle} color='yellow' title={t('common.alert.warning', {})}>
-              {t('common.alert.clockOffset', {
+            <AuthFormAlert
+              variant='warning'
+              title={t('common.alert.warning', {})}
+              message={t('common.alert.clockOffset', {
                 offset: String(Math.round(timeOffset / 1000)),
               })}
-            </Alert>
+            />
           </CollapsibleAlert>
         )}
         {![settings.app.url, ...settings.app.additionalUrls].includes(window.location.origin) && (
           <CollapsibleAlert key='url'>
-            <Alert icon={faExclamationTriangle} color='yellow' title={t('common.alert.warning', {})}>
-              {t('pages.auth.alert.urlMismatch', {
+            <AuthFormAlert
+              variant='warning'
+              title={t('common.alert.warning', {})}
+              message={t('pages.auth.alert.urlMismatch', {
                 appUrl: settings.app.url,
                 currentUrl: window.location.origin,
               }).md()}
-            </Alert>
+            />
           </CollapsibleAlert>
         )}
         {error && (
           <CollapsibleAlert key='error'>
-            <Alert
-              icon={faExclamationTriangle}
-              color='red'
-              title={t('common.alert.error', {})}
-              onClose={onCloseError}
-              withCloseButton
-            >
-              {error}
-            </Alert>
+            <AuthFormAlert message={error} onClose={onCloseError} />
           </CollapsibleAlert>
         )}
       </AnimatePresence>
