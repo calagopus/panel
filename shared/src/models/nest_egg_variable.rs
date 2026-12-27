@@ -6,7 +6,7 @@ use garde::Validate;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, postgres::PgRow};
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashMap},
     sync::{Arc, LazyLock},
 };
 use utoipa::ToSchema;
@@ -286,13 +286,14 @@ impl NestEggVariable {
             .try_collect_vec()
     }
 
+    /// The environment variables users may see, mapped to whether their value is secret.
     pub async fn user_viewable_env_variables_by_egg_uuid(
         database: &crate::database::Database,
         egg_uuid: uuid::Uuid,
-    ) -> Result<HashSet<compact_str::CompactString>, crate::database::DatabaseError> {
-        let env_variables: Vec<String> = sqlx::query_scalar(
+    ) -> Result<HashMap<compact_str::CompactString, bool>, crate::database::DatabaseError> {
+        let env_variables: Vec<(String, bool)> = sqlx::query_as(
             r#"
-            SELECT nest_egg_variables.env_variable
+            SELECT nest_egg_variables.env_variable, nest_egg_variables.secret
             FROM nest_egg_variables
             WHERE nest_egg_variables.egg_uuid = $1 AND nest_egg_variables.user_viewable
             "#,
@@ -301,7 +302,10 @@ impl NestEggVariable {
         .fetch_all(database.read())
         .await?;
 
-        Ok(env_variables.into_iter().map(Into::into).collect())
+        Ok(env_variables
+            .into_iter()
+            .map(|(env_variable, secret)| (env_variable.into(), secret))
+            .collect())
     }
 
     #[inline]

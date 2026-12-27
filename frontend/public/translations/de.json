@@ -2708,7 +2708,7 @@
             "unrestrictedAdmin": "Uneingeschränkter Admin"
           },
           "alert": {
-            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Solange dein Konto Administrator ist, kann jeder mit diesem Schlüssel Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos einschließlich deines eigenen ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login und WebAuthn ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
+            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Solange dein Konto Administrator ist, kann jeder mit diesem Schlüssel Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos einschließlich deines eigenen ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login, WebAuthn und die API-URL des Cap-Captchas ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
           },
           "tooltip": {
             "keyStartOnly": "Nur der Anfang des Schlüssels wird angezeigt, der vollständige Schlüssel ist nur einmal nach der (Neu-)Erstellung sichtbar."
@@ -3814,7 +3814,9 @@
                   "frozenDescription": "Eingefrorene Benutzer können keine Änderungen an ihren Account-Informationen vornehmen.",
                   "suspended": "Gesperrt",
                   "suspendedDescription": "Gesperrte Benutzer können das Panel nicht auf sinnvolle Weise nutzen.",
-                  "role": "Rolle"
+                  "role": "Rolle",
+                  "signOut": "Von allen Sitzungen abmelden",
+                  "signOutDescription": "Meldet den Benutzer beim Speichern des neuen Passworts von allen bestehenden Sitzungen ab. Deine eigene aktuelle Sitzung bleibt erhalten."
                 },
                 "modal": {
                   "delete": {
@@ -6107,7 +6109,7 @@
             "viewActivity": "Aktivität anzeigen"
           },
           "alert": {
-            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Jeder mit diesem Schlüssel kann Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login und WebAuthn ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Anders als ein persönlicher API-Schlüssel funktioniert er weiter, wenn der Administrator, der ihn erstellt hat, seine Adminrechte verliert oder gelöscht wird. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
+            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Jeder mit diesem Schlüssel kann Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login, WebAuthn und die API-URL des Cap-Captchas ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Anders als ein persönlicher API-Schlüssel funktioniert er weiter, wenn der Administrator, der ihn erstellt hat, seine Adminrechte verliert oder gelöscht wird. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
           },
           "table": {
             "columns": {

@@ -114,6 +114,8 @@ mod post {
             .fetch_cached(&state.database)
             .await?;
 
+        permissions.can_modify_user(&server.owner)?;
+
         if server.node.uuid != node.uuid && !backup.shared {
             return ApiResponse::error(
                 "database instance does not belong to the same node as the backup",

@@ -279,7 +279,8 @@ impl OAuthProviderMappingType {
     /// role that no longer exists grants nothing. A subuser mapping writes, and with
     /// `revoke_unmatched` deletes, subusers on its server, so it needs the same access to that
     /// server as the client subuser routes. A team member mapping only automates what
-    /// `teams.update` already allows on every team, so it needs that permission.
+    /// `teams.update` already allows, so it needs that permission and a team owner the caller may
+    /// modify.
     pub async fn is_within_permissions_of(
         &self,
         database: &crate::database::Database,
@@ -324,8 +325,11 @@ impl OAuthProviderMappingType {
                     && (!revoke_unmatched
                         || permissions.has_server_permission("subusers.delete").is_ok())
             }
-            OAuthProviderMappingType::TeamMember { .. } => {
+            OAuthProviderMappingType::TeamMember { team_uuid, .. } => {
                 permissions.has_admin_permission("teams.update").is_ok()
+                    && super::team::Team::by_uuid_optional(database, *team_uuid)
+                        .await?
+                        .is_none_or(|team| permissions.can_modify_user(&team.owner).is_ok())
             }
         })
     }

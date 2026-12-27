@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 fn walk_path(
     value: &mut serde_json::Value,
     segments: &[&str],
@@ -89,6 +91,51 @@ pub fn redact_variables<'a>(
             })
         })
         .collect()
+}
+
+/// Drop every variable missing from `viewable_variables` and show the ones it marks as secret as
+/// `true`.
+pub fn redact_variable_map(
+    variables: &mut serde_json::Map<String, serde_json::Value>,
+    viewable_variables: &HashMap<compact_str::CompactString, bool>,
+) {
+    variables.retain(
+        |env_variable, value| match viewable_variables.get(env_variable.as_str()) {
+            Some(secret) => {
+                if *secret {
+                    *value = serde_json::Value::Bool(true);
+                }
+
+                true
+            }
+            None => false,
+        },
+    );
+}
+
+/// The loggable form of a schedule action, where a literal startup variable value shows as `true`
+/// unless its variable is known to be viewable and not secret.
+pub fn redact_schedule_action(
+    action: &wings_api::ScheduleActionInner,
+    viewable_variables: &HashMap<compact_str::CompactString, bool>,
+) -> Result<serde_json::Value, serde_json::Error> {
+    let mut redacted = serde_json::to_value(action)?;
+
+    if let wings_api::ScheduleActionInner::UpdateStartupVariable {
+        env_variable,
+        value: wings_api::ScheduleDynamicParameter::Raw(_),
+        ..
+    } = action
+        && !matches!(
+            env_variable,
+            wings_api::ScheduleDynamicParameter::Raw(env_variable)
+                if viewable_variables.get(env_variable) == Some(&false)
+        )
+    {
+        redact_paths(&mut redacted, &["value"]);
+    }
+
+    Ok(redacted)
 }
 
 #[cfg(test)]
@@ -267,5 +314,72 @@ mod tests {
                 { "env_variable": "MOTD", "value": "" },
             ])
         );
+    }
+
+    fn viewable_variables() -> HashMap<compact_str::CompactString, bool> {
+        HashMap::from([("VERSION".into(), false), ("RCON_PASSWORD".into(), true)])
+    }
+
+    // redact_variable_map
+    #[test]
+    fn redact_variable_map_hides_secrets_and_drops_non_viewable_variables() {
+        let mut value = json!({
+            "VERSION": "1.21.4",
+            "RCON_PASSWORD": "hunter2",
+            "HIDDEN": "internal",
+        });
+
+        redact_variable_map(value.as_object_mut().unwrap(), &viewable_variables());
+
+        assert_eq!(value, json!({ "VERSION": "1.21.4", "RCON_PASSWORD": true }));
+    }
+
+    fn redacted_action(action: serde_json::Value) -> serde_json::Value {
+        redact_schedule_action(
+            &serde_json::from_value(action).unwrap(),
+            &viewable_variables(),
+        )
+        .unwrap()
+    }
+
+    fn update_startup_variable(
+        env_variable: serde_json::Value,
+        value: serde_json::Value,
+    ) -> serde_json::Value {
+        json!({
+            "type": "update_startup_variable",
+            "ignore_failure": false,
+            "env_variable": env_variable,
+            "value": value,
+        })
+    }
+
+    // redact_schedule_action
+    #[test]
+    fn redact_schedule_action_hides_literals_unless_the_target_is_known_to_be_public() {
+        for env_variable in [
+            json!("RCON_PASSWORD"),
+            json!("HIDDEN"),
+            json!({ "variable": "target" }),
+        ] {
+            assert_eq!(
+                redacted_action(update_startup_variable(
+                    env_variable.clone(),
+                    json!("hunter2")
+                )),
+                update_startup_variable(env_variable, json!(true))
+            );
+        }
+    }
+
+    #[test]
+    fn redact_schedule_action_keeps_public_literals_references_and_other_actions() {
+        for action in [
+            update_startup_variable(json!("VERSION"), json!("1.21.4")),
+            update_startup_variable(json!("RCON_PASSWORD"), json!({ "variable": "generated" })),
+            json!({ "type": "send_command", "ignore_failure": false, "command": "say hi" }),
+        ] {
+            assert_eq!(redacted_action(action.clone()), action);
+        }
     }
 }

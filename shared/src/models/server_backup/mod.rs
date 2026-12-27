@@ -16,7 +16,7 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, postgres::PgRow, prelude::Type};
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashMap},
     sync::{Arc, LazyLock},
 };
 use utoipa::ToSchema;
@@ -1820,7 +1820,7 @@ impl IntoApiObject for ServerBackup {
     type ApiObject = ApiServerBackup;
     type ExtraArgs<'a> = (
         Option<retention::ServerBackupRetentionStatus>,
-        Option<&'a HashSet<compact_str::CompactString>>,
+        Option<&'a HashMap<compact_str::CompactString, bool>>,
     );
 
     async fn into_api_object<'a>(
@@ -1837,7 +1837,7 @@ impl IntoApiObject for ServerBackup {
                 .get_mut("variables")
                 .and_then(serde_json::Value::as_object_mut)
         {
-            variables.retain(|env_variable, _| viewable_variables.contains(env_variable.as_str()));
+            crate::censor::redact_variable_map(variables, viewable_variables);
         }
 
         let api_object = finish_extendible!(

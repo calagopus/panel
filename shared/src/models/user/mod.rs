@@ -1001,15 +1001,14 @@ impl User {
     }
 
     pub fn require_two_factor(&self, settings: &crate::settings::AppSettings) -> bool {
-        if let Some(role) = &self.role {
-            role.require_two_factor
-        } else {
-            match settings.app.two_factor_requirement {
+        self.role
+            .as_ref()
+            .is_some_and(|role| role.require_two_factor)
+            || match settings.app.two_factor_requirement {
                 crate::settings::app::TwoFactorRequirement::Admins => self.admin,
                 crate::settings::app::TwoFactorRequirement::AllUsers => true,
                 crate::settings::app::TwoFactorRequirement::None => false,
             }
-        }
     }
 
     /// A stale `email_two_factor_enabled` is ignored once an admin turns the feature off, degrading to
@@ -1838,5 +1837,86 @@ impl IntoAdminApiRefObject for User {
             uuid: self.uuid,
             username: self.username,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::{AppSettings, app::TwoFactorRequirement};
+
+    fn requires_two_factor(
+        panel: TwoFactorRequirement,
+        admin: bool,
+        role_requires: Option<bool>,
+    ) -> bool {
+        let mut settings = AppSettings::mock();
+        settings.app.two_factor_requirement = panel;
+
+        let mut user = User::preview_sample(&settings);
+        user.admin = admin;
+        user.role = role_requires.map(|require_two_factor| {
+            serde_json::from_value(serde_json::json!({
+                "uuid": uuid::Uuid::new_v4(),
+                "name": "role",
+                "description": null,
+                "require_two_factor": require_two_factor,
+                "admin_permissions": [],
+                "server_permissions": [],
+                "created": chrono::NaiveDateTime::default(),
+                "extension_data": [],
+            }))
+            .unwrap()
+        });
+
+        user.require_two_factor(&settings)
+    }
+
+    // require_two_factor
+    #[test]
+    fn a_role_cannot_relax_the_panel_two_factor_requirement() {
+        assert!(requires_two_factor(
+            TwoFactorRequirement::AllUsers,
+            false,
+            Some(false)
+        ));
+        assert!(requires_two_factor(
+            TwoFactorRequirement::Admins,
+            true,
+            Some(false)
+        ));
+    }
+
+    #[test]
+    fn a_role_can_require_two_factor_when_the_panel_does_not() {
+        assert!(requires_two_factor(
+            TwoFactorRequirement::None,
+            false,
+            Some(true)
+        ));
+        assert!(!requires_two_factor(
+            TwoFactorRequirement::None,
+            true,
+            Some(false)
+        ));
+    }
+
+    #[test]
+    fn the_panel_requirement_applies_to_users_without_a_role() {
+        assert!(requires_two_factor(
+            TwoFactorRequirement::AllUsers,
+            false,
+            None
+        ));
+        assert!(requires_two_factor(
+            TwoFactorRequirement::Admins,
+            true,
+            None
+        ));
+        assert!(!requires_two_factor(
+            TwoFactorRequirement::Admins,
+            false,
+            None
+        ));
     }
 }

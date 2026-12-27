@@ -49,6 +49,7 @@ export const adminUserUpdateSchema = z.lazy(() =>
       username: usernameSchema,
       roleUuid: z.string().nullable(),
       password: z.preprocess(nullableString, z.string().min(8).max(512).nullable()),
+      signOut: z.boolean().optional(),
     }),
 );
 
