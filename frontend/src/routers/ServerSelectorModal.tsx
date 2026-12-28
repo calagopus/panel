@@ -19,9 +19,9 @@ import { resolveString } from '@/lib/lazy.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverSchema } from '@/lib/schemas/server/server.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useDefaultServersTab } from '@/plugins/server/useDefaultServersTab.ts';
 import { useServerGroups } from '@/plugins/server/useServerGroups.ts';
 import { SERVER_GROUPS_CONTAINER_ID, useServerGroupsDnd } from '@/plugins/server/useServerGroupsDnd.ts';
-import { useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import serverRoutes from '@/routers/routes/serverRoutes.ts';
 
@@ -179,9 +179,9 @@ export default function ServerSelectorModal() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [startOnGroupedServers] = useStartOnGroupedServers();
+  const [defaultServersTab] = useDefaultServersTab();
 
-  const [activeTab, setActiveTab] = useState<'all' | 'grouped'>(startOnGroupedServers ? 'grouped' : 'all');
+  const [activeTab, setActiveTab] = useState<'all' | 'grouped'>(defaultServersTab === 'grouped' ? 'grouped' : 'all');
 
   const subPath = location.pathname.replace(/^\/server\/[^/]+/, '');
 

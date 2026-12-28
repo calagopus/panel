@@ -26,7 +26,7 @@ import ScrollingText from '@/elements/ScrollingText.tsx';
 import { statusToColor } from '@/lib/domain/server.ts';
 import { serverPowerAction, serverSchema } from '@/lib/schemas/server/server.ts';
 import { useBulkPowerActions } from '@/plugins/server/useBulkPowerActions.ts';
-import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
+import { useIsOtherServersPage } from '@/plugins/server/useIsOtherServersPage.ts';
 import { useServerStats } from '@/plugins/server/useServerStats.ts';
 import { useModalState } from '@/plugins/useModalState.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
@@ -64,7 +64,7 @@ export default function ServerItem({
   const { t } = useTranslations();
   const { user } = useAuth();
   const serverGroups = useUserStore((state) => state.serverGroups);
-  const [serverListShowOthers] = useServerListShowOthers();
+  const isOtherServersPage = useIsOtherServersPage();
 
   const modals = useModalState<'add-group' | 'kill'>();
   const stats = useServerStats(server);
@@ -213,7 +213,7 @@ export default function ServerItem({
                             <FontAwesomeIcon size='sm' icon={faPeopleGroup} className='shrink-0' />
                           </Tooltip>
                         )}
-                        {!serverListShowOthers && serverGroups.every((g) => !g.serverOrder.includes(server.uuid)) && (
+                        {!isOtherServersPage && serverGroups.every((g) => !g.serverOrder.includes(server.uuid)) && (
                           <Tooltip label={t('pages.account.home.tooltip.noGroup', {})}>
                             <FontAwesomeIcon size='sm' icon={faInfoCircle} className='shrink-0' />
                           </Tooltip>

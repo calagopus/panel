@@ -470,9 +470,6 @@ function importLegacyUserSettingsUnsafe() {
       if (!('shortcuts::overrides' in synced) && globalState.shortcutOverrides) {
         syncedImports['shortcuts::overrides'] = globalState.shortcutOverrides;
       }
-      if (!('dashboard::server_list_show_others' in synced) && typeof globalState.serverListShowOthers === 'boolean') {
-        syncedImports['dashboard::server_list_show_others'] = globalState.serverListShowOthers;
-      }
     }
   } catch {
     // ignore
