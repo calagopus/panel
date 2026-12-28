@@ -38,7 +38,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { evaluateMathExpression, getLoadedMath, loadMath } from '@/lib/quickActions/quickActionsMath.ts';
 import { useQuickActionLocation, useQuickActionTerm } from '@/plugins/quick-actions/useQuickActions.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
-import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
+import { useIsOtherServersPage } from '@/plugins/server/useIsOtherServersPage.ts';
 import { checkPermissions } from '@/plugins/usePermissions.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -250,7 +250,7 @@ export function useCoreQuickActionModes(): QuickActionMode[] {
   const serversTerm = useQuickActionTerm(SERVERS_PREFIX);
   const navigationTerm = useQuickActionTerm(NAVIGATION_PREFIX)?.toLowerCase();
 
-  const [showOthers] = useServerListShowOthers();
+  const showOthers = useIsOtherServersPage();
   const mathActive = mathTerm !== null;
   const [math, setMath] = useState(getLoadedMath());
 

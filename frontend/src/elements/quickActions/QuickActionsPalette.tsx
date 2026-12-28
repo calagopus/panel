@@ -31,7 +31,7 @@ import { serverSchema } from '@/lib/schemas/server/server.ts';
 import { useKeyboardShortcuts } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useQuickActionLocation } from '@/plugins/quick-actions/useQuickActions.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
-import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
+import { useIsOtherServersPage } from '@/plugins/server/useIsOtherServersPage.ts';
 import { checkPermissions } from '@/plugins/usePermissions.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -104,7 +104,7 @@ function Palette() {
   const modeProviders = useQuickActionsStore((state) => state.modes);
   const revision = useQuickActionsStore((state) => state.revision);
   const userRouteOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
-  const [showOthers] = useServerListShowOthers();
+  const showOthers = useIsOtherServersPage();
 
   useKeyboardShortcuts({
     global: true,

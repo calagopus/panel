@@ -517,6 +517,12 @@ html:has(.auth-shadcn) {
   border-top-left-radius: 0;
 }
 
+@media (hover: hover) {
+  .sub-navigation:has(> .sub-navigation-list > :first-child:hover) > .sub-navigation-panel {
+    border-top-left-radius: 0;
+  }
+}
+
 :root[data-mantine-color-scheme='light'] {
   --mantine-color-body: #f0eff0;
 

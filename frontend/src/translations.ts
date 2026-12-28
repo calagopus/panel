@@ -1852,9 +1852,6 @@ const baseTranslations = defineTranslations({
             allServers: {
               title: 'All Instances',
               page: {
-                input: {
-                  showOtherUsersServers: "Show other user's instances",
-                },
                 modal: {
                   addToServerGroup: {
                     title: 'Add {server} to Instance Group',
@@ -1862,6 +1859,14 @@ const baseTranslations = defineTranslations({
                       serverGroup: 'Instance Group',
                     },
                   },
+                },
+              },
+            },
+            otherServers: {
+              title: "Other Users' Instances",
+              page: {
+                empty: {
+                  description: 'There are no instances owned by other users.',
                 },
               },
             },
@@ -2051,7 +2056,7 @@ const baseTranslations = defineTranslations({
               title: 'Preferences',
               form: {
                 toastPosition: 'Toast Position',
-                startOnGroupedServers: 'Start on the Grouped Instances page',
+                defaultServersTab: 'Default Instances Tab',
                 redactAddresses: 'Hide instance addresses (best effort, for screen sharing)',
                 animations: 'Enable interface animations',
                 adminLinksAtBottom: 'Show admin links at the bottom of the sidebar',

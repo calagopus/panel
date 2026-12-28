@@ -7,6 +7,7 @@ import { z } from 'zod';
 import installEggs from '@/api/admin/egg-repositories/eggs/installEggs.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import ItemPreviewList, { ItemPreviewRow } from '@/elements/data-display/ItemPreviewList.tsx';
+import FieldActions from '@/elements/input/FieldActions.tsx';
 import NestSelect from '@/elements/input/NestSelect.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -23,7 +24,7 @@ import {
 } from '@/lib/schemas/admin/eggRepositories.ts';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import NestCreateModal from '@/pages/admin/nests/modals/NestCreateModal.tsx';
-import { NestCreateHint } from '@/pages/admin/nests/NestCreateField.tsx';
+import { nestCreateAction } from '@/pages/admin/nests/nestCreateAction.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -92,6 +93,11 @@ export default function EggRepositoryEggInstallModal({
       stack.closeAll();
     }
   }, [props.opened]);
+
+  const selectAddedNest = (nest: z.infer<typeof adminNestSchema>) => {
+    setCreatedNests((prev) => [...prev, nest]);
+    form.setFieldValue('nestUuid', nest.uuid);
+  };
 
   return (
     <Modal.Stack>
@@ -202,7 +208,11 @@ export default function EggRepositoryEggInstallModal({
             />
           )}
 
-          <div className='flex flex-col gap-1'>
+          <FieldActions
+            target='admin.eggRepositories.installNest'
+            actions={[nestCreateAction(t, () => stack.open('nest'))]}
+            onSelect={selectAddedNest}
+          >
             <NestSelect
               withAsterisk
               label={t('common.form.nest', {})}
@@ -211,8 +221,7 @@ export default function EggRepositoryEggInstallModal({
               error={form.errors.nestUuid}
               includeItems={[...(eggRepository?.defaultNest ? [eggRepository.defaultNest] : []), ...createdNests]}
             />
-            <NestCreateHint onClick={() => stack.open('nest')} />
-          </div>
+          </FieldActions>
 
           <FormModalFooter
             submitLabel={t('pages.admin.eggRepositories.tabs.eggs.page.modal.install.button', {
@@ -228,8 +237,7 @@ export default function EggRepositoryEggInstallModal({
       <NestCreateModal
         {...stack.register('nest')}
         onCreated={(nest) => {
-          setCreatedNests((prev) => [...prev, nest]);
-          form.setFieldValue('nestUuid', nest.uuid);
+          selectAddedNest(nest);
           stack.close('nest');
         }}
       />

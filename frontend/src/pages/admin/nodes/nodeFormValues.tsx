@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
+import FieldActions from '@/elements/input/FieldActions.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
@@ -12,7 +13,7 @@ import { getUrlConnectPort, withUrlPort } from '@/lib/network/url.ts';
 import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminLocationSchema } from '@/lib/schemas/admin/locations.ts';
 import { adminNodeSchema, adminNodeUpdateSchema } from '@/lib/schemas/admin/nodes.ts';
-import LocationCreateField from '@/pages/admin/locations/LocationCreateField.tsx';
+import { locationCreateAction } from '@/pages/admin/locations/locationCreateAction.tsx';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -73,7 +74,16 @@ export function useNodeFormFields({
       type: 'custom',
       name: 'locationUuid',
       render: (f) => (
-        <div className='flex flex-col gap-1'>
+        <FieldActions
+          target='admin.nodes.location'
+          actions={[locationCreateAction(t)]}
+          search={locations.search}
+          onSelect={(location) => {
+            locations.invalidate();
+            locations.setSearch(location.name);
+            f.setFieldValue('locationUuid', location.uuid);
+          }}
+        >
           <Select
             withAsterisk
             label={t('common.table.columns.location', {})}
@@ -86,14 +96,7 @@ export function useNodeFormFields({
             key={f.key('locationUuid')}
             {...f.getInputProps('locationUuid')}
           />
-          <LocationCreateField
-            onCreated={(location) => {
-              locations.invalidate();
-              locations.setSearch(location.name);
-              f.setFieldValue('locationUuid', location.uuid);
-            }}
-          />
-        </div>
+        </FieldActions>
       ),
     },
     { type: 'textarea', name: 'description', label: t('common.form.description', {}), rows: 3, colSpan: 'full' },

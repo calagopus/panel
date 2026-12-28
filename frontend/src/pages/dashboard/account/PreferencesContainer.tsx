@@ -9,14 +9,20 @@ import { mappingToSelectData, userToastPositionLabelMapping } from '@/lib/enums.
 import { userToastPosition } from '@/lib/schemas/user.ts';
 import { ANIMATIONS_KEY, useAnimations } from '@/plugins/motion/useAnimations.ts';
 import { REDACT_ADDRESSES_KEY, useRedactAddresses } from '@/plugins/privacy/useRedactAddresses.ts';
-import { START_ON_GROUPED_SERVERS_KEY, useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
+import {
+  DEFAULT_SERVERS_TAB_KEY,
+  type ServersTab,
+  useDefaultServersTab,
+} from '@/plugins/server/useDefaultServersTab.ts';
 import { TOAST_POSITION_KEY, useToastPosition } from '@/plugins/toast/useToastPosition.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export default function PreferencesContainer({ requireTwoFactorActivation }: AccountCardProps) {
   const { t } = useTranslations();
   const [toastPosition, setToastPosition] = useToastPosition();
-  const [startOnGroupedServers, setStartOnGroupedServers] = useStartOnGroupedServers();
+  const [defaultServersTab, setDefaultServersTab] = useDefaultServersTab();
+  const canReadOthers = useAdminCan('servers.read');
   const [redactAddresses, setRedactAddresses] = useRedactAddresses();
   const [animations, setAnimations] = useAnimations();
 
@@ -39,15 +45,20 @@ export default function PreferencesContainer({ requireTwoFactorActivation }: Acc
           value={toastPosition}
           onChange={(value) => value && setToastPosition(value as z.infer<typeof userToastPosition>)}
         />
-        <Switch
+        <Select
           label={
             <>
-              {t('pages.account.account.containers.preferences.form.startOnGroupedServers', {})}&nbsp;
-              <UserSettingScopeMenu settingKey={START_ON_GROUPED_SERVERS_KEY} value={startOnGroupedServers} />
+              {t('pages.account.account.containers.preferences.form.defaultServersTab', {})}&nbsp;
+              <UserSettingScopeMenu settingKey={DEFAULT_SERVERS_TAB_KEY} value={defaultServersTab} />
             </>
           }
-          checked={startOnGroupedServers}
-          onChange={(e) => setStartOnGroupedServers(e.target.checked)}
+          data={[
+            { value: 'all', label: t('pages.account.home.tabs.allServers.title', {}) },
+            { value: 'grouped', label: t('pages.account.home.tabs.groupedServers.title', {}) },
+            ...(canReadOthers ? [{ value: 'others', label: t('pages.account.home.tabs.otherServers.title', {}) }] : []),
+          ]}
+          value={defaultServersTab}
+          onChange={(value) => value && setDefaultServersTab(value as ServersTab)}
         />
         <Switch
           label={

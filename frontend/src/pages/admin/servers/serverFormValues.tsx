@@ -3,9 +3,11 @@ import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { z } from 'zod';
 import type { FieldDef } from '@/elements/form-engine/index.ts';
+import type { FieldActionTargets } from '@/lib/fieldActions.ts';
 import getNodeBandwidth from '@/api/admin/nodes/getNodeBandwidth.ts';
 import getNodeConfig from '@/api/admin/nodes/getNodeConfig.ts';
 import getNodeSystemDirect from '@/api/admin/nodes/system/getNodeSystemDirect.ts';
+import FieldActions from '@/elements/input/FieldActions.tsx';
 import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextArea from '@/elements/input/TextArea.tsx';
@@ -26,8 +28,8 @@ import { fullUserSchema } from '@/lib/schemas/user.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import EggInstallField from './EggInstallField.tsx';
-import OwnerCreateField from './OwnerCreateField.tsx';
+import { eggInstallAction } from './eggInstallAction.ts';
+import { ownerCreateAction } from './ownerCreateAction.tsx';
 
 type TFunc = ReturnType<typeof useTranslations>['t'];
 type ServerCreateFormValues = AdminServerCreateForm;
@@ -37,6 +39,11 @@ type EggsResource = Pick<
   SearchableResource<z.infer<typeof adminEggSchema>>,
   'items' | 'loading' | 'search' | 'setSearch' | 'infiniteScroll'
 >;
+
+interface EggInstallOptions {
+  onClick: () => void;
+  onSelect: (item: FieldActionTargets['admin.servers.egg']) => void;
+}
 
 export type ServerFormMode = 'create' | 'update';
 
@@ -435,7 +442,7 @@ interface ServerAssignmentOptions<T extends ServerEggAssignmentFormValues> {
   selectedNestUuid: string | null;
   setSelectedNestUuid: (uuid: string | null) => void;
   eggNests?: Map<string, z.infer<typeof adminNestSchema>>;
-  onEggInstallClick?: () => void;
+  eggInstall?: EggInstallOptions;
   unreachableNodeUuids?: Set<string>;
   nodeUuid?: string;
   locations?: SearchableResource<z.infer<typeof adminLocationSchema>>;
@@ -480,7 +487,7 @@ function buildServerAssignmentFields<T extends ServerEggAssignmentFormValues>(
     selectedNestUuid,
     setSelectedNestUuid,
     eggNests,
-    onEggInstallClick,
+    eggInstall,
     unreachableNodeUuids,
     nodeUuid,
     locations,
@@ -577,7 +584,15 @@ function buildServerAssignmentFields<T extends ServerEggAssignmentFormValues>(
     type: 'custom',
     name: '_ownerSelect',
     render: (f) => (
-      <div className='flex flex-col gap-1'>
+      <FieldActions
+        target='admin.servers.owner'
+        actions={[ownerCreateAction(t)]}
+        search={users.search}
+        onSelect={(user) => {
+          users.setSearch(user.username);
+          f.setFieldValue('ownerUuid', user.uuid as never);
+        }}
+      >
         <Select
           withAsterisk
           label={t('pages.admin.servers.tabs.general.page.form.owner', {})}
@@ -591,14 +606,7 @@ function buildServerAssignmentFields<T extends ServerEggAssignmentFormValues>(
           key={f.key('ownerUuid')}
           {...f.getInputProps('ownerUuid')}
         />
-        <OwnerCreateField
-          search={users.search}
-          onCreated={(user) => {
-            users.setSearch(user.username);
-            f.setFieldValue('ownerUuid', user.uuid as never);
-          }}
-        />
-      </div>
+      </FieldActions>
     ),
   };
 
@@ -610,31 +618,41 @@ function buildServerAssignmentFields<T extends ServerEggAssignmentFormValues>(
     render: (f) => {
       const eggInputProps = f.getInputProps('eggUuid');
 
+      const select = (
+        <Select
+          withAsterisk
+          label={t('common.form.egg', {})}
+          data={
+            eggNests
+              ? groupEggOptions(eggs.items, eggNests)
+              : eggs.items.map((egg) => ({ label: egg.name, value: egg.uuid }))
+          }
+          searchable
+          searchValue={eggs.search}
+          onSearchChange={eggs.setSearch}
+          infiniteScroll={eggs.infiniteScroll}
+          loading={eggs.loading}
+          disabled={!canReadEggs || (!eggNests && !selectedNestUuid)}
+          key={f.key('eggUuid')}
+          {...eggInputProps}
+          onChange={(value) => {
+            eggInputProps.onChange(value);
+            applyEggDefaults(form, eggs, value);
+          }}
+        />
+      );
+
+      if (!eggInstall) return select;
+
       return (
-        <div className='flex flex-col gap-1'>
-          <Select
-            withAsterisk
-            label={t('common.form.egg', {})}
-            data={
-              eggNests
-                ? groupEggOptions(eggs.items, eggNests)
-                : eggs.items.map((egg) => ({ label: egg.name, value: egg.uuid }))
-            }
-            searchable
-            searchValue={eggs.search}
-            onSearchChange={eggs.setSearch}
-            infiniteScroll={eggs.infiniteScroll}
-            loading={eggs.loading}
-            disabled={!canReadEggs || (!eggNests && !selectedNestUuid)}
-            key={f.key('eggUuid')}
-            {...eggInputProps}
-            onChange={(value) => {
-              eggInputProps.onChange(value);
-              applyEggDefaults(form, eggs, value);
-            }}
-          />
-          {onEggInstallClick && <EggInstallField onClick={onEggInstallClick} />}
-        </div>
+        <FieldActions
+          target='admin.servers.egg'
+          actions={[eggInstallAction(t, eggInstall.onClick)]}
+          search={eggs.search}
+          onSelect={eggInstall.onSelect}
+        >
+          {select}
+        </FieldActions>
       );
     },
   };
@@ -777,7 +795,7 @@ export interface ServerFormFieldsOptions<T extends ServerEggAssignmentFormValues
   eggImages: Record<string, string>;
   nodeUuid: string;
   eggNests?: Map<string, z.infer<typeof adminNestSchema>>;
-  onEggInstallClick?: () => void;
+  eggInstall?: EggInstallOptions;
   locations?: SearchableResource<z.infer<typeof adminLocationSchema>>;
   deploying?: boolean;
 }
@@ -802,7 +820,7 @@ export function useServerFormFields<T extends ServerEggAssignmentFormValues>(opt
     eggImages,
     nodeUuid,
     eggNests,
-    onEggInstallClick,
+    eggInstall,
     locations,
     deploying,
   } = opts;
@@ -866,7 +884,7 @@ export function useServerFormFields<T extends ServerEggAssignmentFormValues>(opt
         selectedNestUuid,
         setSelectedNestUuid,
         eggNests,
-        onEggInstallClick,
+        eggInstall,
         unreachableNodeUuids,
         nodeUuid,
         locations,
@@ -889,7 +907,7 @@ export function useServerFormFields<T extends ServerEggAssignmentFormValues>(opt
       selectedNestUuid,
       setSelectedNestUuid,
       eggNests,
-      onEggInstallClick,
+      eggInstall,
       unreachableNodeUuids,
       nodeUuid,
       locations,

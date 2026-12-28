@@ -10,7 +10,7 @@ import {
   faReply,
   faServer,
 } from '@fortawesome/free-solid-svg-icons';
-import { Suspense, useMemo } from 'react';
+import { type ReactNode, Suspense, useMemo } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import type { ItemProp } from '@/elements/navigation/SubNavigation.tsx';
 import AppIcon from '@/elements/AppIcon.tsx';
@@ -29,6 +29,7 @@ import DashboardAccountLayout, {
 import DashboardActivity from '@/pages/dashboard/activity/DashboardActivity.tsx';
 import DashboardApiKeysCreate from '@/pages/dashboard/api-keys/DashboardApiKeysCreate.tsx';
 import DashboardApiKeysUpdate from '@/pages/dashboard/api-keys/DashboardApiKeysUpdate.tsx';
+import DashboardHome from '@/pages/dashboard/home/DashboardHome.tsx';
 import DashboardHomeAll from '@/pages/dashboard/home/DashboardHomeAll.tsx';
 import DashboardHomeGrouped from '@/pages/dashboard/home/DashboardHomeGrouped.tsx';
 import DashboardOverview from '@/pages/dashboard/overview/DashboardOverview.tsx';
@@ -38,11 +39,18 @@ import DashboardSettingsLayout, {
 import DashboardPlaceholder from '@/pages/dashboard/shell/DashboardPlaceholder.tsx';
 import DashboardTeams from '@/pages/dashboard/teams/DashboardTeams.tsx';
 import DashboardTeamView from '@/pages/dashboard/teams/DashboardTeamView.tsx';
-import { useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
+import { type ServersTab, useDefaultServersTab } from '@/plugins/server/useDefaultServersTab.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import AdminPermissionGuard from '@/routers/guards/AdminPermissionGuard.tsx';
 import accountRoutes from '@/routers/routes/accountRoutes.ts';
 import { useGlobalStore } from '@/stores/global.ts';
+
+const homeElements: Record<ServersTab, ReactNode> = {
+  all: <DashboardHomeAll />,
+  grouped: <DashboardHomeGrouped />,
+  others: <DashboardHomeAll key='others' others />,
+};
 
 const ALWAYS_ROUTED_ACCOUNT_PATHS = ['/', '/security-keys'];
 const coreAccountRouteSet = new Set(accountRoutes);
@@ -75,7 +83,7 @@ function SectionSidebarLinks({ items, baseUrl }: { items: ItemProp[]; baseUrl: s
 export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
   const { t, language } = useTranslations();
   const { user } = useAuth();
-  const [startOnGroupedServers] = useStartOnGroupedServers();
+  const [defaultServersTab] = useDefaultServersTab();
   const routeOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
   const { pathname } = useLocation();
   const accountNavigation = useDashboardAccountNavigation();
@@ -147,7 +155,12 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
     [allAccountRoutes, routeOrder],
   );
 
-  const instancesPath = startOnGroupedServers ? '/instances/grouped' : '/instances';
+  const instancesPath =
+    defaultServersTab === 'grouped'
+      ? '/instances/grouped'
+      : defaultServersTab === 'others'
+        ? '/instances/others'
+        : '/instances';
 
   const extensionSidebarLinks = extensionSidebarItems.map((item, index) => {
     if (!item) return null;
@@ -225,7 +238,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                   end
                   icon={faServer}
                   name={t('pages.account.home.title', {})}
-                  activeMatches={['/instances/grouped', '/all', '/grouped']}
+                  activeMatches={['/instances/grouped', '/instances/others', '/all', '/grouped', '/others']}
                 />
                 <Sidebar.Link to='/billing' end icon={faCreditCard} name={t('pages.account.billing.title', {})} />
 
@@ -282,8 +295,13 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                 <Routes>
                   <Route path='' element={<DashboardOverview />} />
                   <Route path='/overview' element={<DashboardOverview />} />
-                  <Route path='/instances' element={<DashboardHomeAll />} />
-                  <Route path='/instances/grouped' element={<DashboardHomeGrouped />} />
+                  <Route element={<DashboardHome />}>
+                    <Route path='/instances' element={homeElements.all} />
+                    <Route path='/instances/grouped' element={homeElements.grouped} />
+                    <Route element={<AdminPermissionGuard permission='servers.read' />}>
+                      <Route path='/instances/others' element={homeElements.others} />
+                    </Route>
+                  </Route>
                   <Route
                     path='/billing'
                     element={
@@ -295,6 +313,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                   />
                   <Route path='/all' element={<Navigate to='/instances' replace />} />
                   <Route path='/grouped' element={<Navigate to='/instances/grouped' replace />} />
+                  <Route path='/others' element={<Navigate to='/instances/others' replace />} />
                   <Route path='/activity' element={<DashboardActivity />} />
                   <Route path='/settings/activity' element={<Navigate to='/activity' replace />} />
                   <Route path='/account/*' element={<DashboardAccountLayout />} />
