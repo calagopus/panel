@@ -36,7 +36,7 @@ function TeamMembership({ team }: { team: Team & { membership: NonNullable<Team[
 
   return (
     <>
-      <TeamLeaveModal team={team} {...modals.bind('leave')} onLeft={() => navigate('/account/teams')} />
+      <TeamLeaveModal team={team} {...modals.bind('leave')} onLeft={() => navigate('/teams')} />
 
       <TitleCard title={t('pages.account.teams.tabs.general.membership.title', {})} icon={faCog}>
         <Stack>

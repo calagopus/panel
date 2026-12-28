@@ -75,9 +75,7 @@ export default function TeamRow({ team }: { team: z.infer<typeof userTeamSchema>
         registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.teamContextMenu}
         registryProps={{ team }}
       >
-        <TableData>
-          {pending ? team.name : <TableLink to={`/account/teams/${team.uuid}`}>{team.name}</TableLink>}
-        </TableData>
+        <TableData>{pending ? team.name : <TableLink to={`/teams/${team.uuid}`}>{team.name}</TableLink>}</TableData>
 
         <TableData>{team.owner.username}</TableData>
 

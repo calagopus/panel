@@ -41,6 +41,7 @@ type SubNavigationProps<P = unknown> = {
   items: ItemProp[];
   hideWhenSingle?: boolean;
   children?: ReactNode;
+  showTabs?: boolean;
 } & ({ registry: SubNavigationRegistry<P>; registryProps: P } | { registry?: never; registryProps?: never });
 
 function useVisibleItems(items: ItemProp[]): ItemProp[] {
@@ -204,6 +205,7 @@ function SubNavigation<P>({
   registry,
   registryProps,
   children,
+  showTabs = true,
 }: SubNavigationProps<P>) {
   const { t } = useTranslations();
   const location = useLocation();
@@ -223,10 +225,10 @@ function SubNavigation<P>({
   }, [baseItems, registry, registryProps]);
 
   const visibleItems = useVisibleItems(items);
-  const tabsShown = !hideWhenSingle || visibleItems.length > 1;
+  const tabsShown = showTabs && (!hideWhenSingle || visibleItems.length > 1);
   const pathItems = items.filter((item) => item.path);
 
-  useSubNavigationQuickActions(baseUrl, visibleItems, tabsShown, depth);
+  useSubNavigationQuickActions(baseUrl, visibleItems, showTabs ? tabsShown : true, depth);
 
   const activeItem =
     items

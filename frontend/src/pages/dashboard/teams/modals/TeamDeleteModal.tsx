@@ -28,7 +28,7 @@ export default function TeamDeleteModal({ team, ...props }: Props) {
 
     setForce(false);
     props.onClose();
-    navigate('/account/teams');
+    navigate('/teams');
   };
 
   return (

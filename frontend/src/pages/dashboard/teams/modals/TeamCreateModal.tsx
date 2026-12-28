@@ -30,7 +30,7 @@ export default function TeamCreateModal(props: ModalProps) {
         success: t('pages.account.teams.modal.createTeam.toast.created', {}),
         invalidate: [queryKeys.user.teams.all()],
       });
-      navigate(`/account/teams/${team.uuid}/presets`);
+      navigate(`/teams/${team.uuid}/presets`);
     },
   });
 

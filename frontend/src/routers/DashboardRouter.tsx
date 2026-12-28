@@ -1,21 +1,43 @@
-import { faArrowUpRightFromSquare, faGraduationCap, faServer } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowUpRightFromSquare,
+  faBriefcase,
+  faCompass,
+  faCreditCard,
+  faCog,
+  faHouse,
+  faLifeRing,
+  faPeopleGroup,
+  faReply,
+  faServer,
+} from '@fortawesome/free-solid-svg-icons';
 import { Suspense, useMemo } from 'react';
-import { NavLink, Route, Routes } from 'react-router';
+import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import type { ItemProp } from '@/elements/navigation/SubNavigation.tsx';
 import AppIcon from '@/elements/AppIcon.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import ScreenBlock from '@/elements/feedback/ScreenBlock.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Container from '@/elements/layout/Container.tsx';
-import ServerSwitcher from '@/elements/navigation/ServerSwitcher.tsx';
 import Sidebar from '@/elements/navigation/Sidebar.tsx';
 import QuickActionsTrigger from '@/elements/quickActions/QuickActionsTrigger.tsx';
-import { isAdmin } from '@/lib/auth/permissions.ts';
 import { resolveString } from '@/lib/lazy.ts';
 import { getAccessibleRoutePaths, to } from '@/lib/routes.ts';
+import DashboardAccountLayout, {
+  useDashboardAccountNavigation,
+} from '@/pages/dashboard/account/DashboardAccountLayout.tsx';
+import DashboardActivity from '@/pages/dashboard/activity/DashboardActivity.tsx';
+import DashboardApiKeysCreate from '@/pages/dashboard/api-keys/DashboardApiKeysCreate.tsx';
+import DashboardApiKeysUpdate from '@/pages/dashboard/api-keys/DashboardApiKeysUpdate.tsx';
 import DashboardHomeAll from '@/pages/dashboard/home/DashboardHomeAll.tsx';
 import DashboardHomeGrouped from '@/pages/dashboard/home/DashboardHomeGrouped.tsx';
-import { useAdminLinksAtBottom } from '@/plugins/navigation/useAdminLinksAtBottom.ts';
+import DashboardOverview from '@/pages/dashboard/overview/DashboardOverview.tsx';
+import DashboardSettingsLayout, {
+  useDashboardSettingsNavigation,
+} from '@/pages/dashboard/settings/DashboardSettingsLayout.tsx';
+import DashboardPlaceholder from '@/pages/dashboard/shell/DashboardPlaceholder.tsx';
+import DashboardTeams from '@/pages/dashboard/teams/DashboardTeams.tsx';
+import DashboardTeamView from '@/pages/dashboard/teams/DashboardTeamView.tsx';
 import { useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -23,13 +45,44 @@ import accountRoutes from '@/routers/routes/accountRoutes.ts';
 import { useGlobalStore } from '@/stores/global.ts';
 
 const ALWAYS_ROUTED_ACCOUNT_PATHS = ['/', '/security-keys'];
+const coreAccountRouteSet = new Set(accountRoutes);
+
+function LegacyTeamRedirect() {
+  const params = useParams();
+  const { search, hash } = useLocation();
+  const id = params.id ?? '';
+  const rest = params['*'];
+
+  return <Navigate to={`/teams/${id}${rest ? `/${rest}` : ''}${search}${hash}`} replace />;
+}
+
+function SectionSidebarLinks({ items, baseUrl }: { items: ItemProp[]; baseUrl: string }) {
+  return items.map((item) => {
+    if (!item.path) return null;
+
+    return (
+      <Sidebar.Link
+        key={item.path}
+        to={to(item.path, baseUrl)}
+        end={item.end ?? true}
+        icon={item.icon}
+        name={resolveString(item.name)}
+      />
+    );
+  });
+}
 
 export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
   const { t, language } = useTranslations();
   const { user } = useAuth();
   const [startOnGroupedServers] = useStartOnGroupedServers();
-  const [adminLinksAtBottom] = useAdminLinksAtBottom();
   const routeOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
+  const { pathname } = useLocation();
+  const accountNavigation = useDashboardAccountNavigation();
+  const settingsNavigation = useDashboardSettingsNavigation();
+  const isAccountSection = pathname === '/account' || pathname.startsWith('/account/');
+  const isSettingsSection = pathname === '/settings' || pathname.startsWith('/settings/');
+  const isSectionSidebar = isAccountSection || isSettingsSection;
 
   const allAccountRoutes = useMemo(() => {
     const routes = [...accountRoutes, ...window.extensionContext.extensionRegistry.routes.accountRoutes];
@@ -40,6 +93,11 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
 
     return routes;
   }, []);
+
+  const extensionAccountRoutes = useMemo(
+    () => allAccountRoutes.filter((route) => !coreAccountRouteSet.has(route)),
+    [allAccountRoutes],
+  );
 
   const sidebarItems = useMemo(() => {
     if (!routeOrder) {
@@ -71,14 +129,58 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
       .filter(Boolean);
   }, [routeOrder, allAccountRoutes, language]);
 
+  const extensionSidebarItems = useMemo(
+    () =>
+      sidebarItems.filter((item) => {
+        if (!item) return false;
+        if (item.type === 'route') {
+          const route = item.route;
+          return !!route && !accountRoutes.some((coreRoute) => coreRoute.path === route.path);
+        }
+        return item.type === 'redirect';
+      }),
+    [sidebarItems],
+  );
+
   const accessibleRoutePaths = useMemo(
     () => getAccessibleRoutePaths(allAccountRoutes, routeOrder),
     [allAccountRoutes, routeOrder],
   );
 
-  const adminLink = isAdmin(user) && (
-    <Sidebar.Link to='/admin' end icon={faGraduationCap} name={t('pages.account.admin.title', {})} />
-  );
+  const instancesPath = startOnGroupedServers ? '/instances/grouped' : '/instances';
+
+  const extensionSidebarLinks = extensionSidebarItems.map((item, index) => {
+    if (!item) return null;
+
+    if (item.type === 'divider') {
+      return <Sidebar.Divider key={`extension-divider-${index}`} label={item.label} />;
+    }
+
+    if (item.type === 'redirect') {
+      return (
+        <Sidebar.Link
+          key={`extension-redirect-${index}`}
+          to={item.destination}
+          icon={faArrowUpRightFromSquare}
+          customIcon={item.icon}
+          name={item.name}
+        />
+      );
+    }
+
+    const { route } = item;
+    return (
+      <Sidebar.Link
+        key={route.path}
+        to={to(route.path, '/account')}
+        end={route.exact}
+        icon={route.icon}
+        customIcon={item.icon}
+        name={resolveString(route.name)}
+        activeMatches={route.activeMatches}
+      />
+    );
+  });
 
   return (
     <div className='lg:flex h-full'>
@@ -86,68 +188,76 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
         <Sidebar
           header={
             <>
-              <NavLink to='/' className='w-full'>
+              <NavLink to='/overview' className='w-full'>
                 <AppIcon />
               </NavLink>
               {!user?.suspended && (
                 <>
                   <QuickActionsTrigger />
                   <div className='mt-2' />
-                  <Sidebar.Link
-                    to='/'
-                    end
-                    icon={faServer}
-                    name={t('pages.account.home.title', {})}
-                    activeMatches={['/grouped', '/all']}
-                  />
-                  {!adminLinksAtBottom && adminLink}
-                  <Sidebar.Divider />
+                  {isSectionSidebar && (
+                    <>
+                      <Sidebar.Link to='/overview' end icon={faReply} name={t('common.button.back', {})} />
+                      <Sidebar.Divider />
+                    </>
+                  )}
                 </>
               )}
             </>
           }
-          footer={
-            <>
-              {!user?.suspended && <ServerSwitcher className='mb-2' />}
-              {!user?.suspended && adminLinksAtBottom && adminLink && <div className='mb-2'>{adminLink}</div>}
-              <Sidebar.Footer />
-            </>
-          }
+          footer={<Sidebar.Footer />}
         >
           {!user?.suspended &&
-            sidebarItems.map((item, index) => {
-              if (!item) return null;
-
-              if (item.type === 'divider') {
-                return <Sidebar.Divider key={`divider-${index}`} label={item.label} />;
-              }
-
-              if (item.type === 'redirect') {
-                return (
-                  <Sidebar.Link
-                    key={`redirect-${index}`}
-                    to={item.destination}
-                    icon={faArrowUpRightFromSquare}
-                    customIcon={item.icon}
-                    name={item.name}
-                  />
-                );
-              }
-
-              const { route } = item;
-
-              return (
+            (isSectionSidebar ? (
+              isAccountSection ? (
+                <>
+                  <SectionSidebarLinks items={accountNavigation} baseUrl='/account' />
+                  {extensionSidebarLinks}
+                </>
+              ) : (
+                <SectionSidebarLinks items={settingsNavigation} baseUrl='/settings' />
+              )
+            ) : (
+              <>
+                <Sidebar.Link to='/overview' end icon={faHouse} name={t('pages.account.overview.title', {})} />
                 <Sidebar.Link
-                  key={route.path}
-                  to={to(route.path, '/account')}
-                  end={route.exact}
-                  icon={route.icon}
-                  customIcon={item.icon}
-                  name={resolveString(route.name)}
-                  activeMatches={route.activeMatches}
+                  to={instancesPath}
+                  end
+                  icon={faServer}
+                  name={t('pages.account.home.title', {})}
+                  activeMatches={['/instances/grouped', '/all', '/grouped']}
                 />
-              );
-            })}
+                <Sidebar.Link to='/billing' end icon={faCreditCard} name={t('pages.account.billing.title', {})} />
+
+                <Sidebar.Divider />
+
+                <Sidebar.Link
+                  to='/teams'
+                  end
+                  icon={faPeopleGroup}
+                  name={t('pages.account.teams.title', {})}
+                  activeMatches={['/teams/*']}
+                />
+                <Sidebar.Link to='/explore' end icon={faCompass} name={t('pages.account.explore.title', {})} />
+                <Sidebar.Link
+                  to='/activity'
+                  end
+                  icon={faBriefcase}
+                  name={t('pages.account.activity.title', {})}
+                  activeMatches={['/account/activity']}
+                />
+                <Sidebar.Link
+                  to='/settings'
+                  end
+                  icon={faCog}
+                  name={t('pages.account.settings.title', {})}
+                  activeMatches={['/settings/*']}
+                />
+                <Sidebar.Link to='/support' end icon={faLifeRing} name={t('pages.account.support.title', {})} />
+
+                {extensionSidebarLinks}
+              </>
+            ))}
         </Sidebar>
       )}
 
@@ -170,10 +280,59 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
 
               <Suspense fallback={<Spinner.Centered />}>
                 <Routes>
-                  <Route path='' element={startOnGroupedServers ? <DashboardHomeGrouped /> : <DashboardHomeAll />} />
-                  <Route path='/all' element={<DashboardHomeAll />} />
-                  <Route path='/grouped' element={<DashboardHomeGrouped />} />
-                  {allAccountRoutes
+                  <Route path='' element={<DashboardOverview />} />
+                  <Route path='/overview' element={<DashboardOverview />} />
+                  <Route path='/instances' element={<DashboardHomeAll />} />
+                  <Route path='/instances/grouped' element={<DashboardHomeGrouped />} />
+                  <Route
+                    path='/billing'
+                    element={
+                      <DashboardPlaceholder
+                        title={t('pages.account.billing.title', {})}
+                        description={t('pages.account.billing.description', {})}
+                      />
+                    }
+                  />
+                  <Route path='/all' element={<Navigate to='/instances' replace />} />
+                  <Route path='/grouped' element={<Navigate to='/instances/grouped' replace />} />
+                  <Route path='/activity' element={<DashboardActivity />} />
+                  <Route path='/settings/activity' element={<Navigate to='/activity' replace />} />
+                  <Route path='/account/*' element={<DashboardAccountLayout />} />
+                  <Route path='/settings/*' element={<DashboardSettingsLayout />} />
+                  <Route path='/teams' element={<DashboardTeams />} />
+                  <Route path='/teams/:id/*' element={<DashboardTeamView />} />
+                  <Route
+                    path='/explore'
+                    element={
+                      <DashboardPlaceholder
+                        title={t('pages.account.explore.title', {})}
+                        description={t('pages.account.explore.description', {})}
+                      />
+                    }
+                  />
+                  <Route
+                    path='/support'
+                    element={
+                      <DashboardPlaceholder
+                        title={t('pages.account.support.title', {})}
+                        description={t('pages.account.support.description', {})}
+                      />
+                    }
+                  />
+
+                  <Route
+                    path='/account/command-snippets'
+                    element={<Navigate to='/settings/command-snippets' replace />}
+                  />
+                  <Route path='/account/sessions' element={<Navigate to='/settings/sessions' replace />} />
+                  <Route path='/account/shortcuts' element={<Navigate to='/settings/shortcuts' replace />} />
+                  <Route path='/account/activity' element={<Navigate to='/activity' replace />} />
+                  <Route path='/account/teams' element={<Navigate to='/teams' replace />} />
+                  <Route path='/account/teams/:id/*' element={<LegacyTeamRedirect />} />
+                  <Route path='/account/api-keys/create' element={<DashboardApiKeysCreate />} />
+                  <Route path='/account/api-keys/update' element={<DashboardApiKeysUpdate />} />
+
+                  {extensionAccountRoutes
                     .filter((route) => !route.filter || route.filter())
                     .filter(
                       (route) =>
@@ -184,6 +343,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                     .map(({ path, element: Element }) => (
                       <Route key={path} path={`/account/${path}`.replace('//', '/')} element={<Element />} />
                     ))}
+
                   <Route
                     path='*'
                     element={

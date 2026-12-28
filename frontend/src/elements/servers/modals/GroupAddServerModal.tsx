@@ -50,7 +50,7 @@ export default function GroupAddServerModal({ serverGroup, onServerAdded, ...pro
         props.onClose();
         addToast(
           t('pages.account.home.tabs.groupedServers.page.modal.addServerToGroup.toast.added', {
-            servers: tItem('server', serversToAdd.length),
+            servers: tItem('instance', serversToAdd.length),
           }),
           'success',
         );
@@ -68,7 +68,7 @@ export default function GroupAddServerModal({ serverGroup, onServerAdded, ...pro
     >
       <ServerMultiSelect
         withAsterisk
-        label={t('common.form.servers', {})}
+        label={t('common.form.instances', {})}
         exclude={serverGroup.serverOrder}
         withOthersSwitch
         value={selectedServers}

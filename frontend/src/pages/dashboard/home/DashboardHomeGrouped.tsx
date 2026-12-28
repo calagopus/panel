@@ -45,7 +45,7 @@ export default function DashboardHomeGrouped() {
   const limit = useAccountLimit({
     setting: 'maxServerGroupCount',
     total: serverGroups.length,
-    itemKey: 'serverGroup',
+    itemKey: 'instanceGroup',
   });
 
   const onBulkAction = async (action: z.infer<typeof serverPowerAction>) => {

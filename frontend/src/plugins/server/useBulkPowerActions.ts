@@ -37,7 +37,7 @@ export function useBulkPowerActions() {
     if (failed === 0) {
       addToast(
         t('common.bulkActions.success', {
-          items: tItem('server', successful),
+          items: tItem('instance', successful),
           action: t(`common.bulkActions.verb.${actionPastTense}`, {}),
         }),
         'success',
@@ -45,8 +45,8 @@ export function useBulkPowerActions() {
     } else {
       addToast(
         t('common.bulkActions.partial', {
-          successfulItems: tItem('server', successful),
-          failedItems: tItem('server', failed),
+          successfulItems: tItem('instance', successful),
+          failedItems: tItem('instance', failed),
           action: t(`common.bulkActions.verb.${actionPastTense}`, {}),
         }),
         'warning',

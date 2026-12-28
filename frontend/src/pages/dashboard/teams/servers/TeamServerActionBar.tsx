@@ -38,7 +38,7 @@ export default function TeamServerActionBar({
         icon={faLinkSlash}
         color='red'
         items={servers}
-        itemKey='server'
+        itemKey='instance'
         verb={t('common.bulkActions.verb.detached', {})}
         request={(server) => detachTeamServer(team.uuid, server.uuid)}
         onFinished={() => {
@@ -53,7 +53,7 @@ export default function TeamServerActionBar({
         confirm={{
           title: t('pages.account.teams.tabs.servers.modal.detachServers.title', {}),
           content: t('pages.account.teams.tabs.servers.modal.detachServers.content', {
-            servers: tItem('server', servers.length),
+            servers: tItem('instance', servers.length),
           }).md(),
           preview: {
             getKey: (server) => server.uuid,
