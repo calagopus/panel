@@ -9,6 +9,7 @@ import installEgg from '@/api/admin/egg-repositories/eggs/installEgg.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
+import FieldActions from '@/elements/input/FieldActions.tsx';
 import NestSelect from '@/elements/input/NestSelect.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -26,7 +27,7 @@ import {
 import { adminEggSchema } from '@/lib/schemas/admin/eggs.ts';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import NestCreateModal from '@/pages/admin/nests/modals/NestCreateModal.tsx';
-import { NestCreateHint } from '@/pages/admin/nests/NestCreateField.tsx';
+import { nestCreateAction } from '@/pages/admin/nests/nestCreateAction.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -134,6 +135,11 @@ export default function EggRepositoryCatalogModal({
   const selectNest = (next: Nest | null) => {
     setChosenNest(next);
     form.setFieldValue('nestUuid', next?.uuid ?? '');
+  };
+
+  const selectAddedNest = (added: Nest) => {
+    setCreatedNests((prev) => [...prev, added]);
+    selectNest(added);
   };
 
   return (
@@ -306,7 +312,11 @@ export default function EggRepositoryCatalogModal({
                     }).md()}
                   </Text>
                 ) : (
-                  <div className='flex flex-col gap-1'>
+                  <FieldActions
+                    target='admin.eggRepositories.installNest'
+                    actions={[nestCreateAction(t, () => stack.open('nest'))]}
+                    onSelect={selectAddedNest}
+                  >
                     <NestSelect
                       withAsterisk
                       label={t('common.form.nest', {})}
@@ -315,8 +325,7 @@ export default function EggRepositoryCatalogModal({
                       error={form.errors.nestUuid}
                       includeItems={[...(defaultNest ? [defaultNest] : []), ...createdNests]}
                     />
-                    <NestCreateHint onClick={() => stack.open('nest')} />
-                  </div>
+                  </FieldActions>
                 )}
               </Stack>
             )}
@@ -333,8 +342,7 @@ export default function EggRepositoryCatalogModal({
         <NestCreateModal
           {...stack.register('nest')}
           onCreated={(created) => {
-            setCreatedNests((prev) => [...prev, created]);
-            selectNest(created);
+            selectAddedNest(created);
             stack.close('nest');
           }}
         />
