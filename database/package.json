@@ -21,14 +21,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.4.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "1.0.0-rc.5",
-    "drizzle-orm": "1.0.0-rc.5",
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "esbuild": "^0.28.2",
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0",
-    "typescript": "^7.0.2"
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=24.0.0",
