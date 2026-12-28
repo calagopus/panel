@@ -31,6 +31,7 @@ import { fileModelUri } from '@/lib/editor/fileModelUri.ts';
 import { registerHoconLanguage, registerTomlLanguage } from '@/lib/editor/monaco.ts';
 import { readFileDraft, removeFileDraft } from '@/lib/files/fileDrafts.ts';
 import { isMarkdownFile } from '@/lib/files/files.ts';
+import { inPageEditorEngine } from '@/lib/files/vscode.ts';
 import FileRevisionsDrawer from '@/pages/server/files/drawers/FileRevisionsDrawer.tsx';
 import { addEditorSaveAction } from '@/pages/server/files/editor/addEditorSaveAction.ts';
 import FileEditorSettings from '@/pages/server/files/editor/FileEditorSettings.tsx';
@@ -200,7 +201,7 @@ export default function FileTreeEditorTabContent({
   const writable = selection.writable && !compressed;
   const collab = useFileCollab({
     enabled: selection.action === 'edit' && selection.primary && !compressed && !loading && loadError === null,
-    engine: editorEngine,
+    engine: inPageEditorEngine(editorEngine),
     filePath,
     restoreContent:
       canUpdate && writable ? (restoreContent ?? initialDraftContentRef.current ?? restoreOnConnect) : undefined,
@@ -246,7 +247,7 @@ export default function FileTreeEditorTabContent({
   const canSave =
     canEdit &&
     revisionComparison?.previousRevisionId === undefined &&
-    (!revisionComparison || editorEngine === 'monaco');
+    (!revisionComparison || editorEngine !== 'pierre');
 
   useEffect(() => {
     collabActiveRef.current = collab.active;

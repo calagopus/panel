@@ -1,10 +1,13 @@
-import { faChevronDown, faCode, faServer } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown, faCode, faGlobe, faServer } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { basename, dirname } from 'pathe';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import Button from '@/elements/buttons/Button.tsx';
 import { ServerCan } from '@/elements/Can.tsx';
 import ContextMenu from '@/elements/overlays/ContextMenu.tsx';
 import { vscodeConnectUrl } from '@/lib/files/files.ts';
+import { vscodeEditorUrl } from '@/lib/files/vscode.ts';
 import { openUrl } from '@/lib/network/url.ts';
 import { CORE_QUICK_ACTION_CATEGORIES } from '@/lib/quickActions/coreQuickActions.tsx';
 import { useQuickActions } from '@/plugins/quick-actions/useQuickActions.ts';
@@ -19,8 +22,10 @@ export default function FileConnectButton({ file }: { file?: string }) {
   const { t } = useTranslations();
   const { user } = useAuth();
   const server = useServerStore((state) => state.server);
-  const { vscodeUriScheme, openModal, doOpenModal, doCloseModal } = useFileManager(
+  const navigate = useNavigate();
+  const { browsingDirectory, vscodeUriScheme, openModal, doOpenModal, doCloseModal } = useFileManager(
     useShallow((state) => ({
+      browsingDirectory: state.browsingDirectory,
       vscodeUriScheme: state.vscodeUriScheme,
       openModal: state.openModal,
       doOpenModal: state.doOpenModal,
@@ -31,6 +36,10 @@ export default function FileConnectButton({ file }: { file?: string }) {
   const canReadContent = useServerCan('files.read-content');
 
   const sftpUrl = `sftp://${user!.username}.${server.uuidShort}@${server.sftpHost}:${server.sftpPort}`;
+  const openVscodeWeb = () =>
+    navigate(
+      vscodeEditorUrl(server.uuidShort, file ? dirname(file) : browsingDirectory, file ? basename(file) : undefined),
+    );
   const vscodeUrl = vscodeConnectUrl(vscodeUriScheme, server.uuid, file);
 
   useQuickActions([
@@ -51,6 +60,15 @@ export default function FileConnectButton({ file }: { file?: string }) {
       icon: faCode,
       permission: 'files.read-content',
       perform: () => openUrl(vscodeUrl),
+    },
+    {
+      id: 'files.openVscodeWeb',
+      category: CORE_QUICK_ACTION_CATEGORIES.page,
+      label: () => t('pages.server.files.quickAction.openVscodeWeb', {}),
+      keywords: ['vscode', 'editor'],
+      icon: faGlobe,
+      permission: 'files.read-content',
+      perform: openVscodeWeb,
     },
   ]);
 
@@ -82,6 +100,14 @@ export default function FileConnectButton({ file }: { file?: string }) {
               icon: faCode,
               label: t('pages.server.files.button.connectVscode', {}),
               onClick: () => openUrl(vscodeUrl),
+              color: 'gray',
+              canAccess: canReadContent,
+            },
+            {
+              type: 'action',
+              icon: faGlobe,
+              label: t('pages.server.files.button.openVscodeWeb', {}),
+              onClick: openVscodeWeb,
               color: 'gray',
               canAccess: canReadContent,
             },

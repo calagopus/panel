@@ -26,7 +26,9 @@ export function extensionVariables(): Plugin {
 
     transformIndexHtml: {
       order: 'post',
-      async handler(html) {
+      async handler(html, { path: pagePath }) {
+        if (pagePath !== '/index.html') return;
+
         const backend = await fetchBackendExtensionVariables();
         if (!backend) return html;
 

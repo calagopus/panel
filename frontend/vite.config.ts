@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, normalizePath } from 'vite';
+import { defineConfig, normalizePath, type Rolldown } from 'vite';
 import dynamicPublicDirectory from 'vite-multiple-assets';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { bootSpinner } from './vite-plugins/boot-spinner.ts';
@@ -18,6 +18,7 @@ import { iconReplacements } from './vite-plugins/icon-replacements.ts';
 import { precompressAssets } from './vite-plugins/precompress.ts';
 import { themeBoot } from './vite-plugins/theme-boot.ts';
 import { translationsPlugin } from './vite-plugins/translations.ts';
+import { vscodeExtension } from './vite-plugins/vscode-extension.ts';
 
 const pakoInflateUmd = normalizePath(
   path.join(
@@ -28,6 +29,19 @@ const pakoInflateUmd = normalizePath(
 const svgCountryFlagsDir = normalizePath(
   path.join(path.dirname(fileURLToPath(import.meta.resolve('svg-country-flags/package.json'))), 'svg'),
 );
+
+const onLog: Rolldown.RolldownOptions['onLog'] = (level, log, defaultHandler) => {
+  if (log.code === 'IMPORT_IS_UNDEFINED' && log.message?.includes('rrule/dist/esm/index.js')) {
+    return;
+  }
+
+  // only imported when running in node
+  if (log.message?.includes('"node:fs/promises" has been externalized') && log.message.includes('/@vscode/diff/')) {
+    return;
+  }
+
+  defaultHandler(level, log);
+};
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -57,6 +71,7 @@ export default defineConfig(({ mode }) => ({
     bootSpinner(),
     themeBoot(),
     extensionVariables(),
+    vscodeExtension(),
     viteStaticCopy({
       targets: [
         {
@@ -72,7 +87,8 @@ export default defineConfig(({ mode }) => ({
       limitKb: 1024,
       // monaco is loaded on demand and can't be split meaningfully further
       ignoreModules: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?monaco-editor\//,
-      ignoreAssets: /^assets\/(editor|css|html|json|ts)\.worker-/,
+      ignoreAssets: /^assets\/(editor|css|html|json|ts|extensionHost)\.worker-/,
+      ignoreChunks: /^assets\/workbench\./,
     }),
     mode === 'ci' && precompressAssets(),
   ],
@@ -96,19 +112,18 @@ export default defineConfig(({ mode }) => ({
     cssCodeSplit: true,
     reportCompressedSize: mode === 'ci',
     rolldownOptions: {
+      input: {
+        index: path.resolve(import.meta.dirname, 'index.html'),
+        vscode: path.resolve(import.meta.dirname, 'vscode.html'),
+      },
       experimental: {
         lazyBarrel: true,
       },
       checks: {
         pluginTimings: false,
+        largeBarrelModules: false,
       },
-      onLog(level, log, defaultHandler) {
-        if (log.code === 'IMPORT_IS_UNDEFINED' && log.message?.includes('rrule/dist/esm/index.js')) {
-          return;
-        }
-
-        defaultHandler(level, log);
-      },
+      onLog,
       output: {
         entryFileNames: 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',
@@ -128,7 +143,7 @@ export default defineConfig(({ mode }) => ({
             },
             {
               name: 'xterm',
-              test: /node_modules\/@xterm\//,
+              test: (id: string) => /node_modules\/@xterm\//.test(id) && !/@xterm\+[^/]*-beta\./.test(id),
               priority: 15,
             },
             {
@@ -197,6 +212,9 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
+  },
+  worker: {
+    rolldownOptions: { onLog },
   },
   server: {
     proxy: {

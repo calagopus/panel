@@ -7069,6 +7069,7 @@
             "connect": "Verbinden",
             "connectSftp": "über SFTP",
             "connectVscode": "über VS Code",
+            "openVscodeWeb": "in VS Code im Browser",
             "open": "Öffnen",
             "openInNewTab": "In neuem Tab öffnen",
             "openInPopup": "In Popup öffnen",
@@ -7126,6 +7127,7 @@
             "exitBackup": "Backup-Ansicht verlassen",
             "connectSftp": "Über SFTP verbinden",
             "connectVscode": "In VS Code öffnen",
+            "openVscodeWeb": "In VS Code im Browser öffnen",
             "cancelPaste": "Ausstehendes Kopieren oder Verschieben abbrechen",
             "downloadSelection": "Auswahl herunterladen",
             "copySelection": "Auswahl kopieren",
@@ -7191,6 +7193,9 @@
             "readOnly": "Dieses Verzeichnis ist schreibgeschützt",
             "noPermission": "Du hast keine Berechtigung, Dateien hochzuladen",
             "blockedSubtitle": "Abgelegte Dateien werden nicht hochgeladen"
+          },
+          "vscode": {
+            "back": "Zurück zu den Dateien"
           },
           "settings": {
             "clickOnce": "Klicke einmal auf eine Datei oder ein Verzeichnis, um es zu öffnen",

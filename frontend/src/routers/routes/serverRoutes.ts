@@ -40,6 +40,7 @@ const PopoutConsole = lazy(() => import('@/pages/server/console/PopoutConsole.ts
 const ServerResourceHistory = lazy(() => import('@/pages/server/console/history/ServerResourceHistory.tsx'));
 const ServerCrashes = lazy(() => import('@/pages/server/console/crashes/ServerCrashes.tsx'));
 const ServerFilesEditor = lazy(() => import('@/pages/server/files/editor/FileEditor.tsx'));
+const VscodeEditor = lazy(() => import('@/pages/server/files/vscode/VscodeEditor.tsx'));
 const FileRevisionDiff = lazy(() => import('@/pages/server/files/editor/FileRevisionDiff.tsx'));
 const DatabaseInstanceView = lazy(() => import('@/pages/server/databases/instances/DatabaseInstanceView.tsx'));
 
@@ -95,6 +96,12 @@ const routes: ServerRouteDefinition[] = [
     path: '/files/sqlite',
     element: FileSqliteQuery,
     permission: 'files.query-raw',
+  },
+  {
+    name: undefined,
+    path: '/files/vscode',
+    element: VscodeEditor,
+    permission: 'files.read-content',
   },
   {
     name: undefined,

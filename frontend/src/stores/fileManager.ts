@@ -4,6 +4,7 @@ import { createRef, RefObject, startTransition } from 'react';
 import { z } from 'zod';
 import { create, StoreApi } from 'zustand';
 import { createContext } from 'zustand-utils';
+import type { EditorEngine } from '@/lib/files/vscode.ts';
 import type { FileMoveGroup } from '@/pages/server/files/list/fileMove.ts';
 import type { TrashItemConflict } from '@/pages/server/files/trash/entry/trashItems.ts';
 import { getEmptyPaginationSet, getHttpStatus, httpErrorToHuman } from '@/api/axios.ts';
@@ -153,8 +154,8 @@ export interface FileManagerStore {
   setEditorLineOverflow: (state: boolean) => void;
   editorFontSize: number;
   setEditorFontSize: (size: number) => void;
-  editorEngine: 'monaco' | 'pierre';
-  setEditorEngine: (engine: 'monaco' | 'pierre') => void;
+  editorEngine: EditorEngine;
+  setEditorEngine: (engine: EditorEngine) => void;
   editorPreviewTabs: boolean;
   setEditorPreviewTabs: (state: boolean) => void;
   markdownPreviewMode: MarkdownPreviewMode;
@@ -258,7 +259,7 @@ const userSettingFields: {
   },
   editorEngine: {
     key: 'file_manager::editor_engine',
-    schema: z.enum(['monaco', 'pierre']),
+    schema: z.enum(['monaco', 'pierre', 'vscode']),
     fallback: () => (window.matchMedia('(pointer: coarse)').matches ? 'pierre' : 'monaco'),
   },
   editorPreviewTabs: { key: 'file_manager::editor_preview_tabs', schema: booleanSchema, fallback: () => true },

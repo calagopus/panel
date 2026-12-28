@@ -7117,6 +7117,7 @@ const baseTranslations = defineTranslations({
             connect: 'Connect',
             connectSftp: 'via SFTP',
             connectVscode: 'via VS Code',
+            openVscodeWeb: 'in VS Code for the browser',
             open: 'Open',
             openInNewTab: 'Open in New Tab',
             openInPopup: 'Open in Popup',
@@ -7174,6 +7175,7 @@ const baseTranslations = defineTranslations({
             exitBackup: 'Exit Backup Browsing',
             connectSftp: 'Connect via SFTP',
             connectVscode: 'Open in VS Code',
+            openVscodeWeb: 'Open in VS Code for the Browser',
             cancelPaste: 'Cancel Pending Copy or Move',
             downloadSelection: 'Download Selection',
             copySelection: 'Copy Selection',
@@ -7239,6 +7241,9 @@ const baseTranslations = defineTranslations({
             readOnly: 'This directory is read-only',
             noPermission: 'You do not have permission to upload files',
             blockedSubtitle: 'Dropped files will not be uploaded',
+          },
+          vscode: {
+            back: 'Back to Files',
           },
           settings: {
             clickOnce: 'Click once to open file or folder',

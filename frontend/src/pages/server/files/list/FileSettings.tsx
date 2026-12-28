@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import Checkbox from '@/elements/input/Checkbox.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import UserSettingScopeMenu from '@/elements/UserSettingScopeMenu.tsx';
+import EditorEngineSelect from '@/pages/server/files/EditorEngineSelect.tsx';
 import SettingsPopover from '@/pages/server/files/SettingsPopover.tsx';
 import { useFileManager } from '@/providers/FileManagerProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -99,6 +100,7 @@ export default function FileSettings() {
         checked={alwaysOverwrite}
         onChange={(e) => setAlwaysOverwrite(e.target.checked)}
       />
+      <EditorEngineSelect />
       <TextInput
         label={t('pages.server.files.settings.vscodeUriScheme', {})}
         value={vscodeUriScheme}

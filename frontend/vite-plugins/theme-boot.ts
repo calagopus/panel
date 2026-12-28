@@ -36,7 +36,9 @@ export function themeBoot(): Plugin {
       this.emitFile({ type: 'asset', fileName, source });
     },
 
-    transformIndexHtml() {
+    transformIndexHtml(_html, { path: pagePath }) {
+      if (pagePath !== '/index.html') return;
+
       return [{ tag: 'script', attrs: { src: `/${buildThemeBoot().fileName}` }, injectTo: 'head-prepend' }];
     },
   };

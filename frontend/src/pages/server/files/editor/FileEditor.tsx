@@ -1,7 +1,7 @@
 import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { join } from 'pathe';
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { createSearchParams, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { createSearchParams, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { FileEditorActionContext } from 'shared/src/registries/pages/server/files';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -19,6 +19,7 @@ import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { type OnMount } from '@/lib/editor/monacoLoader.ts';
 import { readFileDraft, removeFileDraft } from '@/lib/files/fileDrafts.ts';
+import { canOpenInVscode, inPageEditorEngine, vscodeEditorUrl } from '@/lib/files/vscode.ts';
 import { isActiveWindow } from '@/plugins/quick-actions/useKeyboardShortcuts.ts';
 import { useBlocker } from '@/plugins/useBlocker.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -28,6 +29,7 @@ import { FileManagerProvider, useFileManager } from '@/providers/FileManagerProv
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
+import { readUserSettingField } from '@/stores/fileManager.ts';
 import { useServerStore } from '@/stores/server.ts';
 import FileRevisionsDrawer from '../drawers/FileRevisionsDrawer.tsx';
 import FileBreadcrumbs from '../FileBreadcrumbs.tsx';
@@ -134,7 +136,7 @@ function FileEditorComponent() {
       browsingPrimaryFilesystem &&
       !compressed &&
       contentReady,
-    engine: editorEngine === 'pierre' ? 'pierre' : 'monaco',
+    engine: inPageEditorEngine(editorEngine),
     filePath: fileName && browsingDirectory ? join(browsingDirectory, fileName) : '',
     restoreContent: canUpdate && writable ? handoffContent : undefined,
     onRestoreContent: () => setHandoffContent(undefined),
@@ -311,6 +313,13 @@ function FileEditorComponent() {
     minHeightFraction: 0.6,
     deps: [loading, getParent, params.action, fileName, markdownPreviewMode],
   });
+
+  useEffect(() => {
+    if (editorEngine !== 'vscode' || windowId || params.action !== 'edit' || !fileName) return;
+    if (!canOpenInVscode(browsingDirectory, compressed)) return;
+
+    navigate(vscodeEditorUrl(server.uuidShort, browsingDirectory, fileName));
+  }, [editorEngine]);
 
   const saveShortcutRef = useRef(() => void 0);
 
@@ -716,13 +725,31 @@ function FileEditorComponent() {
 export default function FileEditor() {
   const params = useParams<'action'>();
   const [searchParams] = useSearchParams();
-  const serverUuid = useServerStore((state) => state.server.uuid);
+  const location = useLocation();
+  const { id: windowId } = useCurrentWindow();
+  const { uuid: serverUuid, uuidShort } = useServerStore((state) => state.server);
   const documentKey = JSON.stringify([
     serverUuid,
     params.action,
     searchParams.get('directory'),
     searchParams.get('file'),
   ]);
+
+  const directory = searchParams.get('directory') || '/';
+  const file = searchParams.get('file');
+  const [vscodePreferred] = useState(() => readUserSettingField('editorEngine') === 'vscode');
+
+  if (
+    vscodePreferred &&
+    file &&
+    params.action === 'edit' &&
+    !windowId &&
+    !location.state &&
+    canOpenInVscode(directory, searchParams.get('compressed') === 'true')
+  ) {
+    return <Navigate to={vscodeEditorUrl(uuidShort, directory, file)} replace />;
+  }
+
   return (
     <FileManagerProvider key={documentKey}>
       <FileEditorComponent />

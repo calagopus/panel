@@ -1,9 +1,9 @@
 import { useShallow } from 'zustand/react/shallow';
 import Checkbox from '@/elements/input/Checkbox.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
-import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import UserSettingScopeMenu from '@/elements/UserSettingScopeMenu.tsx';
+import EditorEngineSelect from '@/pages/server/files/EditorEngineSelect.tsx';
 import SettingsPopover from '@/pages/server/files/SettingsPopover.tsx';
 import { useFileManager } from '@/providers/FileManagerProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -25,7 +25,6 @@ export default function FileEditorSettings() {
     setEditorMinimap,
     setEditorLineOverflow,
     setEditorFontSize,
-    setEditorEngine,
     setVscodeUriScheme,
   } = useFileManager(
     useShallow((state) => ({
@@ -37,7 +36,6 @@ export default function FileEditorSettings() {
       setEditorMinimap: state.setEditorMinimap,
       setEditorLineOverflow: state.setEditorLineOverflow,
       setEditorFontSize: state.setEditorFontSize,
-      setEditorEngine: state.setEditorEngine,
       setVscodeUriScheme: state.setVscodeUriScheme,
     })),
   );
@@ -48,7 +46,7 @@ export default function FileEditorSettings() {
       registry={window.extensionContext.extensionRegistry.pages.server.files.fileEditorSettings}
       keyPrefix='files-editorSettings'
     >
-      {editorEngine === 'monaco' && (
+      {editorEngine !== 'pierre' && (
         <Checkbox
           label={
             <span className='inline-flex items-center gap-1'>
@@ -89,16 +87,7 @@ export default function FileEditorSettings() {
         restoreOnEmptyBlur
         onChange={(value) => value !== '' && setEditorFontSize(Number(value) || EDITOR_FONT_SIZE_DEFAULT)}
       />
-      <Select
-        label={t('pages.server.files.settings.editorEngine', {})}
-        className='order-27'
-        value={editorEngine}
-        onChange={(value) => setEditorEngine(value === 'pierre' ? 'pierre' : 'monaco')}
-        data={[
-          { value: 'monaco', label: 'Monaco' },
-          { value: 'pierre', label: 'Pierre' },
-        ]}
-      />
+      <EditorEngineSelect className='order-27' />
       <TextInput
         label={t('pages.server.files.settings.vscodeUriScheme', {})}
         className='order-30'

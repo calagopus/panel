@@ -4,9 +4,15 @@ interface ChunkSizeWarningsOptions {
   limitKb: number;
   ignoreModules?: RegExp;
   ignoreAssets?: RegExp;
+  ignoreChunks?: RegExp;
 }
 
-export function chunkSizeWarnings({ limitKb, ignoreModules, ignoreAssets }: ChunkSizeWarningsOptions): Plugin {
+export function chunkSizeWarnings({
+  limitKb,
+  ignoreModules,
+  ignoreAssets,
+  ignoreChunks,
+}: ChunkSizeWarningsOptions): Plugin {
   const limitBytes = limitKb * 1000;
   let oversized: string[] = [];
 
@@ -24,6 +30,7 @@ export function chunkSizeWarnings({ limitKb, ignoreModules, ignoreAssets }: Chun
         if (output.type === 'chunk') {
           const size = Buffer.byteLength(output.code);
           if (size <= limitBytes) continue;
+          if (ignoreChunks?.test(output.fileName)) continue;
 
           const moduleIds = output.moduleIds.filter((id) => !id.startsWith('\0'));
           if (ignoreModules && moduleIds.length > 0 && moduleIds.every((id) => ignoreModules.test(id))) continue;

@@ -63,7 +63,7 @@ function FileRevisionDiffComponent() {
   const mountedRef = useRef(true);
   const handoffTargetRef = useRef<string | null>(null);
   const canCreate = useServerCan('files.create');
-  const canSave = !previousRevisionId && canCreate && editorEngine === 'monaco';
+  const canSave = !previousRevisionId && canCreate && editorEngine !== 'pierre';
   const blocker = useBlocker(
     dirty,
     false,

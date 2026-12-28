@@ -12,6 +12,7 @@ import {
   resolveFileRenames,
 } from '@/lib/files/fileRenames.ts';
 import { isOpenableFile } from '@/lib/files/files.ts';
+import { canOpenInVscode, vscodeEditorUrl } from '@/lib/files/vscode.ts';
 import { removeUserSetting, setUserSettingLocal, useUserSetting } from '@/lib/userSettings.ts';
 import { useFileTooLargeToast } from '@/pages/server/files/hooks/useFileTooLargeToast.ts';
 import FileTree from '@/pages/server/files/tree/FileTree.tsx';
@@ -86,7 +87,7 @@ export default function FileTreeWorkspace({
   const gridRef = useRef<HTMLDivElement>(null);
   const treeShellRef = useRef<HTMLDivElement>(null);
   const [treeWidth] = useUserSetting(FILE_TREE_WIDTH_KEY, fileTreeWidthSchema, null);
-  const { getParent } = useCurrentWindow();
+  const { id: windowId, getParent } = useCurrentWindow();
   const [workspace, setWorkspace] = useState<FileTreeEditorWorkspaceState>(() => restoreFileTreeWorkspace(server.uuid));
   const [dirtyTabIds, setDirtyTabIds] = useState(
     () =>
@@ -540,8 +541,20 @@ export default function FileTreeWorkspace({
 
   const openFile = useCallback(
     (item: TreeSelectionItem, capabilities: TreeDirectoryCapabilities) =>
-      resolveEditorSelection(item, capabilities, requestOpenTab),
-    [requestOpenTab, resolveEditorSelection],
+      resolveEditorSelection(item, capabilities, (selection) => {
+        if (
+          store.getState().editorEngine === 'vscode' &&
+          !windowId &&
+          selection.action === 'edit' &&
+          canOpenInVscode(selection.directory, 'compressed' in selection.params)
+        ) {
+          navigate(vscodeEditorUrl(server.uuidShort, selection.directory, selection.file.name));
+          return;
+        }
+
+        requestOpenTab(selection);
+      }),
+    [requestOpenTab, resolveEditorSelection, store, windowId, navigate, server.uuidShort],
   );
 
   const handleEditorDrop = useCallback(

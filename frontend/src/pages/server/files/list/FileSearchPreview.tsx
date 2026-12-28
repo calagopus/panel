@@ -12,6 +12,7 @@ import PierreEditor, { type PierreCaretMetadata } from '@/elements/editors/Pierr
 import { registerHoconLanguage, registerTomlLanguage } from '@/lib/editor/monaco.ts';
 import { type OnMount } from '@/lib/editor/monacoLoader.ts';
 import { isArchiveType } from '@/lib/files/files.ts';
+import { inPageEditorEngine } from '@/lib/files/vscode.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverDirectoryEntrySchema, serverFilesContentMatchesSchema } from '@/lib/schemas/server/files.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -229,7 +230,7 @@ export default function FileSearchPreview({
   return (
     <div
       data-file-search-preview
-      data-preview-editor={editorEngine}
+      data-preview-editor={inPageEditorEngine(editorEngine)}
       className='flex min-w-0 flex-col overflow-hidden rounded border border-(--mantine-color-default-border) select-text'
       onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}

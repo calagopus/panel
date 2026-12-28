@@ -78,7 +78,9 @@ export function bootSpinner(): Plugin {
 
     transformIndexHtml: {
       order: 'post',
-      async handler(html) {
+      async handler(html, { path: pagePath }) {
+        if (pagePath !== '/index.html') return;
+
         const css = fs.readFileSync(SPINNER_CSS, 'utf8');
         const extension = extensionBootMarkup();
 
