@@ -35,6 +35,7 @@ export const userToFormValues = (user: z.infer<typeof adminFullUserSchema>): Par
   suspended: user.suspended,
   language: user.language,
   roleUuid: user.role?.uuid ?? null,
+  signOut: false,
 });
 
 interface UserFormFieldsOptions {
@@ -49,6 +50,7 @@ interface UserFormFieldsOptions {
 export function useUserFormFields({
   isRootAdmin,
   editingOtherUser,
+  isUpdate,
   languages,
   roles,
   canReadRoles,
@@ -108,6 +110,13 @@ export function useUserFormFields({
       name: 'password',
       label: t('common.form.password', {}),
       props: { disabled: !isRootAdmin && editingOtherUser, withGenerator: true },
+    },
+    {
+      type: 'switch',
+      name: 'signOut',
+      label: t('pages.admin.users.tabs.general.page.form.signOut', {}),
+      when: (values) => isUpdate && !!values.password,
+      description: t('pages.admin.users.tabs.general.page.form.signOutDescription', {}),
     },
     {
       type: 'switch',

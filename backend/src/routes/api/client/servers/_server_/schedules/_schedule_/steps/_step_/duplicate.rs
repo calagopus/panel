@@ -9,6 +9,7 @@ mod post {
         ApiError, GetState,
         models::{
             DuplicableModel, IntoApiObject,
+            nest_egg_variable::NestEggVariable,
             server::{GetServer, GetServerActivityLogger},
             server_schedule_step::{DuplicateServerScheduleStepOptions, ServerScheduleStep},
             user::GetPermissionManager,
@@ -69,6 +70,12 @@ mod post {
 
         permissions.has_server_permission("schedules.update")?;
 
+        let viewable_variables = NestEggVariable::user_viewable_env_variables_by_egg_uuid(
+            &state.database,
+            server.egg.uuid,
+        )
+        .await?;
+
         let steps_lock = state
             .cache
             .lock(
@@ -108,7 +115,10 @@ mod post {
                     "source_uuid": schedule_step.uuid,
                     "schedule_uuid": schedule.uuid,
 
-                    "action": duplicated.action,
+                    "action": shared::censor::redact_schedule_action(
+                        &duplicated.action,
+                        &viewable_variables,
+                    )?,
                     "order": duplicated.order,
                 }),
             )

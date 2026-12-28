@@ -11,6 +11,7 @@ mod patch {
         ApiError, GetState,
         models::{
             UpdatableModel,
+            nest_egg_variable::NestEggVariable,
             server::{GetServer, GetServerActivityLogger},
             server_schedule_step::{ServerScheduleStep, UpdateServerScheduleStepOptions},
             user::GetPermissionManager,
@@ -80,6 +81,12 @@ mod patch {
             .ok();
         }
 
+        let viewable_variables = NestEggVariable::user_viewable_env_variables_by_egg_uuid(
+            &state.database,
+            server.egg.uuid,
+        )
+        .await?;
+
         schedule_step.update(&state, data).await?;
 
         activity_logger
@@ -89,7 +96,10 @@ mod patch {
                     "uuid": schedule_step.uuid,
                     "schedule_uuid": schedule.uuid,
 
-                    "action": schedule_step.action,
+                    "action": shared::censor::redact_schedule_action(
+                        &schedule_step.action,
+                        &viewable_variables,
+                    )?,
                     "order": schedule_step.order,
                 }),
             )
@@ -109,6 +119,7 @@ mod delete {
         ApiError, GetState,
         models::{
             DeletableModel,
+            nest_egg_variable::NestEggVariable,
             server::{GetServer, GetServerActivityLogger},
             server_schedule_step::ServerScheduleStep,
             user::GetPermissionManager,
@@ -167,6 +178,12 @@ mod delete {
 
         permissions.has_server_permission("schedules.update")?;
 
+        let viewable_variables = NestEggVariable::user_viewable_env_variables_by_egg_uuid(
+            &state.database,
+            server.egg.uuid,
+        )
+        .await?;
+
         schedule_step.delete(&state, ()).await?;
 
         activity_logger
@@ -176,7 +193,10 @@ mod delete {
                     "uuid": schedule_step.uuid,
                     "schedule_uuid": schedule.uuid,
 
-                    "action": schedule_step.action,
+                    "action": shared::censor::redact_schedule_action(
+                        &schedule_step.action,
+                        &viewable_variables,
+                    )?,
                     "order": schedule_step.order,
                 }),
             )

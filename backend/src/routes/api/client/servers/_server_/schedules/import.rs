@@ -8,6 +8,7 @@ mod post {
         ApiError, GetState,
         models::{
             CreatableModel, IntoApiObject,
+            nest_egg_variable::NestEggVariable,
             server::{GetServer, GetServerActivityLogger},
             server_schedule::{ExportedServerSchedule, ServerSchedule},
             server_schedule_step::ServerScheduleStep,
@@ -59,6 +60,12 @@ mod post {
             .with_status(StatusCode::FORBIDDEN)
             .ok();
         }
+
+        let viewable_variables = NestEggVariable::user_viewable_env_variables_by_egg_uuid(
+            &state.database,
+            server.egg.uuid,
+        )
+        .await?;
 
         let schedules_lock = state
             .cache
@@ -131,6 +138,20 @@ mod post {
 
         drop(schedules_lock);
 
+        let logged_steps = data
+            .steps
+            .iter()
+            .map(|step| {
+                Ok(serde_json::json!({
+                    "action": shared::censor::redact_schedule_action(
+                        &step.action,
+                        &viewable_variables,
+                    )?,
+                    "order": step.order,
+                }))
+            })
+            .collect::<Result<Vec<_>, serde_json::Error>>()?;
+
         activity_logger
             .log(
                 "server:schedule.import",
@@ -140,7 +161,7 @@ mod post {
                     "enabled": schedule.enabled,
                     "triggers": schedule.triggers,
                     "condition": schedule.condition,
-                    "steps": data.steps,
+                    "steps": logged_steps,
                 }),
             )
             .await;

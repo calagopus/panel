@@ -64,6 +64,10 @@ mod put {
             settings.app.password_login_enabled,
             settings.webauthn.rp_id.clone(),
             settings.webauthn.rp_origin.clone(),
+            match &settings.captcha_provider {
+                shared::settings::CaptchaProvider::Cap { api_url, .. } => Some(api_url.clone()),
+                _ => None,
+            },
         )
     }
 
@@ -929,7 +933,7 @@ mod put {
             && identity_settings(&settings) != identity_settings_before
         {
             return ApiResponse::error(
-                "only administrators can change mail delivery, storage, panel urls, two-factor, password login or webauthn relying party settings",
+                "only administrators can change mail delivery, storage, panel urls, two-factor, password login, webauthn relying party or cap captcha api url settings",
             )
             .with_status(StatusCode::FORBIDDEN)
             .ok();

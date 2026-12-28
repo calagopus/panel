@@ -62,7 +62,13 @@ export default function UserCreateOrUpdate({ contextUser }: { contextUser?: z.in
   const { loading, doCreateOrUpdate, doDelete } = useResourceForm<UserFormValues, z.infer<typeof adminFullUserSchema>>({
     form,
     createFn: () => createUser(form.getTransformedValues()),
-    updateFn: contextUser ? () => updateUser(contextUser.uuid, form.getTransformedValues()) : undefined,
+    updateFn: contextUser
+      ? () => {
+          const values = form.getTransformedValues();
+
+          return updateUser(contextUser.uuid, { ...values, signOut: !!values.password && values.signOut });
+        }
+      : undefined,
     deleteFn: contextUser
       ? () =>
           deleteUser(contextUser.uuid).then(() => {

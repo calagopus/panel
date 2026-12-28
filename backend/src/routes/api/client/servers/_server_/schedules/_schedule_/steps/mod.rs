@@ -77,6 +77,7 @@ mod post {
         ApiError, GetState,
         models::{
             CreatableModel, IntoApiObject,
+            nest_egg_variable::NestEggVariable,
             server::{GetServer, GetServerActivityLogger},
             server_schedule_step::{CreateServerScheduleStepOptions, ServerScheduleStep},
             user::GetPermissionManager,
@@ -138,6 +139,12 @@ mod post {
             .ok();
         }
 
+        let viewable_variables = NestEggVariable::user_viewable_env_variables_by_egg_uuid(
+            &state.database,
+            server.egg.uuid,
+        )
+        .await?;
+
         let steps_lock = state
             .cache
             .lock(
@@ -187,7 +194,10 @@ mod post {
                     "uuid": schedule_step.uuid,
                     "schedule_uuid": schedule.uuid,
 
-                    "action": schedule_step.action,
+                    "action": shared::censor::redact_schedule_action(
+                        &schedule_step.action,
+                        &viewable_variables,
+                    )?,
                     "order": schedule_step.order,
                 }),
             )

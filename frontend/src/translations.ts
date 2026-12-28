@@ -2586,7 +2586,7 @@ const baseTranslations = defineTranslations({
           },
           alert: {
             unrestrictedAdmin:
-              'This API key will act as a **full administrator signed in with a session** wherever the panel normally refuses API keys. As long as your account is an administrator, anyone holding it can grant and revoke admin status, create, modify and impersonate other administrators, change the password and email of any account including your own, link any identity to any account, change how OAuth providers identify users, and change mail delivery, storage, panel URL, two-factor, password login and WebAuthn settings. That is enough to take over this panel entirely. The permissions you select for it still apply, so only grant the ones it needs, and only enable this for automation you fully control.',
+              'This API key will act as a **full administrator signed in with a session** wherever the panel normally refuses API keys. As long as your account is an administrator, anyone holding it can grant and revoke admin status, create, modify and impersonate other administrators, change the password and email of any account including your own, link any identity to any account, change how OAuth providers identify users, and change mail delivery, storage, panel URL, two-factor, password login, WebAuthn and Cap captcha API URL settings. That is enough to take over this panel entirely. The permissions you select for it still apply, so only grant the ones it needs, and only enable this for automation you fully control.',
           },
           tooltip: {
             keyStartOnly: 'Only the start of the key is shown, the full key is only visible once after (re)creation.',
@@ -3772,6 +3772,9 @@ const baseTranslations = defineTranslations({
                   suspended: 'Suspended',
                   suspendedDescription: 'Suspended users cannot access the panel in any meaningful way.',
                   role: 'Role',
+                  signOut: 'Sign Out of All Sessions',
+                  signOutDescription:
+                    'Signs the user out of every existing session when the new password is saved. Your own current session is kept.',
                 },
                 modal: {
                   delete: {
@@ -6184,7 +6187,7 @@ const baseTranslations = defineTranslations({
           },
           alert: {
             unrestrictedAdmin:
-              'This API key will act as a **full administrator signed in with a session** wherever the panel normally refuses API keys. Anyone holding it can grant and revoke admin status, create, modify and impersonate other administrators, change the password and email of any account, link any identity to any account, change how OAuth providers identify users, and change mail delivery, storage, panel URL, two-factor, password login and WebAuthn settings. That is enough to take over this panel entirely. Unlike a personal API key, it keeps working when the administrator who created it loses their admin status or is deleted. The permissions you select for it still apply, so only grant the ones it needs, and only enable this for automation you fully control.',
+              'This API key will act as a **full administrator signed in with a session** wherever the panel normally refuses API keys. Anyone holding it can grant and revoke admin status, create, modify and impersonate other administrators, change the password and email of any account, link any identity to any account, change how OAuth providers identify users, and change mail delivery, storage, panel URL, two-factor, password login, WebAuthn and Cap captcha API URL settings. That is enough to take over this panel entirely. Unlike a personal API key, it keeps working when the administrator who created it loses their admin status or is deleted. The permissions you select for it still apply, so only grant the ones it needs, and only enable this for automation you fully control.',
           },
           table: {
             columns: {

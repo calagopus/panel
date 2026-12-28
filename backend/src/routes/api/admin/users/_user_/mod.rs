@@ -198,19 +198,30 @@ mod delete {
 mod patch {
     use crate::routes::api::admin::users::_user_::GetParamUser;
     use axum::http::StatusCode;
-    use serde::Serialize;
+    use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
         models::{
             UpdatableModel,
             admin_activity::GetAdminActivityLogger,
-            user::{GetPermissionManager, GetUser, UpdateUserOptions},
+            user::{AuthMethod, GetAuthMethod, GetPermissionManager, GetUser, UpdateUserOptions},
             user_email_verification::UserEmailVerification,
             user_password_reset::UserPasswordReset,
+            user_session::UserSession,
         },
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Payload {
+        #[serde(flatten)]
+        #[schema(inline)]
+        options: UpdateUserOptions,
+
+        #[serde(default)]
+        sign_out: bool,
+    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {}
@@ -226,17 +237,30 @@ mod patch {
             description = "The user ID",
             example = "123e4567-e89b-12d3-a456-426614174000",
         ),
-    ), request_body = inline(UpdateUserOptions))]
+    ), request_body = inline(Payload))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         caller: Option<GetUser>,
+        auth: Option<GetAuthMethod>,
         mut user: GetParamUser,
         activity_logger: GetAdminActivityLogger,
-        shared::Payload(data): shared::Payload<UpdateUserOptions>,
+        shared::Payload(Payload {
+            options: data,
+            sign_out,
+        }): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("users.update")?;
         permissions.can_modify_user(&user)?;
+
+        if data.password.is_some()
+            || data
+                .email
+                .as_ref()
+                .is_some_and(|email| *email != user.email)
+        {
+            permissions.deny_while_impersonating()?;
+        }
 
         if data
             .email
@@ -302,6 +326,18 @@ mod patch {
             UserPasswordReset::delete_by_user_uuid(&state.database, user.uuid).await?;
         }
 
+        if sign_out {
+            UserSession::delete_by_user_uuid_except(
+                &state.database,
+                user.uuid,
+                match auth.as_ref().map(|auth| &***auth) {
+                    Some(AuthMethod::Session(session)) => Some(session.uuid),
+                    _ => None,
+                },
+            )
+            .await?;
+        }
+
         activity_logger
             .log(
                 "user:update",
@@ -314,6 +350,7 @@ mod patch {
                     "name_last": user.name_last,
                     "admin": user.admin,
                     "language": user.language,
+                    "sign_out": sign_out,
                 }),
             )
             .await;

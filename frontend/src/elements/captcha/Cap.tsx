@@ -38,6 +38,7 @@ const Cap = ({ apiUrl, siteKey, theme, onComplete, onError, onExpire, ref }: Cap
     window.CAP_CUSTOM_WASM_URL = wasmUrl;
     window.CAP_CUSTOM_HASHWX_URL = hashwxUrl;
     window.CAP_PAKO_URL = pakoUrl;
+    window.CAP_ISOLATE = true;
     window.CAP_SCRIPT_NONCE = document.querySelector<HTMLMetaElement>('meta[name="cap-script-nonce"]')?.content;
 
     const handleSolve = (event: CapSolveEvent) => {
