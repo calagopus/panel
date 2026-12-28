@@ -1,4 +1,5 @@
 import { faBriefcase, faCog, faIdBadge, faServer, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { useLocation } from 'react-router';
 import getTeam from '@/api/me/teams/getTeam.ts';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
 import SubNavigation from '@/elements/navigation/SubNavigation.tsx';
@@ -17,6 +18,8 @@ import TeamServers from './servers/TeamServers.tsx';
 export default function DashboardTeamView() {
   const { t } = useTranslations();
   const params = useRouteParams<'id'>();
+  const { pathname } = useLocation();
+  const baseUrl = pathname.startsWith('/account/teams/') ? `/account/teams/${params.id}` : `/teams/${params.id}`;
 
   const resource = useResource({
     queryKey: queryKeys.user.teams.detail(params.id!),
@@ -32,7 +35,7 @@ export default function DashboardTeamView() {
           registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.container}
         >
           <SubNavigation
-            baseUrl={`/account/teams/${params.id}`}
+            baseUrl={baseUrl}
             registry={window.extensionContext.extensionRegistry.pages.dashboard.teams.view.subNavigation}
             registryProps={{ team }}
             items={[

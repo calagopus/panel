@@ -16,7 +16,8 @@ export default function AuthenticatedGuard() {
   const requirementsUnmet =
     !!user &&
     ((user.requireTwoFactor && !user.twoFactorSatisfied) || (user.requireEmailVerification && !user.emailVerified));
-  const onAccountSetupPage = pathname === '/account' || pathname === '/account/security-keys';
+  const onAccountSetupPage =
+    pathname === '/account' || pathname === '/account/security' || pathname === '/account/security-keys';
 
   const storedRedirect = user ? readPostLoginRedirect() : null;
   const pendingRedirect =

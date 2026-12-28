@@ -298,7 +298,7 @@ export default function ServerGroupItem({
           icon={faCircleExclamation}
           title={t('pages.account.home.tabs.groupedServers.page.drag.blocked.groupFull.title', {})}
           description={t('pages.account.home.tabs.groupedServers.page.drag.blocked.groupFull.description', {
-            items: tItem('server', MAX_SERVERS_PER_GROUP),
+            items: tItem('instance', MAX_SERVERS_PER_GROUP),
           })}
         />
 

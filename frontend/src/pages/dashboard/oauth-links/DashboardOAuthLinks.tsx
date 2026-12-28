@@ -100,11 +100,11 @@ export default function DashboardOAuthLinks() {
           {tReact('pages.account.oauthLinks.alert.lastLoginMethod.description', {
             passwordLink: (
               <Anchor
-                href='/account'
+                href='/account/security'
                 inherit
                 onClick={(e) => {
                   e.preventDefault();
-                  navigate('/account');
+                  navigate('/account/security');
                 }}
               >
                 {t('pages.account.oauthLinks.alert.lastLoginMethod.passwordLink', {})}

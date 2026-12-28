@@ -7,6 +7,7 @@ import {
   faFileLines,
   faFolderTree,
   faGraduationCap,
+  faHouse,
   faPowerOff,
   faReply,
   faServer,
@@ -368,12 +369,20 @@ export function useCoreQuickActionDefinitions(requestLogout: () => void): QuickA
 
   return [
     {
+      id: 'general.goOverview',
+      category: navigation,
+      label: () => getTranslations().t('pages.account.overview.title', {}),
+      icon: faHouse,
+      scopes: ['dashboard', 'server'],
+      perform: () => navigate('/overview'),
+    },
+    {
       id: 'general.goHome',
       category: navigation,
       label: () => getTranslations().t('pages.account.home.title', {}),
       icon: faServer,
       scopes: ['dashboard', 'server'],
-      perform: () => navigate('/'),
+      perform: () => navigate('/instances'),
     },
     {
       id: 'general.goAdmin',

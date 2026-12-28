@@ -17,24 +17,24 @@ export default function DashboardHomeTitle({ children }: { children?: ReactNode 
               {
                 name: t('pages.account.home.tabs.groupedServers.title', {}),
                 icon: faServer,
-                link: '/',
+                link: '/instances/grouped',
               },
               {
                 name: t('pages.account.home.tabs.allServers.title', {}),
                 icon: faServer,
-                link: '/all',
+                link: '/instances',
               },
             ]
           : [
               {
                 name: t('pages.account.home.tabs.allServers.title', {}),
                 icon: faServer,
-                link: '/',
+                link: '/instances',
               },
               {
                 name: t('pages.account.home.tabs.groupedServers.title', {}),
                 icon: faServer,
-                link: '/grouped',
+                link: '/instances/grouped',
               },
             ]
       }

@@ -41,6 +41,7 @@ const baseTranslations = defineTranslations({
     oauthLink: defineEnglishItem('Linked Account', 'Linked Accounts'),
     commandSnippet: defineEnglishItem('Command Snippet', 'Command Snippets'),
     serverGroup: defineEnglishItem('Server Group', 'Server Groups'),
+    instanceGroup: defineEnglishItem('Instance Group', 'Instance Groups'),
     securityKey: defineEnglishItem('Security Key', 'Security Keys'),
     scheduleStep: defineEnglishItem('Step', 'Steps'),
     backupGroup: defineEnglishItem('Backup Group', 'Backup Groups'),
@@ -431,6 +432,7 @@ const baseTranslations = defineTranslations({
         usernameOrEmail: 'Username/Email',
         server: 'Server',
         servers: 'Servers',
+        instances: 'Instances',
         url: 'URL',
         email: 'Email',
         path: 'Path',
@@ -1742,66 +1744,91 @@ const baseTranslations = defineTranslations({
         },
       },
       account: {
+        overview: {
+          title: 'Overview',
+          description: 'Jump back into your instances, account, settings, and teams.',
+        },
+        profile: {
+          title: 'Profile',
+        },
+        security: {
+          title: 'Security',
+        },
+        settings: {
+          title: 'Settings',
+        },
+        billing: {
+          title: 'Billing',
+          description: 'Billing is not available yet.',
+        },
+        explore: {
+          title: 'Explore',
+          description: 'Explore is not available yet.',
+        },
+        support: {
+          title: 'Support',
+          description: 'Support is not available yet.',
+        },
         home: {
           empty: {
-            title: 'No Servers',
+            title: 'No Instances',
             description:
-              'This account has no servers yet. Servers created for it, or shared with it as a subuser, show up here.',
+              'This account has no instances yet. Instances created for it, or shared with it as a subuser, show up here.',
           },
-          emptyGroup: 'This group is empty. Drag a server here to add it.',
-          title: 'Servers',
+          emptyGroup: 'This group is empty. Drag an instance here to add it.',
+          title: 'Instances',
           tooltip: {
             removeFromGroup: 'Remove from Group',
             addToGroup: 'Add to Group',
-            addServerToGroup: 'Add Servers to Group',
+            addServerToGroup: 'Add Instances to Group',
             groupActions: 'Group Actions',
-            noGroups: 'No groups available to add server to',
-            noGroup: 'This server is not in any group',
-            team: 'This server is part of the team {team}',
-            foreign: 'This server is owned by another user, you have access to it as a subuser or administrator',
+            noGroups: 'No groups available to add an instance to',
+            noGroup: 'This instance is not in any group',
+            team: 'This instance is part of the team {team}',
+            foreign: 'This instance is owned by another user, you have access to it as a subuser or administrator',
           },
           tabs: {
             groupedServers: {
-              title: 'Grouped Servers',
+              title: 'Grouped Instances',
               page: {
                 empty: {
-                  title: 'No Server Groups',
+                  title: 'No Instance Groups',
                   description:
-                    'Every server is listed on its own. Create a group to sort servers into sections and reorder them by dragging.',
-                  descriptionReadOnly: 'Every server is listed on its own.',
+                    'Every instance is listed on its own. Create a group to sort instances into sections and reorder them by dragging.',
+                  descriptionReadOnly: 'Every instance is listed on its own.',
                 },
                 button: {
                   createGroup: 'Create Group',
                 },
                 modal: {
                   createServerGroup: {
-                    title: 'Create Server Group',
+                    title: 'Create Instance Group',
                     toast: {
-                      created: 'Server group created.',
+                      created: 'Instance group created.',
                     },
                   },
                   editServerGroup: {
-                    title: 'Edit Server Group',
+                    title: 'Edit Instance Group',
                     toast: {
-                      updated: 'Server group updated.',
+                      updated: 'Instance group updated.',
                     },
                   },
                   deleteServerGroup: {
-                    title: 'Confirm Server Group Deletion',
+                    title: 'Confirm Instance Group Deletion',
                     toast: {
-                      deleted: 'Server group deleted.',
+                      deleted: 'Instance group deleted.',
                     },
                   },
                   addServerToGroup: {
-                    title: 'Add Servers to {group}',
+                    title: 'Add Instances to {group}',
                     toast: {
                       added: '{servers} added to group.',
                     },
                   },
                   removeServerFromGroup: {
-                    title: 'Confirm Server Removal',
+                    title: 'Confirm Instance Removal',
                     toast: {
-                      removed: 'Server removed from group.',
+                      removed: 'Instance removed from group.',
                     },
                   },
                 },
@@ -1809,7 +1836,7 @@ const baseTranslations = defineTranslations({
                   blocked: {
                     alreadyInGroup: {
                       title: 'Already in this group',
-                      description: 'This server is already part of {group}.',
+                      description: 'This instance is already part of {group}.',
                     },
                     groupFull: {
                       title: 'Group is full',
@@ -1817,22 +1844,22 @@ const baseTranslations = defineTranslations({
                     },
                   },
                   toast: {
-                    moved: 'Server moved to {group}.',
+                    moved: 'Instance moved to {group}.',
                   },
                 },
               },
             },
             allServers: {
-              title: 'All Servers',
+              title: 'All Instances',
               page: {
                 input: {
-                  showOtherUsersServers: "Show other user's servers",
+                  showOtherUsersServers: "Show other user's instances",
                 },
                 modal: {
                   addToServerGroup: {
-                    title: 'Add {server} to Server Group',
+                    title: 'Add {server} to Instance Group',
                     form: {
-                      serverGroup: 'Server Group',
+                      serverGroup: 'Instance Group',
                     },
                   },
                 },
@@ -1840,8 +1867,8 @@ const baseTranslations = defineTranslations({
             },
           },
           bulkActions: {
-            select: 'Select server',
-            deselect: 'Deselect server',
+            select: 'Select instance',
+            deselect: 'Deselect instance',
             groupActions: 'Group Actions',
           },
         },
@@ -2024,8 +2051,8 @@ const baseTranslations = defineTranslations({
               title: 'Preferences',
               form: {
                 toastPosition: 'Toast Position',
-                startOnGroupedServers: 'Start on the Grouped Servers page',
-                redactAddresses: 'Hide server addresses (best effort, for screen sharing)',
+                startOnGroupedServers: 'Start on the Grouped Instances page',
+                redactAddresses: 'Hide instance addresses (best effort, for screen sharing)',
                 animations: 'Enable interface animations',
                 adminLinksAtBottom: 'Show admin links at the bottom of the sidebar',
               },
@@ -2039,7 +2066,7 @@ const baseTranslations = defineTranslations({
               modal: {
                 title: 'Delete Account',
                 description:
-                  'This **permanently deletes** your account, including your teams, API keys, SSH keys and server access. This cannot be undone. Servers you own must be deleted or transferred first.',
+                  'This **permanently deletes** your account, including your teams, API keys, SSH keys and instance access. This cannot be undone. Instances you own must be deleted or transferred first.',
               },
             },
             avatar: {
@@ -2066,7 +2093,7 @@ const baseTranslations = defineTranslations({
             secureContextRequired: 'A secure context (HTTPS) is required to use security keys.',
             disabled: 'Security keys have been disabled by an administrator.',
             lastKeyPasswordLoginOff:
-              'This is your last security key and password login is turned off. Re-enable password login on the Account page before removing it.',
+              'This is your last security key and password login is turned off. Re-enable password login on the Security page before removing it.',
             lastKeyPasswordLoginDisabled:
               'This is your last security key and password login is disabled on this instance. Removing it would lock you out.',
           },
@@ -2263,11 +2290,11 @@ const baseTranslations = defineTranslations({
         },
         teams: {
           title: 'Teams',
-          subtitle: 'Manage who can access groups of your servers in one place.',
+          subtitle: 'Manage who can access groups of your instances in one place.',
           empty: {
             title: 'No Teams',
             description:
-              'A team gives a group of people access to several of your servers at once, each through a preset of permissions. Create one to manage that access in a single place.',
+              'A team gives a group of people access to several of your instances at once, each through a preset of permissions. Create one to manage that access in a single place.',
             descriptionReadOnly: 'You have not been invited to any team.',
           },
           button: {
@@ -2311,7 +2338,7 @@ const baseTranslations = defineTranslations({
               title: 'Confirm Team Deletion',
               alert: {
                 forceWarning:
-                  'Force deletion removes the team together with its members and presets. Every member loses access to its servers immediately.',
+                  'Force deletion removes the team together with its members and presets. Every member loses access to its instances immediately.',
               },
               toast: {
                 deleted: 'Team deleted.',
@@ -2319,7 +2346,7 @@ const baseTranslations = defineTranslations({
             },
             leaveTeam: {
               title: 'Confirm Leaving Team',
-              content: 'Are you sure you want to leave **{name}**? You will lose access to its servers.',
+              content: 'Are you sure you want to leave **{name}**? You will lose access to its instances.',
               toast: {
                 left: 'You left the team.',
               },
@@ -2327,35 +2354,35 @@ const baseTranslations = defineTranslations({
           },
           tabs: {
             servers: {
-              title: 'Servers',
+              title: 'Instances',
               empty: {
-                title: 'No Servers',
+                title: 'No Instances',
                 description:
-                  'Members of this team cannot reach anything yet. Add one of your servers to give them access to it.',
-                descriptionReadOnly: 'This team has no servers yet.',
+                  'Members of this team cannot reach anything yet. Add one of your instances to give them access to it.',
+                descriptionReadOnly: 'This team has no instances yet.',
               },
               button: {
-                attach: 'Add Servers',
+                attach: 'Add Instances',
               },
               modal: {
                 attachServers: {
-                  title: 'Add Servers to Team',
+                  title: 'Add Instances to Team',
                   form: {
-                    serversDescription: 'Every member of the team gets access to these servers through their preset.',
-                    serversMoveDescription: 'Selected servers that are part of another team will be moved out of it.',
+                    serversDescription: 'Every member of the team gets access to these instances through their preset.',
+                    serversMoveDescription: 'Selected instances that are part of another team will be moved out of it.',
                   },
                 },
                 detachServers: {
-                  title: 'Confirm Server Removal',
+                  title: 'Confirm Instance Removal',
                   content:
                     'Are you sure you want to remove **{servers}** from this team? Its members will lose access to them.',
                 },
                 detachServer: {
-                  title: 'Confirm Server Removal',
+                  title: 'Confirm Instance Removal',
                   content:
                     'Are you sure you want to remove **{server}** from this team? Its members will lose access to it.',
                   toast: {
-                    detached: 'Server removed from team.',
+                    detached: 'Instance removed from team.',
                   },
                 },
               },
@@ -2365,7 +2392,7 @@ const baseTranslations = defineTranslations({
               empty: {
                 title: 'No Members',
                 description:
-                  'Nobody has been invited to this team. Invite someone to give them access to its servers through a preset.',
+                  'Nobody has been invited to this team. Invite someone to give them access to its instances through a preset.',
               },
               button: {
                 invite: 'Invite Member',
@@ -2373,10 +2400,10 @@ const baseTranslations = defineTranslations({
               form: {
                 management: 'Management',
                 managementDescription:
-                  'What the member may manage besides using the servers: members and presets ranked below their own preset. Leave empty for none.',
+                  'What the member may manage besides using the instances: members and presets ranked below their own preset. Leave empty for none.',
                 preset: 'Preset',
                 presetDescription:
-                  'Decides what the member can do on every server of the team. Only presets you are allowed to hand out are listed.',
+                  'Decides what the member can do on every instance of the team. Only presets you are allowed to hand out are listed.',
               },
               modal: {
                 createMember: {
@@ -2413,7 +2440,7 @@ const baseTranslations = defineTranslations({
             presets: {
               title: 'Presets',
               resourceName: 'Preset',
-              subtitle: 'A preset is the set of permissions a member holds on every server of the team.',
+              subtitle: 'A preset is the set of permissions a member holds on every instance of the team.',
               empty: {
                 title: 'No Presets',
                 description: 'Members are invited with a preset, so create one first.',
@@ -2492,12 +2519,12 @@ const baseTranslations = defineTranslations({
           form: {
             eggsPlaceholder: 'Select Eggs',
             matcher: 'Applies To',
-            matcherDescription: 'Decides on which servers this snippet is available, by their egg.',
+            matcherDescription: 'Decides on which instances this snippet is available, by their egg.',
           },
           enum: {
             matcherType: {
               never: 'Never (Available nowhere)',
-              all: 'All (Available on every server)',
+              all: 'All (Available on every instance)',
               eggs: 'Eggs',
             },
           },

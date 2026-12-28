@@ -112,7 +112,7 @@ export default function ServerGroupHeader({
             <ScrollingText>{serverGroup.name}</ScrollingText>
           </span>
           <Badge variant={isDark ? 'light' : 'filled'} color='gray' loading={countLoading}>
-            {tItem('server', serverCount)}
+            {tItem('instance', serverCount)}
           </Badge>
         </button>
       </div>

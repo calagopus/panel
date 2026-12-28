@@ -35,7 +35,7 @@ export default function TeamServerAttachModal({ team, ...props }: Props) {
     const { successful } = await run({
       action: 'attach',
       items: servers,
-      itemKey: 'server',
+      itemKey: 'instance',
       verb: t('common.bulkActions.verb.attached', {}),
       request: (server) => attachTeamServer(team.uuid, server.uuid),
     });
@@ -54,7 +54,7 @@ export default function TeamServerAttachModal({ team, ...props }: Props) {
       <Stack>
         <ServerMultiSelect
           withAsterisk
-          label={t('common.form.servers', {})}
+          label={t('common.form.instances', {})}
           description={
             servers.some((server) => server.team)
               ? t('pages.account.teams.tabs.servers.modal.attachServers.form.serversMoveDescription', {})
