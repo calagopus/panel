@@ -8,7 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import getFileLines from '@/api/server/files/getFileLines.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import MonacoEditor from '@/elements/editors/MonacoEditor.tsx';
-import PierreEditor from '@/elements/editors/PierreEditor.tsx';
+import PierreEditor, { type PierreCaretMetadata } from '@/elements/editors/PierreEditor.tsx';
 import { registerHoconLanguage, registerTomlLanguage } from '@/lib/editor/monaco.ts';
 import { type OnMount } from '@/lib/editor/monacoLoader.ts';
 import { isArchiveType } from '@/lib/files/files.ts';
@@ -192,7 +192,11 @@ export default function FileSearchPreview({
     [startLine],
   );
 
-  const handlePierreRender = (node: HTMLElement, instance: PierreFile<undefined>, phase: PostRenderPhase) => {
+  const handlePierreRender = (
+    node: HTMLElement,
+    instance: PierreFile<undefined, PierreCaretMetadata>,
+    phase: PostRenderPhase,
+  ) => {
     const root = node.shadowRoot;
     if (phase === 'unmount' || !root || !selection || revealedContentRef.current === content) return;
 

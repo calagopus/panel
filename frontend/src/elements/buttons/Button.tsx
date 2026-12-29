@@ -5,6 +5,7 @@ import { makeComponentHookable } from 'shared';
 export interface ButtonProps extends Omit<MantineButtonProps, 'onClick'> {
   type?: 'button' | 'submit' | 'reset';
   onClick?: (event: ReactMouseEvent<HTMLButtonElement, MouseEvent>) => void | Promise<void>;
+  onMouseDown?: (event: ReactMouseEvent<HTMLButtonElement, MouseEvent>) => void;
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(

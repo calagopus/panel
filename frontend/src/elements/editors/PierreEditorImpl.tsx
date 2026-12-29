@@ -70,7 +70,11 @@ export interface PierreEditorProps extends CommonPierreProps {
   /** Fires while the editor is focused whenever the local selection moves; `null` when it clears. */
   onSelectionChange?: (selection: PierreLocalSelection | null) => void;
   onMount?: (handle: PierreEditorHandle) => void;
-  onPostRender?: (node: HTMLElement, instance: FileInstance<undefined>, phase: PostRenderPhase) => void;
+  onPostRender?: (
+    node: HTMLElement,
+    instance: FileInstance<undefined, PierreCaretMetadata>,
+    phase: PostRenderPhase,
+  ) => void;
 }
 
 export interface PierreDiffEditorProps extends CommonPierreProps {
