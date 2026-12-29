@@ -12,6 +12,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
+import type { FieldActionTargets } from '@/lib/fieldActions.ts';
 import getBackupConfigurations from '@/api/admin/backup-configurations/getBackupConfigurations.ts';
 import searchEggs, { adminEggWithNestSchema } from '@/api/admin/eggs/searchEggs.ts';
 import getLocations from '@/api/admin/locations/getLocations.ts';
@@ -48,9 +49,7 @@ import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import { adminNodeAllocationSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
 import { AdminServer, adminServerCreateFormSchema } from '@/lib/schemas/admin/servers.ts';
 import { fullUserSchema } from '@/lib/schemas/user.ts';
-import EggRepositoryCatalogModal, {
-  EggRepositoryCatalogInstallResult,
-} from '@/pages/admin/egg-repositories/eggs/modals/EggRepositoryCatalogModal.tsx';
+import EggRepositoryCatalogModal from '@/pages/admin/egg-repositories/eggs/modals/EggRepositoryCatalogModal.tsx';
 import NoAvailableAllocationsAlert from '@/pages/admin/nodes/allocations/NoAvailableAllocationsAlert.tsx';
 import { useFormDraft } from '@/plugins/form/useFormDraft.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
@@ -221,7 +220,7 @@ export default function ServerCreate() {
     !eggsWithNests.search &&
     !selectedNestUuid;
 
-  const onEggInstalled = ({ egg, nest }: EggRepositoryCatalogInstallResult) => {
+  const onEggInstalled = ({ egg, nest }: FieldActionTargets['admin.servers.egg']) => {
     setSelectedNestUuid(nest.uuid);
     eggsWithNests.setSearch(egg.name);
     form.setFieldValue('eggUuid', egg.uuid);
@@ -321,7 +320,7 @@ export default function ServerCreate() {
       eggImages,
       nodeUuid: selectedNodeUuid,
       eggNests,
-      onEggInstallClick: () => setCatalogOpen(true),
+      eggInstall: { onClick: () => setCatalogOpen(true), onSelect: onEggInstalled },
       locations,
       deploying,
     });

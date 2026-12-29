@@ -50,7 +50,13 @@ export const bytea = customType<{
 });
 
 export const databaseTypeEnum = pgEnum('database_type', ['MYSQL', 'POSTGRES', 'MONGODB']);
-export const databaseAgentTypeEnum = pgEnum('database_agent_type', ['POSTGRES', 'MARIADB', 'MONGODB', 'REDIS', 'CLICKHOUSE']);
+export const databaseAgentTypeEnum = pgEnum('database_agent_type', [
+  'POSTGRES',
+  'MARIADB',
+  'MONGODB',
+  'REDIS',
+  'CLICKHOUSE',
+]);
 export const serverStatusEnum = pgEnum('server_status', [
   'INSTALLING',
   'INSTALL_FAILED',
@@ -224,10 +230,7 @@ export const adminActivitiesTable = pgTable(
     index('admin_activities_admin_api_key_uuid_created_idx').on(cols.admin_api_key_uuid, cols.created),
     index('admin_activities_created_idx').on(cols.created),
     index('admin_activities_user_uuid_created_idx').on(cols.user_uuid, cols.created),
-    check(
-      'admin_activities_api_key_check',
-      sql`${cols.api_key_uuid} IS NULL OR ${cols.admin_api_key_uuid} IS NULL`,
-    ),
+    check('admin_activities_api_key_check', sql`${cols.api_key_uuid} IS NULL OR ${cols.admin_api_key_uuid} IS NULL`),
   ],
 );
 
@@ -470,7 +473,9 @@ export const adminApiKeysTable = pgTable(
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [
-    uniqueIndex('admin_api_keys_name_idx').on(cols.name).where(sql`${cols.deleted} IS NULL`),
+    uniqueIndex('admin_api_keys_name_idx')
+      .on(cols.name)
+      .where(sql`${cols.deleted} IS NULL`),
     uniqueIndex('admin_api_keys_key_idx').on(cols.key),
     index('admin_api_keys_expires_idx').on(cols.expires),
   ],

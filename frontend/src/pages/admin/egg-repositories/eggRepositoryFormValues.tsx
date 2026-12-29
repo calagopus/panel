@@ -4,6 +4,7 @@ import { z } from 'zod';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
+import FieldActions from '@/elements/input/FieldActions.tsx';
 import NestSelect from '@/elements/input/NestSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
@@ -17,7 +18,7 @@ import {
   adminEggRepositoryUpdateSchema,
 } from '@/lib/schemas/admin/eggRepositories.ts';
 import { secretPatch } from '@/lib/secrets.ts';
-import NestCreateField from '@/pages/admin/nests/NestCreateField.tsx';
+import { nestCreateAction } from '@/pages/admin/nests/nestCreateAction.tsx';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import CredentialPassword from './forms/CredentialPassword.tsx';
@@ -190,7 +191,11 @@ export function useEggRepositoryFormFields(
       type: 'custom',
       name: 'defaultNestUuid',
       render: (f) => (
-        <div className='flex flex-col gap-1'>
+        <FieldActions
+          target='admin.eggRepositories.defaultNest'
+          actions={[nestCreateAction(t)]}
+          onSelect={(nest) => f.setFieldValue('defaultNestUuid', nest.uuid)}
+        >
           <NestSelect
             label={t('pages.admin.eggRepositories.tabs.general.page.form.defaultNest', {})}
             description={t('pages.admin.eggRepositories.tabs.general.page.form.defaultNestDescription', {})}
@@ -201,8 +206,7 @@ export function useEggRepositoryFormFields(
             clearable
             disabled={!canReadNests}
           />
-          <NestCreateField onCreated={(nest) => f.setFieldValue('defaultNestUuid', nest.uuid)} />
-        </div>
+        </FieldActions>
       ),
     },
     {

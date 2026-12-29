@@ -1999,11 +1999,8 @@
               }
             },
             "allServers": {
-              "title": "Alle Server",
+              "title": "Meine Server",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Zeige die Server von anderen Benutzern"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "{server} zu einer Server-Gruppe hinzufügen",
@@ -2011,6 +2008,14 @@
                       "serverGroup": "Server-Gruppe"
                     }
                   }
+                }
+              }
+            },
+            "otherServers": {
+              "title": "Server anderer Benutzer",
+              "page": {
+                "empty": {
+                  "description": "Es gibt keine Server, die anderen Benutzern gehören."
                 }
               }
             }
@@ -2169,7 +2174,7 @@
               "title": "Einstellungen",
               "form": {
                 "toastPosition": "Toast-Position",
-                "startOnGroupedServers": "Auf der Seite 'Gruppierte Server' starten",
+                "defaultServersTab": "Standard-Tab für Server",
                 "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)",
                 "animations": "Oberflächenanimationen aktivieren",
                 "adminLinksAtBottom": "Admin-Links unten in der Seitenleiste anzeigen"

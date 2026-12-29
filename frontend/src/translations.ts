@@ -1772,11 +1772,8 @@ const baseTranslations = defineTranslations({
               },
             },
             allServers: {
-              title: 'All Servers',
+              title: 'My Servers',
               page: {
-                input: {
-                  showOtherUsersServers: "Show other user's servers",
-                },
                 modal: {
                   addToServerGroup: {
                     title: 'Add {server} to Server Group',
@@ -1784,6 +1781,14 @@ const baseTranslations = defineTranslations({
                       serverGroup: 'Server Group',
                     },
                   },
+                },
+              },
+            },
+            otherServers: {
+              title: "Other Users' Servers",
+              page: {
+                empty: {
+                  description: 'There are no servers owned by other users.',
                 },
               },
             },
@@ -1955,7 +1960,7 @@ const baseTranslations = defineTranslations({
               title: 'Preferences',
               form: {
                 toastPosition: 'Toast Position',
-                startOnGroupedServers: 'Start on the Grouped Servers page',
+                defaultServersTab: 'Default Servers Tab',
                 redactAddresses: 'Hide server addresses (best effort, for screen sharing)',
                 animations: 'Enable interface animations',
                 adminLinksAtBottom: 'Show admin links at the bottom of the sidebar',

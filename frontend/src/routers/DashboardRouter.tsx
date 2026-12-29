@@ -1,5 +1,5 @@
 import { faArrowUpRightFromSquare, faGraduationCap, faServer } from '@fortawesome/free-solid-svg-icons';
-import { Suspense, useMemo } from 'react';
+import { type ReactNode, Suspense, useMemo } from 'react';
 import { NavLink, Route, Routes } from 'react-router';
 import AppIcon from '@/elements/AppIcon.tsx';
 import AccountContentContainer from '@/elements/containers/AccountContentContainer.tsx';
@@ -13,21 +13,29 @@ import QuickActionsTrigger from '@/elements/quickActions/QuickActionsTrigger.tsx
 import { isAdmin } from '@/lib/auth/permissions.ts';
 import { resolveString } from '@/lib/lazy.ts';
 import { getAccessibleRoutePaths, to } from '@/lib/routes.ts';
+import DashboardHome from '@/pages/dashboard/home/DashboardHome.tsx';
 import DashboardHomeAll from '@/pages/dashboard/home/DashboardHomeAll.tsx';
 import DashboardHomeGrouped from '@/pages/dashboard/home/DashboardHomeGrouped.tsx';
 import { useAdminLinksAtBottom } from '@/plugins/navigation/useAdminLinksAtBottom.ts';
-import { useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
+import { type ServersTab, useDefaultServersTab } from '@/plugins/server/useDefaultServersTab.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import AdminPermissionGuard from '@/routers/guards/AdminPermissionGuard.tsx';
 import accountRoutes from '@/routers/routes/accountRoutes.ts';
 import { useGlobalStore } from '@/stores/global.ts';
+
+const homeElements: Record<ServersTab, ReactNode> = {
+  all: <DashboardHomeAll />,
+  grouped: <DashboardHomeGrouped />,
+  others: <DashboardHomeAll key='others' others />,
+};
 
 const ALWAYS_ROUTED_ACCOUNT_PATHS = ['/', '/security-keys'];
 
 export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
   const { t, language } = useTranslations();
   const { user } = useAuth();
-  const [startOnGroupedServers] = useStartOnGroupedServers();
+  const [defaultServersTab] = useDefaultServersTab();
   const [adminLinksAtBottom] = useAdminLinksAtBottom();
   const routeOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
 
@@ -98,7 +106,7 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
                     end
                     icon={faServer}
                     name={t('pages.account.home.title', {})}
-                    activeMatches={['/grouped', '/all']}
+                    activeMatches={['/grouped', '/all', '/others']}
                   />
                   {!adminLinksAtBottom && adminLink}
                   <Sidebar.Divider />
@@ -170,9 +178,14 @@ export default function DashboardRouter({ isNormal }: { isNormal: boolean }) {
 
               <Suspense fallback={<Spinner.Centered />}>
                 <Routes>
-                  <Route path='' element={startOnGroupedServers ? <DashboardHomeGrouped /> : <DashboardHomeAll />} />
-                  <Route path='/all' element={<DashboardHomeAll />} />
-                  <Route path='/grouped' element={<DashboardHomeGrouped />} />
+                  <Route element={<DashboardHome />}>
+                    <Route path='' element={homeElements[defaultServersTab]} />
+                    <Route path='/all' element={homeElements.all} />
+                    <Route path='/grouped' element={homeElements.grouped} />
+                    <Route element={<AdminPermissionGuard permission='servers.read' />}>
+                      <Route path='/others' element={homeElements.others} />
+                    </Route>
+                  </Route>
                   {allAccountRoutes
                     .filter((route) => !route.filter || route.filter())
                     .filter(
