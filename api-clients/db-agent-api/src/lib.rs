@@ -766,6 +766,8 @@ pub mod instances_instance_databases_database_explorer_query {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub query: compact_str::CompactString,
                 #[schema(inline)]
                 pub rows: u32,
@@ -802,6 +804,8 @@ pub mod instances_instance_databases_database_explorer_rows {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
@@ -846,6 +850,8 @@ pub mod instances_instance_databases_database_explorer_rows_delete {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
                 pub table: compact_str::CompactString,
@@ -881,6 +887,8 @@ pub mod instances_instance_databases_database_explorer_rows_insert {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
                 pub table: compact_str::CompactString,
@@ -915,6 +923,8 @@ pub mod instances_instance_databases_database_explorer_rows_update {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
@@ -964,6 +974,14 @@ pub mod instances_instance_databases_database_explorer_schema {
         pub type Response417 = ApiError;
 
         pub type Response = Response200;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Query {
+            pub user: Option<uuid::Uuid>,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod instances_instance_databases_database_explorer_tables {
@@ -974,6 +992,8 @@ pub mod instances_instance_databases_database_explorer_tables {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
@@ -1010,6 +1030,8 @@ pub mod instances_instance_databases_database_explorer_tables_columns {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
                 pub table: compact_str::CompactString,
@@ -1045,6 +1067,8 @@ pub mod instances_instance_databases_database_explorer_tables_columns_delete {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
                 pub table: compact_str::CompactString,
@@ -1079,6 +1103,8 @@ pub mod instances_instance_databases_database_explorer_tables_columns_rename {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
@@ -1117,6 +1143,8 @@ pub mod instances_instance_databases_database_explorer_tables_delete {
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
                 #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+                #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
                 pub table: compact_str::CompactString,
@@ -1149,6 +1177,8 @@ pub mod instances_instance_databases_database_explorer_tables_rename {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub schema: Option<compact_str::CompactString>,
                 #[schema(inline)]
@@ -1196,6 +1226,14 @@ pub mod instances_instance_databases_database_explorer_tables_types {
         pub type Response417 = ApiError;
 
         pub type Response = Response200;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Query {
+            pub user: Option<uuid::Uuid>,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod instances_instance_databases_database_recreate {
@@ -1418,6 +1456,8 @@ pub mod instances_instance_query {
 
         nestify::nest! {
             #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
                 #[schema(inline)]
                 pub db: Option<compact_str::CompactString>,
                 #[schema(inline)]

@@ -1,6 +1,7 @@
 import { QueryKey } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 import { z } from 'zod';
+import { serverDatabaseInstanceExplorerUserSchema } from '@/lib/schemas/server/databaseInstances.ts';
 import {
   serverDatabaseBrowseSchema,
   serverDatabaseColumnCreateSchema,
@@ -48,6 +49,11 @@ export interface DatabaseExplorerContextType {
   engine: 'mysql' | 'postgres' | 'sqlite';
   typeLabel: string;
   name: string;
+  user?: {
+    selected: z.infer<typeof serverDatabaseInstanceExplorerUserSchema>;
+    options: z.infer<typeof serverDatabaseInstanceExplorerUserSchema>[];
+    onSelect: (uuid: string) => void;
+  };
 }
 
 export const DatabaseExplorerContext = createContext<DatabaseExplorerContextType | undefined>(undefined);

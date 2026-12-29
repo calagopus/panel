@@ -7,11 +7,12 @@ export default async (
   uuid: string,
   instanceUuid: string,
   databaseUuid: string,
+  userUuid: string,
   deleteData: z.infer<typeof serverDatabaseRowsDeleteSchema>,
 ): Promise<number> => {
   const { data } = await axiosInstance.post(
     `/api/client/servers/${uuid}/databases/instances/${instanceUuid}/databases/${databaseUuid}/explorer/rows/delete`,
-    serializeForApi(serverDatabaseRowsDeleteSchema, deleteData),
+    serializeForApi(serverDatabaseRowsDeleteSchema.extend({ userUuid: z.string() }), { ...deleteData, userUuid }),
     msgpackConfig,
   );
   return data.affected;

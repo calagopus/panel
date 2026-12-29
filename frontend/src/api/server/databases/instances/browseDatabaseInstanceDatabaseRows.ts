@@ -7,11 +7,12 @@ export default async (
   uuid: string,
   instanceUuid: string,
   databaseUuid: string,
+  userUuid: string,
   browseData: z.infer<typeof serverDatabaseBrowseSchema>,
 ): Promise<z.infer<typeof serverDatabaseQueryResultSchema>> => {
   const { data } = await axiosInstance.post(
     `/api/client/servers/${uuid}/databases/instances/${instanceUuid}/databases/${databaseUuid}/explorer/rows`,
-    serializeForApi(serverDatabaseBrowseSchema, browseData),
+    serializeForApi(serverDatabaseBrowseSchema.extend({ userUuid: z.string() }), { ...browseData, userUuid }),
     msgpackConfig,
   );
   return parseFromApi(serverDatabaseQueryResultSchema, data.result);

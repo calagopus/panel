@@ -7,10 +7,11 @@ export default async (
   uuid: string,
   instanceUuid: string,
   databaseUuid: string,
+  userUuid: string,
   renameData: z.infer<typeof serverDatabaseColumnRenameSchema>,
 ): Promise<void> => {
   await axiosInstance.post(
     `/api/client/servers/${uuid}/databases/instances/${instanceUuid}/databases/${databaseUuid}/explorer/tables/columns/rename`,
-    serializeForApi(serverDatabaseColumnRenameSchema, renameData),
+    serializeForApi(serverDatabaseColumnRenameSchema.extend({ userUuid: z.string() }), { ...renameData, userUuid }),
   );
 };

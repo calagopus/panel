@@ -30,6 +30,9 @@ mod post {
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
+        #[garde(skip)]
+        user_uuid: uuid::Uuid,
+
         #[garde(length(chars, min = 1, max = QUERY_MAX_LENGTH))]
         #[schema(min_length = 1, max_length = 65535)]
         query: String,
@@ -101,6 +104,7 @@ mod post {
                     database_instance.uuid,
                     database,
                     &db_agent_api::instances_instance_databases_database_explorer_query::post::RequestBody {
+                        user: Some(data.user_uuid),
                         query: data.query.clone().into(),
                         rows: data.rows,
                         read_only: data.read_only,
@@ -144,6 +148,7 @@ mod post {
                         "uuid": database_instance.uuid,
                         "name": database_instance.name,
                         "database_uuid": database,
+                        "user_uuid": data.user_uuid,
                         "read_only": data.read_only,
                         "query": data.query.chars().take(QUERY_ACTIVITY_LENGTH).collect::<String>(),
                     }),

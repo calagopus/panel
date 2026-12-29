@@ -7,11 +7,12 @@ export default async (
   uuid: string,
   instanceUuid: string,
   databaseUuid: string,
+  userUuid: string,
   updateData: z.infer<typeof serverDatabaseRowsUpdateSchema>,
 ): Promise<number> => {
   const { data } = await axiosInstance.post(
     `/api/client/servers/${uuid}/databases/instances/${instanceUuid}/databases/${databaseUuid}/explorer/rows/update`,
-    serializeForApi(serverDatabaseRowsUpdateSchema, updateData),
+    serializeForApi(serverDatabaseRowsUpdateSchema.extend({ userUuid: z.string() }), { ...updateData, userUuid }),
     msgpackConfig,
   );
   return data.affected;

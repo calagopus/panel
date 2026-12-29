@@ -328,6 +328,8 @@ const server = (serverUuid: string) => ({
           'column-types',
         ] as const,
       users: (instanceUuid: string) => ['server', serverUuid, 'databases', 'instances', instanceUuid, 'users'] as const,
+      databaseUsers: (instanceUuid: string, databaseUuid: string) =>
+        ['server', serverUuid, 'databases', 'instances', instanceUuid, 'users', databaseUuid] as const,
       resources: (instanceUuid: string) =>
         ['server', serverUuid, 'databases', 'instances', instanceUuid, 'resources'] as const,
     },

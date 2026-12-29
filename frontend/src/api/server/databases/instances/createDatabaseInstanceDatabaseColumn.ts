@@ -7,10 +7,11 @@ export default async (
   uuid: string,
   instanceUuid: string,
   databaseUuid: string,
+  userUuid: string,
   columnData: z.infer<typeof serverDatabaseColumnCreateSchema>,
 ): Promise<void> => {
   await axiosInstance.post(
     `/api/client/servers/${uuid}/databases/instances/${instanceUuid}/databases/${databaseUuid}/explorer/tables/columns`,
-    serializeForApi(serverDatabaseColumnCreateSchema, columnData),
+    serializeForApi(serverDatabaseColumnCreateSchema.extend({ userUuid: z.string() }), { ...columnData, userUuid }),
   );
 };

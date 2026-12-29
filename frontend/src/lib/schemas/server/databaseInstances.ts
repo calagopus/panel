@@ -81,6 +81,12 @@ export const serverDatabaseInstanceUserSchema = z.object({
   databases: z.array(serverDatabaseInstanceUserDatabaseSchema),
 });
 
+export const serverDatabaseInstanceExplorerUserSchema = z.object({
+  uuid: z.string(),
+  username: z.string(),
+  permission: serverDatabaseInstanceUserPermission,
+});
+
 export const serverDatabaseInstanceTemplateSchema = z.looseObject({
   uuid: z.string(),
   version: z.number(),

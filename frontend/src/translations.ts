@@ -7683,6 +7683,7 @@ const baseTranslations = defineTranslations({
               nullable: 'Nullable',
               primaryKey: 'Primary Key',
               autoIncrement: 'Auto Increment',
+              user: 'Database User',
             },
             unsupported: {
               title: 'Not Supported',
@@ -7690,6 +7691,11 @@ const baseTranslations = defineTranslations({
               instanceContent: 'MongoDB, Redis and ClickHouse database instances cannot be explored from the panel.',
             },
             notFound: 'This database does not exist on the instance.',
+            noUsers: {
+              title: 'No Database User',
+              content:
+                'The explorer connects as a database user, and none has access to this database yet. Create a user or grant one access first.',
+            },
             tabs: {
               rows: 'Rows',
               structure: 'Structure',

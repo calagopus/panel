@@ -6,12 +6,14 @@ import { z } from 'zod';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
+import Select from '@/elements/input/Select.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Tabs from '@/elements/layout/Tabs.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
+import { serverDatabaseInstanceUserPermissionLabelMapping } from '@/lib/enums.ts';
 import { serverDatabaseSchemaTableSchema } from '@/lib/schemas/server/databases.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useDatabaseExplorer } from '@/providers/contexts/databaseExplorerContext.ts';
@@ -24,7 +26,7 @@ import TableCreateModal from './modals/TableCreateModal.tsx';
 
 export default function DatabaseExplorer() {
   const { t } = useTranslations();
-  const { api, keys, can, engine, typeLabel, name } = useDatabaseExplorer();
+  const { api, keys, can, engine, typeLabel, name, user } = useDatabaseExplorer();
   const canQueryRaw = can('query-raw');
   const canEditStructure = can('edit-structure');
   const [searchParams, setSearchParams] = useSearchParams();
@@ -33,7 +35,7 @@ export default function DatabaseExplorer() {
   const [openModal, setOpenModal] = useState<'createTable' | null>(null);
 
   const { data: schema, loading } = useResource({
-    queryKey: keys.schema,
+    queryKey: [...keys.schema, user?.selected.uuid],
     queryFn: api.getSchema,
   });
 
@@ -104,6 +106,19 @@ export default function DatabaseExplorer() {
           <Badge color='blue' size='lg'>
             {typeLabel}
           </Badge>
+          {user && (
+            <Select
+              className='ml-auto w-full sm:w-80'
+              label={t('pages.server.databases.explorer.form.user', {})}
+              value={user.selected.uuid}
+              onChange={(value) => value && user.onSelect(value)}
+              data={user.options.map((option) => ({
+                value: option.uuid,
+                label: `${option.username} (${serverDatabaseInstanceUserPermissionLabelMapping[option.permission]()})`,
+              }))}
+              searchable
+            />
+          )}
         </Group>
 
         <div className='flex flex-col xl:flex-row gap-4 items-start'>
@@ -155,7 +170,7 @@ export default function DatabaseExplorer() {
 
               <Tabs.Panel value='rows' pt='xs'>
                 {table ? (
-                  <DatabaseTableRows key={tableIdentity(table)} table={table} />
+                  <DatabaseTableRows key={`${user?.selected.uuid}:${tableIdentity(table)}`} table={table} />
                 ) : (
                   <Text size='sm' c='dimmed'>
                     {emptyMessage}
@@ -165,7 +180,7 @@ export default function DatabaseExplorer() {
 
               <Tabs.Panel value='structure' pt='xs'>
                 {table ? (
-                  <DatabaseTableStructure key={tableIdentity(table)} table={table} />
+                  <DatabaseTableStructure key={`${user?.selected.uuid}:${tableIdentity(table)}`} table={table} />
                 ) : (
                   <Text size='sm' c='dimmed'>
                     {emptyMessage}

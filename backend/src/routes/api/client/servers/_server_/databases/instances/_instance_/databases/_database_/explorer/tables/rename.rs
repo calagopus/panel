@@ -15,6 +15,9 @@ mod post {
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
+        #[garde(skip)]
+        user_uuid: uuid::Uuid,
+
         #[garde(inner(length(chars, min = 1, max = 255)))]
         #[schema(min_length = 1, max_length = 255)]
         schema: Option<compact_str::CompactString>,
@@ -83,6 +86,7 @@ mod post {
                     database_instance.uuid,
                     database,
                     &db_agent_api::instances_instance_databases_database_explorer_tables_rename::post::RequestBody {
+                        user: Some(data.user_uuid),
                         schema: data.schema,
                         table: data.table.clone(),
                         name: data.name.clone(),
@@ -126,6 +130,7 @@ mod post {
                         "uuid": database_instance.uuid,
                         "name": database_instance.name,
                         "database_uuid": database,
+                        "user_uuid": data.user_uuid,
                         "table": data.table,
                         "to": data.name,
                     }),

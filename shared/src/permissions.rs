@@ -978,7 +978,7 @@ pub(crate) static BASE_SERVER_PERMISSIONS: LazyLock<IndexMap<&'static str, Permi
                         ),
                         (
                             "query-raw",
-                            "Allows running arbitrary SQL against an instance database. The agent connects as the instance administrator, so this grants full access to every database of the instance.",
+                            "Allows running arbitrary SQL against an instance database as any of its users. This grants all access those users have, including to other databases of the instance.",
                         ),
                         (
                             "edit-rows",

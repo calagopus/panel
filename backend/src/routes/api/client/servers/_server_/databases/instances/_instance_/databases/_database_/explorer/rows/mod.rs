@@ -8,7 +8,8 @@ mod update;
 mod post {
     use crate::routes::api::client::servers::_server_::databases::instances::_instance_::GetServerDatabaseInstance;
     use axum::{extract::Path, http::StatusCode};
-    use serde::Serialize;
+    use garde::Validate;
+    use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
         models::{
@@ -18,6 +19,17 @@ mod post {
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
+
+    #[derive(ToSchema, Validate, Deserialize)]
+    pub struct Payload {
+        #[garde(skip)]
+        user_uuid: uuid::Uuid,
+
+        #[garde(dive)]
+        #[serde(flatten)]
+        #[schema(inline)]
+        options: BrowseOptions,
+    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {
@@ -47,13 +59,13 @@ mod post {
             description = "The database ID",
             example = "123e4567-e89b-12d3-a456-426614174000",
         ),
-    ), request_body = inline(BrowseOptions))]
+    ), request_body = inline(Payload))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         database_instance: GetServerDatabaseInstance,
         Path((_server, _database_instance, database)): Path<(String, uuid::Uuid, uuid::Uuid)>,
-        shared::Payload(data): shared::Payload<BrowseOptions>,
+        shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         if let Err(errors) = shared::utils::validate_data(&data) {
             return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
@@ -73,13 +85,14 @@ mod post {
                 database_instance.uuid,
                 database,
                 &db_agent_api::instances_instance_databases_database_explorer_rows::post::RequestBody {
-                    schema: data.schema,
-                    table: data.table,
-                    order_by: data.order_by,
-                    descending: data.descending,
-                    limit: data.limit,
-                    offset: data.offset,
-                    filters: data.filters.into_iter().map(Into::into).collect(),
+                    user: Some(data.user_uuid),
+                    schema: data.options.schema,
+                    table: data.options.table,
+                    order_by: data.options.order_by,
+                    descending: data.options.descending,
+                    limit: data.options.limit,
+                    offset: data.options.offset,
+                    filters: data.options.filters.into_iter().map(Into::into).collect(),
                 },
             )
             .await

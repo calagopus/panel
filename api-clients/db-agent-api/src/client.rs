@@ -466,14 +466,24 @@ impl DbAgentClient {
         &self,
         instance: uuid::Uuid,
         database: uuid::Uuid,
+        query: &super::instances_instance_databases_database_explorer_schema::get::Query,
     ) -> Result<
         super::instances_instance_databases_database_explorer_schema::get::Response,
         ApiHttpError,
     > {
+        let mut query_parts: Vec<compact_str::CompactString> = Vec::new();
+        if let Some(value) = query.user {
+            query_parts.push(format!("user={}", value).into());
+        }
+        let query = if query_parts.is_empty() {
+            String::new()
+        } else {
+            format!("?{}", query_parts.join("&"))
+        };
         request_impl(
             self,
             Method::GET,
-            format!("/api/instances/{instance}/databases/{database}/explorer/schema"),
+            format!("/api/instances/{instance}/databases/{database}/explorer/schema{query}"),
             None::<&()>,
             None,
         )
@@ -602,14 +612,24 @@ impl DbAgentClient {
         &self,
         instance: uuid::Uuid,
         database: uuid::Uuid,
+        query: &super::instances_instance_databases_database_explorer_tables_types::get::Query,
     ) -> Result<
         super::instances_instance_databases_database_explorer_tables_types::get::Response,
         ApiHttpError,
     > {
+        let mut query_parts: Vec<compact_str::CompactString> = Vec::new();
+        if let Some(value) = query.user {
+            query_parts.push(format!("user={}", value).into());
+        }
+        let query = if query_parts.is_empty() {
+            String::new()
+        } else {
+            format!("?{}", query_parts.join("&"))
+        };
         request_impl(
             self,
             Method::GET,
-            format!("/api/instances/{instance}/databases/{database}/explorer/tables/types"),
+            format!("/api/instances/{instance}/databases/{database}/explorer/tables/types{query}"),
             None::<&()>,
             None,
         )

@@ -3,14 +3,22 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod get {
     use crate::routes::api::client::servers::_server_::databases::instances::_instance_::GetServerDatabaseInstance;
-    use axum::{extract::Path, http::StatusCode};
-    use serde::Serialize;
+    use axum::{
+        extract::{Path, Query},
+        http::StatusCode,
+    };
+    use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
         models::{server_database::SchemaTable, user::GetPermissionManager},
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Params {
+        user_uuid: uuid::Uuid,
+    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {
@@ -41,12 +49,18 @@ mod get {
             description = "The database ID",
             example = "123e4567-e89b-12d3-a456-426614174000",
         ),
+        (
+            "user_uuid" = uuid::Uuid, Query,
+            description = "The database instance user to connect as",
+            example = "123e4567-e89b-12d3-a456-426614174000",
+        ),
     ))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         database_instance: GetServerDatabaseInstance,
         Path((_server, _database_instance, database)): Path<(String, uuid::Uuid, uuid::Uuid)>,
+        Query(params): Query<Params>,
     ) -> ApiResponseResult {
         permissions.has_server_permission("database-instances.query")?;
 
@@ -59,6 +73,10 @@ mod get {
             .get_instances_instance_databases_database_explorer_schema(
                 database_instance.uuid,
                 database,
+                &db_agent_api::instances_instance_databases_database_explorer_schema::get::Query {
+                    user: Some(params.user_uuid),
+                    ..Default::default()
+                },
             )
             .await
         {

@@ -5,6 +5,7 @@ mod query;
 mod rows;
 mod schema;
 mod tables;
+mod users;
 
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
@@ -12,5 +13,6 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest("/rows", rows::router(state))
         .nest("/schema", schema::router(state))
         .nest("/tables", tables::router(state))
+        .nest("/users", users::router(state))
         .with_state(state.clone())
 }

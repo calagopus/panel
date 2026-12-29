@@ -25,11 +25,11 @@ export default function ColumnCreateModal({
 }) {
   const { t } = useTranslations();
   const { addToast } = useToast();
-  const { api, keys } = useDatabaseExplorer();
+  const { api, keys, user } = useDatabaseExplorer();
   const queryClient = useQueryClient();
 
   const { data: columnTypes = [] } = useResource({
-    queryKey: keys.columnTypes,
+    queryKey: [...keys.columnTypes, user?.selected.uuid],
     queryFn: api.getColumnTypes,
     enabled: props.opened,
   });

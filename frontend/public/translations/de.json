@@ -7619,7 +7619,8 @@
               "columnName": "Spaltenname",
               "nullable": "Nullable",
               "primaryKey": "Primärschlüssel",
-              "autoIncrement": "Auto Increment"
+              "autoIncrement": "Auto Increment",
+              "user": "Datenbankbenutzer"
             },
             "unsupported": {
               "title": "Nicht unterstützt",
@@ -7627,6 +7628,10 @@
               "instanceContent": "MongoDB-, Redis- und ClickHouse-Datenbank-Instanzen können nicht über das Panel erkundet werden."
             },
             "notFound": "Diese Datenbank existiert auf der Instanz nicht.",
+            "noUsers": {
+              "title": "Kein Datenbankbenutzer",
+              "content": "Der Explorer verbindet sich als Datenbankbenutzer, und noch keiner hat Zugriff auf diese Datenbank. Erstelle zuerst einen Benutzer oder gewähre einem Zugriff."
+            },
             "tabs": {
               "rows": "Zeilen",
               "structure": "Struktur",

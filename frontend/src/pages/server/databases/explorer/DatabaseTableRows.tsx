@@ -39,7 +39,7 @@ export function clearRowParams(params: URLSearchParams) {
 export default function DatabaseTableRows({ table }: { table: z.infer<typeof serverDatabaseSchemaTableSchema> }) {
   const { t, tItem } = useTranslations();
   const { addToast } = useToast();
-  const { api, keys, can } = useDatabaseExplorer();
+  const { api, keys, can, user } = useDatabaseExplorer();
   const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = can('edit-rows');
 
@@ -99,7 +99,7 @@ export default function DatabaseTableRows({ table }: { table: z.infer<typeof ser
     error,
     invalidate,
   } = useResource({
-    queryKey: [...keys.rows, options],
+    queryKey: [...keys.rows, user?.selected.uuid, options],
     queryFn: () => api.browseRows({ ...options, limit: ROWS_PER_PAGE }),
     keepPrevious: true,
   });
