@@ -435,11 +435,7 @@
               }
             },
             "allServers": {
-              "title": "Tutti i server",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Mostra i server di altri utenti"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Aggiungi {server} al gruppo di server",

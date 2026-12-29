@@ -1381,8 +1381,7 @@
             "preferences": {
               "title": "Preferências",
               "form": {
-                "toastPosition": "Posição da notificação",
-                "startOnGroupedServers": "Iniciar na página de servidores agrupados"
+                "toastPosition": "Posição da notificação"
               }
             },
             "avatar": {

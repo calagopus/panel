@@ -921,11 +921,7 @@
               }
             },
             "allServers": {
-              "title": "Wszystkie serwery",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Pokaż serwery innych użytkowników"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Dodaj {server} do grupy serwerów",

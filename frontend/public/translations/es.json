@@ -1435,11 +1435,7 @@
               }
             },
             "allServers": {
-              "title": "Todos los servidores",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Mostrar servidores de otros usuarios"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Añadir {server} a un grupo de servidores",
@@ -1590,7 +1586,6 @@
               "title": "Preferencias",
               "form": {
                 "toastPosition": "Posición de los avisos",
-                "startOnGroupedServers": "Iniciar en la página de servidores agrupados",
                 "redactAddresses": "Ocultar las direcciones de los servidores (en la medida de lo posible, para compartir pantalla)"
               }
             },

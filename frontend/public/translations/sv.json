@@ -672,11 +672,7 @@
               }
             },
             "allServers": {
-              "title": "Alla servrar",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Visa andra användares servrar"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Lägg till {server} i servergrupp",

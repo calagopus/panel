@@ -648,11 +648,7 @@
               }
             },
             "allServers": {
-              "title": "جميع الخوادم",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "إظهار خوادم المستخدمين الآخرين"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "إضافة {server} إلى مجموعة الخوادم",
