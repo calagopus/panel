@@ -32,6 +32,11 @@ export default function StepCompressFiles({
         placeholder={t('pages.server.schedules.steps.compressFiles.form.filesToCompress', {})}
         {...form.getInputProps('action.files')}
       />
+      <Switch
+        label={t('pages.server.schedules.form.wildcards', {})}
+        description={t('pages.server.schedules.form.wildcardsDescription', {})}
+        {...form.getInputProps('action.wildcards', { type: 'checkbox' })}
+      />
       <Select
         withAsterisk
         label={t('common.form.archiveFormat', {})}

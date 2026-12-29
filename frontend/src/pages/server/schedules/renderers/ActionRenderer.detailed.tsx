@@ -375,6 +375,9 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
             {t('pages.server.schedules.steps.renderer.detail.files', { files: action.files.join(', ') })}
           </Text>
           <Text size='xs' c='dimmed'>
+            {t('pages.server.schedules.steps.renderer.detail.wildcards', { value: yesNo(action.wildcards) })}
+          </Text>
+          <Text size='xs' c='dimmed'>
             {t('pages.server.schedules.steps.deleteFiles.renderer.detail.trash', { value: yesNo(action.trash) })}
           </Text>
           <IgnoreFailureText ignoreFailure={action.ignoreFailure} />
@@ -411,8 +414,11 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
           </Text>
           <Text size='xs' c='dimmed'>
             {t('pages.server.schedules.steps.renderer.detail.files', {
-              files: tItem('file', action.files.length),
+              files: action.wildcards ? action.files.join(', ') : tItem('file', action.files.length),
             })}
+          </Text>
+          <Text size='xs' c='dimmed'>
+            {t('pages.server.schedules.steps.renderer.detail.wildcards', { value: yesNo(action.wildcards) })}
           </Text>
           <Text size='xs' c='dimmed'>
             {t('pages.server.schedules.steps.compressFiles.renderer.detail.format', {

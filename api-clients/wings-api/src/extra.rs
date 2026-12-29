@@ -520,6 +520,9 @@ pub enum ScheduleActionInner {
         #[garde(skip)]
         #[serde(default)]
         trash: bool,
+        #[garde(skip)]
+        #[serde(default)]
+        wildcards: bool,
 
         #[garde(dive)]
         root: ScheduleDynamicParameter,
@@ -542,6 +545,9 @@ pub enum ScheduleActionInner {
         ignore_failure: bool,
         #[garde(skip)]
         foreground: bool,
+        #[garde(skip)]
+        #[serde(default)]
+        wildcards: bool,
 
         #[garde(dive)]
         root: ScheduleDynamicParameter,

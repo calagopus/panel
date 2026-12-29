@@ -8238,6 +8238,8 @@
             "ignoreFailure": "Fehler ignorieren",
             "waitForCompletion": "Auf Abschluss Warten",
             "waitForCompletionDescription": "Der Zeitplan wartet, bis dieser Schritt fertig ist, bevor er fortfährt, und ein Fehler zählt als fehlgeschlagener Schritt. Wenn deaktiviert, läuft er im Hintergrund: der nächste Schritt startet sofort und Fehler werden nicht gemeldet.",
+            "wildcards": "Platzhalter verwenden",
+            "wildcardsDescription": "Jeden Eintrag als Muster behandeln: * passt auf jeden Namen in einem Ordner, auch auf versteckte Dateien, und ** reicht auch in Unterordner. Zum Beispiel passt logs/*.log nur auf Logs direkt im Ordner logs.",
             "sourceDatabaseInstance": "Nur Backups berücksichtigen von",
             "sourceDatabaseInstanceDescription": "Es werden nur Datenbank-Backups ausgewählt, die aus dieser verwalteten Datenbank erstellt wurden. Leer lassen, um Backups jeder verwalteten Datenbank dieses Servers zu berücksichtigen.",
             "sourceDatabaseInstanceAny": "Beliebige verwaltete Datenbank"
@@ -8407,7 +8409,8 @@
               "detail": {
                 "root": "Root: {root}",
                 "file": "Datei: {file}",
-                "files": "Dateien: {files}"
+                "files": "Dateien: {files}",
+                "wildcards": "Platzhalter: {value}"
               }
             },
             "sleep": {

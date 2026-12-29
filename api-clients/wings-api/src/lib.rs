@@ -1783,6 +1783,14 @@ pub mod servers_server_files_compress {
             Ok(Response200),
             Accepted(Response202),
         }
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Extra {
+            pub wildcards: bool,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod servers_server_files_contents {
@@ -2100,6 +2108,14 @@ pub mod servers_server_files_delete {
         pub type Response417 = ApiError;
 
         pub type Response = Response200;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Extra {
+            pub wildcards: bool,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod servers_server_files_directory_sizes {
@@ -2797,6 +2813,14 @@ pub mod servers_server_files_trash {
         pub type Response417 = ApiError;
 
         pub type Response = Response200;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Extra {
+            pub wildcards: bool,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
     }
 }
 pub mod servers_server_files_trash_purge {

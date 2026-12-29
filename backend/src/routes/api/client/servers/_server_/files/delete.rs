@@ -24,6 +24,8 @@ mod post {
 
         #[serde(default)]
         permanent: bool,
+        #[serde(default)]
+        wildcards: bool,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -59,11 +61,13 @@ mod post {
                 .retention
                 .is_some();
 
-        let files = data
+        let files: Vec<_> = data
             .files
             .into_iter()
             .filter(|f| !server.is_ignored_either(std::path::Path::new(&data.root).join(f)))
             .collect();
+        let wildcards = data.wildcards;
+        let patterns = wildcards.then(|| files.clone());
 
         tokio::spawn(async move {
             let client = server
@@ -78,9 +82,13 @@ mod post {
                     root: data.root.clone(),
                     files,
                 };
+                let extra = wings_api::servers_server_files_trash::post::Extra {
+                    wildcards,
+                    ..Default::default()
+                };
 
                 let data = match client
-                    .post_servers_server_files_trash(server.0.uuid, &request_body)
+                    .post_servers_server_files_trash_with(server.0.uuid, &request_body, &extra)
                     .await
                 {
                     Ok(data) => data,
@@ -101,12 +109,18 @@ mod post {
                 };
 
                 if !data.entries.is_empty() {
+                    let files = match &patterns {
+                        Some(patterns) => patterns.iter().collect::<Vec<_>>(),
+                        None => data.entries.iter().map(|e| &e.name).collect(),
+                    };
+
                     activity_logger
                         .log(
                             "server:file.trash",
                             serde_json::json!({
                                 "directory": request_body.root,
-                                "files": data.entries.iter().map(|e| &e.name).collect::<Vec<_>>(),
+                                "files": files,
+                                "wildcards": wildcards,
                             }),
                         )
                         .await;
@@ -122,9 +136,13 @@ mod post {
                     root: data.root,
                     files,
                 };
+                let extra = wings_api::servers_server_files_delete::post::Extra {
+                    wildcards: wildcards && !trash,
+                    ..Default::default()
+                };
 
                 let data = match client
-                    .post_servers_server_files_delete(server.0.uuid, &request_body)
+                    .post_servers_server_files_delete_with(server.0.uuid, &request_body, &extra)
                     .await
                 {
                     Ok(data) => data,
@@ -151,7 +169,8 @@ mod post {
                         "server:file.delete",
                         serde_json::json!({
                             "directory": request_body.root,
-                            "files": request_body.files.iter().collect::<Vec<_>>(),
+                            "files": patterns.as_ref().unwrap_or(&request_body.files),
+                            "wildcards": wildcards,
                         }),
                     )
                     .await;

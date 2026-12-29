@@ -172,7 +172,7 @@ export function renderCompact(action: Action, { t, tReact, tItem }: Translations
       return (
         <span>
           {tReact('pages.server.schedules.steps.compressFiles.renderer.compact', {
-            files: tItem('file', action.files.length),
+            files: action.wildcards ? <Code>{action.files.join(', ')}</Code> : tItem('file', action.files.length),
             root: <ScheduleDynamicParameterRenderer value={action.root} />,
             name: <ScheduleDynamicParameterRenderer value={action.name} />,
           })}

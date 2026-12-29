@@ -594,6 +594,16 @@ impl WingsClient {
         server: uuid::Uuid,
         data: &super::servers_server_files_compress::post::RequestBody,
     ) -> Result<super::servers_server_files_compress::post::Response, ApiHttpError> {
+        self.post_servers_server_files_compress_with(server, data, &Default::default())
+            .await
+    }
+
+    pub async fn post_servers_server_files_compress_with(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_files_compress::post::RequestBody,
+        extra: &super::servers_server_files_compress::post::Extra,
+    ) -> Result<super::servers_server_files_compress::post::Response, ApiHttpError> {
         request_impl(
             self,
             Method::POST,
@@ -601,6 +611,7 @@ impl WingsClient {
             Some(&ServersServerFilesCompressPostBody {
                 inner: data,
                 ignored: &self.ignored,
+                wildcards: &extra.wildcards,
             }),
             None,
         )
@@ -767,6 +778,16 @@ impl WingsClient {
         server: uuid::Uuid,
         data: &super::servers_server_files_delete::post::RequestBody,
     ) -> Result<super::servers_server_files_delete::post::Response, ApiHttpError> {
+        self.post_servers_server_files_delete_with(server, data, &Default::default())
+            .await
+    }
+
+    pub async fn post_servers_server_files_delete_with(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_files_delete::post::RequestBody,
+        extra: &super::servers_server_files_delete::post::Extra,
+    ) -> Result<super::servers_server_files_delete::post::Response, ApiHttpError> {
         request_impl(
             self,
             Method::POST,
@@ -774,6 +795,7 @@ impl WingsClient {
             Some(&ServersServerFilesDeletePostBody {
                 inner: data,
                 ignored: &self.ignored,
+                wildcards: &extra.wildcards,
             }),
             None,
         )
@@ -1318,6 +1340,16 @@ impl WingsClient {
         server: uuid::Uuid,
         data: &super::servers_server_files_trash::post::RequestBody,
     ) -> Result<super::servers_server_files_trash::post::Response, ApiHttpError> {
+        self.post_servers_server_files_trash_with(server, data, &Default::default())
+            .await
+    }
+
+    pub async fn post_servers_server_files_trash_with(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_files_trash::post::RequestBody,
+        extra: &super::servers_server_files_trash::post::Extra,
+    ) -> Result<super::servers_server_files_trash::post::Response, ApiHttpError> {
         request_impl(
             self,
             Method::POST,
@@ -1325,6 +1357,7 @@ impl WingsClient {
             Some(&ServersServerFilesTrashPostBody {
                 inner: data,
                 ignored: &self.ignored,
+                wildcards: &extra.wildcards,
             }),
             None,
         )
@@ -2106,6 +2139,7 @@ struct ServersServerFilesCompressPostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::servers_server_files_compress::post::RequestBody,
     ignored: &'a Vec<compact_str::CompactString>,
+    wildcards: &'a bool,
 }
 
 #[derive(Serialize)]
@@ -2157,6 +2191,7 @@ struct ServersServerFilesDeletePostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::servers_server_files_delete::post::RequestBody,
     ignored: &'a Vec<compact_str::CompactString>,
+    wildcards: &'a bool,
 }
 
 #[derive(Serialize)]
@@ -2214,6 +2249,7 @@ struct ServersServerFilesTrashPostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::servers_server_files_trash::post::RequestBody,
     ignored: &'a Vec<compact_str::CompactString>,
+    wildcards: &'a bool,
 }
 
 #[derive(Serialize)]

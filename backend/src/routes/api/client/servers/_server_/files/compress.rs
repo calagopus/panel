@@ -26,6 +26,8 @@ mod post {
 
         #[serde(default)]
         foreground: bool,
+        #[serde(default)]
+        wildcards: bool,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -73,6 +75,10 @@ mod post {
             files,
             foreground: data.foreground,
         };
+        let extra = wings_api::servers_server_files_compress::post::Extra {
+            wildcards: data.wildcards,
+            ..Default::default()
+        };
 
         tokio::spawn(async move {
             let response = match server
@@ -81,7 +87,7 @@ mod post {
                 .api_client(&state.database)
                 .await?
                 .ignoring(server.0.subuser_ignored_files.unwrap_or_default())
-                .post_servers_server_files_compress(server.0.uuid, &request_body)
+                .post_servers_server_files_compress_with(server.0.uuid, &request_body, &extra)
                 .await
             {
                 Ok(wings_api::servers_server_files_compress::post::Response::Ok(data)) => {
@@ -114,6 +120,7 @@ mod post {
                         "directory": request_body.root,
                         "name": request_body.name,
                         "files": request_body.files.iter().collect::<Vec<_>>(),
+                        "wildcards": extra.wildcards,
                     }),
                 )
                 .await;

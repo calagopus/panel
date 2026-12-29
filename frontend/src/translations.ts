@@ -8326,6 +8326,9 @@ const baseTranslations = defineTranslations({
             waitForCompletion: 'Wait for Completion',
             waitForCompletionDescription:
               'The schedule waits for this step to finish before continuing, and a failure counts as a failed step. When off, it runs in the background: the next step starts right away and failures are not reported.',
+            wildcards: 'Use Wildcards',
+            wildcardsDescription:
+              'Treat each entry as a pattern: * matches any name in a folder, including hidden files, and ** also reaches into subfolders. For example, logs/*.log only matches logs directly inside the logs folder.',
             sourceDatabaseInstance: 'Only Consider Backups From',
             sourceDatabaseInstanceDescription:
               'Only pick database backups that were taken from this managed database. Leave empty to consider backups from any managed database on this server.',
@@ -8498,6 +8501,7 @@ const baseTranslations = defineTranslations({
                 root: 'Root: {root}',
                 file: 'File: {file}',
                 files: 'Files: {files}',
+                wildcards: 'Wildcards: {value}',
               },
             },
             sleep: {

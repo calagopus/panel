@@ -436,6 +436,7 @@ export const serverScheduleStepDeleteFilesSchema = z.object({
   type: z.literal('delete_files'),
   ignoreFailure: z.boolean(),
   trash: z.boolean(),
+  wildcards: z.boolean(),
   root: serverScheduleStepDynamicSchema,
   files: z.array(z.string().min(1)).min(1),
 });
@@ -458,6 +459,7 @@ export const serverScheduleStepCompressFilesSchema = z.object({
   type: z.literal('compress_files'),
   ignoreFailure: z.boolean(),
   foreground: z.boolean(),
+  wildcards: z.boolean(),
   root: serverScheduleStepDynamicSchema,
   files: z.array(z.string().min(1)).min(1),
   format: z.enum(Object.keys(archiveFormatLabelMapping)),
