@@ -1268,11 +1268,7 @@
               }
             },
             "allServers": {
-              "title": "Alle servere",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Vis andre brugeres servere"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Føj {server} til servergruppe",
@@ -1419,8 +1415,7 @@
             "preferences": {
               "title": "Præferencer",
               "form": {
-                "toastPosition": "Placering af toasts",
-                "startOnGroupedServers": "Start på siden Grupperede servere"
+                "toastPosition": "Placering af toasts"
               }
             },
             "avatar": {

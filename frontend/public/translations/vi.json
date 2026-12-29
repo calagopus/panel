@@ -1819,11 +1819,7 @@
               }
             },
             "allServers": {
-              "title": "Tất Cả Máy Chủ",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Hiển thị máy chủ của người dùng khác"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Thêm {server} vào Nhóm Máy Chủ",
@@ -1987,7 +1983,6 @@
               "title": "Tùy chọn",
               "form": {
                 "toastPosition": "Vị trí thông báo",
-                "startOnGroupedServers": "Bắt đầu trên trang Nhóm Máy Chủ",
                 "redactAddresses": "Ẩn địa chỉ máy chủ (nỗ lực tối đa, dành cho chia sẻ màn hình)",
                 "animations": "Bật hiệu ứng chuyển động giao diện"
               }
@@ -2512,9 +2507,6 @@
           },
           "badge": {
             "unrestrictedAdmin": "Quản trị viên không giới hạn"
-          },
-          "alert": {
-            "unrestrictedAdmin": "Khóa API này sẽ hoạt động như một **quản trị viên toàn quyền đang đăng nhập bằng phiên** ở mọi nơi mà bảng điều khiển thường từ chối khóa API. Miễn là tài khoản của bạn là quản trị viên, bất kỳ ai sở hữu khóa này đều có thể cấp và thu hồi quyền quản trị, tạo, chỉnh sửa và mạo danh quản trị viên khác, đổi mật khẩu và email của bất kỳ tài khoản nào kể cả tài khoản của bạn, liên kết bất kỳ danh tính nào với bất kỳ tài khoản nào, thay đổi cách nhà cung cấp OAuth định danh người dùng, cũng như thay đổi cài đặt gửi email, lưu trữ, URL bảng điều khiển, xác thực hai yếu tố, đăng nhập bằng mật khẩu và WebAuthn. Quyền này đủ để chiếm quyền kiểm soát hoàn toàn bảng điều khiển. Các quyền bạn chọn vẫn được áp dụng, vì vậy chỉ cấp những quyền thực sự cần thiết và chỉ bật tính năng này cho các tác vụ tự động hóa do bạn kiểm soát hoàn toàn."
           },
           "tooltip": {
             "keyStartOnly": "Chỉ phần đầu của key được hiển thị, key đầy đủ chỉ hiển thị một lần sau khi tạo (lại)."

@@ -1010,11 +1010,7 @@
               }
             },
             "allServers": {
-              "title": "Tous les serveurs",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Afficher les serveurs d'autres utilisateurs"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Ajouter {server} au groupe de serveur",

@@ -252,11 +252,7 @@
               }
             },
             "allServers": {
-              "title": "Toate serverele",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "Arată serverele altor utilizatori"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "Adaugă {server} la grupul de servere",

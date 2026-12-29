@@ -1552,11 +1552,7 @@
               }
             },
             "allServers": {
-              "title": "すべてのサーバー",
               "page": {
-                "input": {
-                  "showOtherUsersServers": "他のユーザーのサーバーを表示"
-                },
                 "modal": {
                   "addToServerGroup": {
                     "title": "{server} をサーバーグループに追加",
@@ -1714,7 +1710,6 @@
               "title": "環境設定",
               "form": {
                 "toastPosition": "通知トーストの位置",
-                "startOnGroupedServers": "「グループ化されたサーバー」ページを初期表示にする",
                 "redactAddresses": "サーバーアドレスを隠す (画面共有用、ベストエフォート)"
               }
             },
