@@ -8181,12 +8181,6 @@ const baseTranslations = defineTranslations({
               'Nothing runs on this server automatically. Add a schedule to run commands, backups and more on a timer or in reaction to an event.',
             descriptionReadOnly: 'Nothing runs on this server automatically.',
           },
-          table: {
-            columns: {
-              lastRun: 'Last Run',
-              lastFailure: 'Last Failure',
-            },
-          },
           button: {
             runNow: 'Run Now',
             runNowWithConditions: 'Run now (check conditions first)',
@@ -8196,27 +8190,20 @@ const baseTranslations = defineTranslations({
             addStep: 'Add Step',
             addElseIf: 'Add Else If',
             addElse: 'Add Else',
-            createFirstStep: 'Create First Step',
             addOutput: 'Add Output',
             addFile: 'Add File',
             addHeader: 'Add Header',
-            viewCalendar: 'View Calendar',
-            createFirstSchedule: 'Create Schedule',
           },
           toast: {
             imported: 'Schedule imported.',
             created: 'Schedule created.',
             updated: 'Schedule updated.',
-            duplicated: 'Schedule duplicated.',
             deleted: 'Schedule deleted.',
             triggered: 'Schedule triggered.',
             exported: 'Schedule exported.',
             parseError: 'Failed to parse schedule: {error}',
             step: {
-              created: 'Schedule step created.',
               updated: 'Schedule step updated.',
-              duplicated: 'Schedule step duplicated.',
-              deleted: 'Schedule step deleted.',
             },
           },
           enum: {
@@ -8249,79 +8236,33 @@ const baseTranslations = defineTranslations({
             createSchedule: {
               title: 'Create Schedule',
             },
-            updateSchedule: {
-              title: 'Update Schedule',
-            },
-            duplicateSchedule: {
-              title: 'Duplicate Schedule',
-            },
-            calendar: {
-              title: 'Upcoming Runs Calendar',
-              truncatedWarning: 'Some upcoming runs have been left out to keep the calendar responsive.',
-            },
             deleteSchedules: {
               title: 'Confirm Schedule Deletion',
             },
             deleteSchedule: {
               title: 'Confirm Schedule Deletion',
             },
-            createStep: {
-              title: 'Create Schedule Step',
-            },
-            editStep: {
-              title: 'Edit Schedule Step',
-            },
             deleteStep: {
               title: 'Confirm Schedule Step Deletion',
-              content: 'Are you sure you want to delete this "{step}" step?',
-            },
-            unsavedChanges: {
-              title: 'Unsaved Changes',
-              content:
-                'You have unsaved changes to your schedule conditions. Are you sure you want to leave this page? If you leave, your changes will be lost.',
             },
           },
           view: {
-            empty: {
-              triggers: {
-                title: 'No Triggers',
-                description:
-                  'This schedule never starts on its own and only runs when started by hand. Edit it to add a trigger.',
-                descriptionReadOnly: 'This schedule never starts on its own and only runs when started by hand.',
-              },
-            },
             badge: {
               running: 'Running',
-              waits: 'Waits',
               background: 'Background',
             },
             tooltip: {
               cannotRun: 'Cannot run a disabled schedule',
             },
-            tabs: {
-              actions: 'Actions',
-              conditions: 'Conditions',
-              triggers: 'Triggers',
-            },
-            sections: {
-              actions: 'Schedule Actions',
-              preConditions: 'Schedule Pre-Conditions',
-              triggers: 'Schedule Triggers',
-            },
           },
           step: {
             aria: {
               reorder: 'Reorder {step} step',
-              expand: 'Show {step} details',
-              collapse: 'Hide {step} details',
               actions: '{step} step actions',
             },
           },
           form: {
             scheduleName: 'Schedule Name',
-            triggersList: 'Triggers',
-            triggerNumber: 'Trigger {number}',
-            actionType: 'Action Type',
             stepUnavailable: {
               noBackups: 'Unavailable: this server is not allowed any backups.',
               noInstances: 'Unavailable: this server has no managed databases.',
@@ -8336,13 +8277,26 @@ const baseTranslations = defineTranslations({
             waitForCompletion: 'Wait for Completion',
             waitForCompletionDescription:
               'The schedule waits for this step to finish before continuing, and a failure counts as a failed step. When off, it runs in the background: the next step starts right away and failures are not reported.',
-            wildcards: 'Use Wildcards',
-            wildcardsDescription:
-              'Treat each entry as a pattern: * matches any name in a folder, including hidden files, and ** also reaches into subfolders. For example, logs/*.log only matches logs directly inside the logs folder.',
             sourceDatabaseInstance: 'Only Consider Backups From',
             sourceDatabaseInstanceDescription:
               'Only pick database backups that were taken from this managed database. Leave empty to consider backups from any managed database on this server.',
             sourceDatabaseInstanceAny: 'Any managed database',
+            required: 'This field is required.',
+            caseInsensitive: 'Ignore upper and lower case',
+            append: 'Add to the end of the file',
+            useVariable: 'Use variable',
+            useText: 'Use text',
+            strip: 'Leading folders to strip',
+            patchTarget: 'Target File',
+            ignoredFiles: 'Ignored Files',
+            percentOfLimit: 'Percentage of the server limit',
+            value: 'Value',
+            unit: 'Unit',
+            timeout: 'Timeout',
+            duration: 'Duration',
+            holdFor: 'Must hold for',
+            uptime: 'Uptime',
+            skipOutput: 'Leave empty to skip this group.',
           },
           condition: {
             variable: 'Variable',
@@ -8351,11 +8305,7 @@ const baseTranslations = defineTranslations({
             startsWith: 'Starts With',
             endsWith: 'Ends With',
             metric: 'Metric',
-            allMustBeTrue: 'All conditions must be true:',
-            anyMustBeTrue: 'Any condition must be true:',
-            mustNotBeTrue: 'Condition must not be true:',
             renderer: {
-              none: 'No condition - this always matches.',
               empty: 'No conditions added yet.',
               serverState: 'Server state is {state}',
               uptime: 'Uptime {comparator} {value}',
@@ -8367,16 +8317,22 @@ const baseTranslations = defineTranslations({
               startsWith: 'Variable {variable} starts with {value}',
               endsWith: 'Variable {variable} ends with {value}',
             },
+            all: 'All of: {conditions}',
+            any: 'Any of: {conditions}',
+            not: 'Not: {condition}',
+            alwaysTrue: 'Always true',
+            emptyAll: 'Without conditions this is always true.',
+            emptyAny: 'Without conditions this is never true.',
+            group: {
+              check: 'Check something',
+              combine: 'Combine conditions',
+            },
           },
           preCondition: {
-            valueSeconds: 'Value (seconds)',
-            percentOfLimit: '% of limit',
             percentOfLimitHint: "Relative to the server's limit, follows it when the limit changes",
-            cpuPercentHint: '100% is one full CPU core, regardless of the limit',
             cpuPercentOfLimitHint: "Relative to the server's CPU limit, or all host cores when unlimited",
             percentNoLimit: 'This server has no limit for this resource, so a percentage will never match',
             valueOfLimit: '{value}% of limit',
-            value: 'Value',
           },
           triggers: {
             cron: {
@@ -8391,7 +8347,6 @@ const baseTranslations = defineTranslations({
                 dayOfMonth: 'On day',
                 weekInterval: 'Every (weeks)',
                 weekAnchor: 'Aligned to the week of',
-                advanced: 'Edit as cron expression',
               },
               frequency: {
                 everyMinutes: 'Every few minutes',
@@ -8402,40 +8357,21 @@ const baseTranslations = defineTranslations({
               },
               everyWeeks: 'every {weeks} weeks',
               timezoneHint: 'Times use the server timezone ({timezone}).',
-              card: {
-                content: 'On Cron Interval {schedule}, Next run is {timestamp} - Last run was {lastTimestamp}.',
-              },
-              invalidCron: 'Invalid cron expression',
             },
             powerAction: {
               title: 'Power Action',
-              card: {
-                content: 'When Power Action `{action}` is requested.',
-              },
             },
             serverState: {
               title: 'Server State',
-              card: {
-                content: 'When Server State `{state}` is reached.',
-              },
             },
             backupStatus: {
               title: 'Backup Status',
               form: {
                 backupStatus: 'Backup Status',
               },
-              card: {
-                content: 'When Backup reaches Status `{status}`.',
-              },
             },
             databaseBackupStatus: {
               title: 'Database Backup Status',
-              form: {
-                backupStatus: 'Backup Status',
-              },
-              card: {
-                content: 'When Database Backup reaches Status `{status}`.',
-              },
             },
             scheduleCompletion: {
               title: 'Schedule Completion',
@@ -8443,40 +8379,18 @@ const baseTranslations = defineTranslations({
                 schedule: 'Schedule',
                 completionStatus: 'Completion Status',
               },
-              card: {
-                content: 'When Schedule `{schedule}` completes with Status `{status}`.',
-              },
             },
             resourceUsage: {
               title: 'Resource Usage',
-              form: {
-                forSeconds: 'For (seconds)',
-              },
-              card: {
-                content: 'When {metric} is {comparator} `{value}`.',
-              },
             },
             consoleLine: {
               title: 'Console Line',
-              card: {
-                content: 'When Console Output reaches line that contains `{contains}`',
-              },
             },
             crash: {
               title: 'Crash',
-              card: {
-                content: 'When Server crashes.',
-              },
             },
           },
           renderer: {
-            noActionSelected: 'Select an action type to configure',
-            noActionDetails: 'Action details not available',
-            ignoreFailure: 'Ignore Failure: {value}',
-            waitsForCompletion: 'Waits for this step to finish before continuing',
-            runsInBackground: 'Runs in the background, the next step starts right away and failures are not reported',
-            sourceDatabaseInstance: 'Only From Managed Database: {uuid}',
-            sourceDatabaseInstanceAny: 'Only From Managed Database: Any',
             backupSelector: {
               compact: 'Backup {backup}',
               compactLatest: 'The latest backup',
@@ -8486,8 +8400,6 @@ const baseTranslations = defineTranslations({
           steps: {
             empty: {
               descriptionReadOnly: 'This schedule does nothing when it runs.',
-              title: 'No Steps Configured',
-              description: "This schedule doesn't have any steps yet. Add some actions to get started.",
             },
             warning: {
               unclosedIf: 'An "If" block is missing its "End If". All remaining steps run as part of the block.',
@@ -8506,20 +8418,9 @@ const baseTranslations = defineTranslations({
               startup: 'Startup Settings',
               advanced: 'Advanced Logic',
             },
-            renderer: {
-              detail: {
-                root: 'Root: {root}',
-                file: 'File: {file}',
-                files: 'Files: {files}',
-                wildcards: 'Wildcards: {value}',
-              },
-            },
             sleep: {
               title: 'Sleep',
               description: 'Wait for a set amount of time before continuing with the next action.',
-              form: {
-                duration: 'Duration (milliseconds)',
-              },
               renderer: {
                 compact: 'Sleep for {duration}',
               },
@@ -8527,38 +8428,23 @@ const baseTranslations = defineTranslations({
             ensure: {
               title: 'Ensure',
               description: 'Stop the schedule here unless a condition is true.',
-              renderer: {
-                compact: 'Ensure a condition matches',
-              },
             },
             if: {
               title: 'If',
               description:
                 'Run the following steps only when a condition is true, until Else/End If. A matching End If is added automatically.',
-              renderer: {
-                compact: 'If a condition matches',
-              },
             },
             elseIf: {
               title: 'Else If',
               description: 'Run the following steps when no earlier branch ran and a condition is true.',
-              renderer: {
-                compact: 'Else if a condition matches',
-              },
             },
             else: {
               title: 'Else',
               description: 'Run the following steps when no earlier branch of the If block ran.',
-              renderer: {
-                compact: 'Otherwise',
-              },
             },
             endIf: {
               title: 'End If',
               description: 'Close the current If block.',
-              renderer: {
-                compact: 'End of the If block',
-              },
             },
             exit: {
               title: 'Exit',
@@ -8573,9 +8459,6 @@ const baseTranslations = defineTranslations({
             waitForState: {
               title: 'Wait for Server State',
               description: 'Wait until the server reaches a power state.',
-              form: {
-                timeout: 'Timeout (milliseconds)',
-              },
               renderer: {
                 compact: 'Wait {timeout} for server to be {state}',
               },
@@ -8608,16 +8491,8 @@ const baseTranslations = defineTranslations({
             waitForConsoleLine: {
               title: 'Wait for Console Line',
               description: 'Wait until the server console outputs a matching line.',
-              form: {
-                timeout: 'Timeout (milliseconds)',
-              },
               renderer: {
                 compact: 'Wait {timeout} for console line containing {contains}',
-                detail: {
-                  lineContains: 'Line must contain: {contains}',
-                  caseInsensitive: 'Case insensitive: {value}',
-                  timeout: 'Timeout: {timeout}',
-                },
               },
             },
             sendCommand: {
@@ -8625,20 +8500,11 @@ const baseTranslations = defineTranslations({
               description: 'Send a command to the server console.',
               renderer: {
                 compact: 'Run {command}',
-                detail: {
-                  command: 'Command: {command}',
-                },
               },
             },
             sendPower: {
               title: 'Send Power Signal',
               description: 'Start, restart, stop or kill the server.',
-              renderer: {
-                compact: 'Do {action}',
-                detail: {
-                  powerAction: 'Power Action: {action}',
-                },
-              },
             },
             createBackup: {
               title: 'Create Backup',
@@ -8650,13 +8516,6 @@ const baseTranslations = defineTranslations({
               renderer: {
                 compact: 'Create {name}',
                 compactAuto: 'Create a backup with an auto-generated name',
-                detail: {
-                  backupName: 'Backup Name: {name}',
-                  backupNameAuto: 'Backup Name: Auto-generated',
-                  outputInto: 'Backup UUID into: {variable}',
-                  ignoredFiles: 'Ignored Files: {files}',
-                  backupGroup: 'Backup Group: {uuid}',
-                },
               },
             },
             createDatabaseBackup: {
@@ -8668,9 +8527,6 @@ const baseTranslations = defineTranslations({
               renderer: {
                 compact: 'Create database backup {name}',
                 compactAuto: 'Create a database backup with an auto-generated name',
-                detail: {
-                  databaseInstance: 'Managed Database: {uuid}',
-                },
               },
             },
             restoreBackup: {
@@ -8692,16 +8548,6 @@ const baseTranslations = defineTranslations({
                 warning:
                   'Restoring stops the server and overwrites its files. The schedule waits until the restore has finished before continuing. Avoid combining this step with power or server state triggers that could re-trigger the schedule.',
               },
-              renderer: {
-                detail: {
-                  backupLatest: 'Backup: Latest successful backup',
-                  backupOldest: 'Backup: Oldest successful backup',
-                  backupUuid: 'Backup UUID: {uuid}',
-                  backupName: 'Backup Name: {name}',
-                  truncateDirectory: 'Delete all files first: {value}',
-                  restoreStartup: 'Restore startup settings: {value}',
-                },
-              },
             },
             deleteBackup: {
               title: 'Delete Backup',
@@ -8719,12 +8565,6 @@ const baseTranslations = defineTranslations({
                 backupSelector: 'Backup to Move',
                 targetGroup: 'Target Backup Group',
               },
-              renderer: {
-                detail: {
-                  targetGroup: 'Target Group: {uuid}',
-                  targetGroupNone: 'Target Group: None (ungrouped)',
-                },
-              },
             },
             restoreDatabaseBackup: {
               title: 'Restore Database Backup',
@@ -8737,12 +8577,6 @@ const baseTranslations = defineTranslations({
                 targetDatabaseInstanceSource: 'The database the backup was taken from',
                 warning:
                   'Restoring overwrites the contents of the target database. The schedule does not wait for the import to finish, so later steps can run while it is still in progress. If the database the backup was taken from has been deleted, the step fails unless you pick a target here.',
-              },
-              renderer: {
-                detail: {
-                  targetDatabaseInstance: 'Restore Into: {uuid}',
-                  targetDatabaseInstanceSource: 'Restore Into: The database the backup was taken from',
-                },
               },
             },
             deleteDatabaseBackup: {
@@ -8766,22 +8600,13 @@ const baseTranslations = defineTranslations({
               description: 'Create a new folder in the server files.',
               renderer: {
                 compact: 'Create {name} in {root}',
-                detail: {
-                  directory: 'Directory: {name}',
-                },
               },
             },
             writeFile: {
               title: 'Write File',
               description: 'Write or append text to a file.',
-              form: {
-                appendToFile: 'Append to File',
-              },
               renderer: {
                 compact: 'Write to {file}',
-                detail: {
-                  append: 'Append: {value}',
-                },
               },
             },
             copyFile: {
@@ -8792,10 +8617,6 @@ const baseTranslations = defineTranslations({
               },
               renderer: {
                 compact: 'Copy {file} to {destination}',
-                detail: {
-                  from: 'From: {file}',
-                  to: 'To: {destination}',
-                },
               },
             },
             deleteFiles: {
@@ -8810,9 +8631,6 @@ const baseTranslations = defineTranslations({
               renderer: {
                 compact: 'Delete {files}',
                 compactTrash: 'Move {files} to the trash',
-                detail: {
-                  trash: 'Move to Trash: {value}',
-                },
               },
             },
             renameFiles: {
@@ -8835,10 +8653,6 @@ const baseTranslations = defineTranslations({
               },
               renderer: {
                 compact: 'Compress {files} in {root} to {name}',
-                detail: {
-                  output: 'Output: {name}',
-                  format: 'Format: {format}',
-                },
               },
             },
             decompressFile: {
@@ -8859,10 +8673,6 @@ const baseTranslations = defineTranslations({
               },
               renderer: {
                 compact: 'Apply {patch} in {root}',
-                detail: {
-                  patch: 'Patch: {patch}',
-                  format: 'Format: {format}',
-                },
               },
             },
             pullFile: {
@@ -8874,11 +8684,6 @@ const baseTranslations = defineTranslations({
               },
               renderer: {
                 compact: 'Pull {url} into {root}',
-                detail: {
-                  url: 'URL: {url}',
-                  fileName: 'File Name: {fileName}',
-                  useHeader: 'Use Response File Name: {value}',
-                },
               },
             },
             updateStartupVariable: {
@@ -8886,10 +8691,6 @@ const baseTranslations = defineTranslations({
               description: 'Change the value of a startup variable.',
               renderer: {
                 compact: 'Set {variable} to {value}',
-                detail: {
-                  variable: 'Variable: {variable}',
-                  value: 'Value: {value}',
-                },
               },
             },
             updateStartupCommand: {
@@ -8897,9 +8698,6 @@ const baseTranslations = defineTranslations({
               description: 'Change the command used to start the server.',
               renderer: {
                 compact: 'Set to {command}',
-                detail: {
-                  command: 'Command: {command}',
-                },
               },
             },
             updateStartupDockerImage: {
@@ -8907,9 +8705,6 @@ const baseTranslations = defineTranslations({
               description: 'Change the Docker image the server runs in.',
               renderer: {
                 compact: 'Set to {image}',
-                detail: {
-                  image: 'Image: {image}',
-                },
               },
             },
             httpRequest: {
@@ -8921,24 +8716,183 @@ const baseTranslations = defineTranslations({
                 headerName: 'Header Name',
                 headerValue: 'Header Value',
                 body: 'Body',
-                timeout: 'Timeout (milliseconds)',
                 ignoreErrorStatus: 'Ignore Error Status Codes',
                 outputStatusInto: 'Output Status Code Into',
                 outputBodyInto: 'Output Response Body Into',
               },
               renderer: {
                 compact: 'Send {method} to {url}',
-                detail: {
-                  request: 'Request: {method} {url}',
-                  headers: 'Headers: {headers}',
-                  body: 'Body: {body}',
-                  timeout: 'Timeout: {timeout}',
-                  outputStatusInto: 'Status code into: {variable}',
-                  outputBodyInto: 'Response body into: {variable}',
-                  ignoreErrorStatus: 'Ignore error status codes: {value}',
-                },
               },
             },
+          },
+          resourceName: 'Schedule',
+          rename: 'Rename',
+          renameTitle: 'Rename Schedule',
+          list: {
+            nextRun: 'Next run {timestamp}',
+            lastRun: 'Last ran {timestamp}',
+            neverRan: 'Never ran',
+            lastRunFailed: 'Last run failed',
+            noTriggers: 'Only runs when started by hand',
+            hasCondition: 'Has a condition',
+            enable: 'Enable {name}',
+            select: 'Select {name}',
+          },
+          upcoming: {
+            title: 'Up next',
+          },
+          calendar: {
+            button: 'View Calendar',
+            title: 'Calendar',
+            previous: 'Earlier',
+            next: 'Later',
+            today: 'Today',
+            view: 'View',
+            views: {
+              month: 'Month',
+              week: 'Week',
+              day: 'Day',
+            },
+            timezone: 'Timezone',
+            serverTime: 'Server time',
+            ownTime: 'My time',
+            timezoneNote: 'Times are shown in {timezone}.',
+            showDisabled: 'Show disabled schedules',
+            times: '{count}×',
+            frequent: 'Frequent',
+            onlyIf: 'Only if: {condition}',
+            open: 'Open Schedule',
+            empty: 'Nothing runs in this period.',
+            goToNext: 'Go to the next run on {date}',
+            untimed: 'Not shown because they have no set time: {schedules}.',
+          },
+          create: {
+            startFrom: 'Start from',
+            template: {
+              blank: {
+                title: 'Blank',
+                description: 'Start empty and build your own.',
+              },
+              restart: {
+                title: 'Daily restart',
+                description: 'Restarts the server every day at 04:00.',
+              },
+              backup: {
+                title: 'Nightly backup',
+                description: 'Backs up the server files every day at 03:00.',
+              },
+              crash: {
+                title: 'Recover from a crash',
+                description: 'Waits a moment after a crash, then starts the server.',
+              },
+            },
+          },
+          run: {
+            stop: 'Stop Run',
+            stopped: 'Schedule run stopped.',
+          },
+          editor: {
+            back: 'All schedules',
+            when: {
+              title: 'When',
+              description: 'Any one of these starts the schedule.',
+              empty: 'No triggers yet. This schedule only runs when started by hand.',
+            },
+            onlyIf: {
+              title: 'Only if',
+              description: 'Checked once, right before the steps run.',
+              always: 'Always run',
+            },
+            thenRun: {
+              title: 'Then',
+              description: 'Steps run from top to bottom.',
+              empty: 'Nothing happens yet. Add the first step.',
+              insertHere: 'Insert a step here',
+              closeBlock: 'Add the missing End If',
+            },
+            inspector: {
+              empty: {
+                title: 'Nothing selected',
+                description: 'Select a trigger, the condition or a step to change it.',
+              },
+              newTrigger: 'New trigger',
+              newStep: 'New step',
+              searchSteps: 'Search steps...',
+              noSteps: 'No steps match your search.',
+              changeType: 'Choose another type',
+              resize: 'Resize panel',
+            },
+            deleteBranch: {
+              title: 'Delete Block',
+              content: 'This also deletes the steps inside of it, {items} in total.',
+            },
+            deleteTrigger: 'Delete Trigger',
+            discard: {
+              title: 'Discard Changes',
+              content: 'The changes in this panel have not been saved. Do you want to discard them?',
+            },
+            stepNumber: 'Step {number}',
+          },
+          trigger: {
+            powerAction: 'Power action requested: {action}',
+            serverState: 'Server state becomes {state}',
+            backupStatus: 'Backup status becomes {status}',
+            databaseBackupStatus: 'Database backup status becomes {status}',
+            scheduleSucceeded: '{schedule} finishes successfully',
+            scheduleFailed: '{schedule} fails',
+            otherSchedule: 'Another schedule',
+            resourceUsage: '{metric} {comparator} {value}',
+            resourceUsageFor: '{metric} {comparator} {value} for {duration}',
+            consoleLine: 'Console prints "{contains}"',
+            crash: 'Server crashes',
+          },
+          backup: {
+            restore: 'Restore: {backup}',
+            delete: 'Delete: {backup}',
+            move: 'Move: {backup}',
+          },
+          cron: {
+            custom: 'Custom cron expression',
+            nextRuns: 'Next runs',
+          },
+          files: {
+            add: 'Name or pattern, for example logs/*.log',
+            addHint:
+              'Pick files below or type a name. In a pattern, * matches any name and ** also reaches into subfolders.',
+            addButton: 'Add to selection',
+            empty: 'Nothing selected yet.',
+            matches: '{files}, {directories}',
+            matchesAtLeast: 'At least {matches}',
+            noMatches: 'No matches',
+            notFound: 'Not found',
+            invalid: 'Not a valid pattern, the step would fail.',
+            checkFailed: 'Could not be checked',
+            more: '... and {count} more',
+            showMatches: 'Show matches',
+            hideMatches: 'Hide matches',
+            usePattern: 'Use as pattern',
+            useExactName: 'Use as exact name',
+            root: 'Root folder',
+            listLabel:
+              'Files. Use the up and down arrow keys to move, right to open a folder, left to go back and space to select.',
+            addExtension: 'Add all .{extension} files in this folder',
+            matchedBy: 'Matched by {pattern}',
+            patternExplanation:
+              'Everything that matches this pattern when the step runs is included, also files that are added later. * matches any name in a folder, including hidden files, and ** also reaches into subfolders. For example, logs/*.log only matches logs directly inside the logs folder.',
+            includedWith: 'Included with {folder}',
+            partial: 'Partially selected',
+            total: 'Selected right now: {matches}',
+            totalNote: 'Folders include everything inside of them. Patterns are checked again on every run.',
+            variableRoot: 'The root folder comes from a variable, so its files are only known when the step runs.',
+            noPermission: 'You are not allowed to view the files of this server, so matches cannot be shown.',
+            folderFailed: 'This folder could not be opened.',
+            folderCut: 'Only the first {count} entries are shown. Type a name to select something else.',
+          },
+          unit: {
+            milliseconds: 'Milliseconds',
+            seconds: 'Seconds',
+            minutes: 'Minutes',
+            hours: 'Hours',
           },
         },
         subusers: {

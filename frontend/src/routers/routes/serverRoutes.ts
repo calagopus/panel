@@ -28,8 +28,8 @@ import ServerMounts from '@/pages/server/mounts/ServerMounts.tsx';
 import ServerFirewall from '@/pages/server/network/firewall/ServerFirewall.tsx';
 import ServerNetwork from '@/pages/server/network/ServerNetwork.tsx';
 import ServerTunnel from '@/pages/server/network/tunnel/ServerTunnel.tsx';
-import ScheduleView from '@/pages/server/schedules/ScheduleView.tsx';
-import ServerSchedules from '@/pages/server/schedules/ServerSchedules.tsx';
+import ScheduleEditor from '@/pages/server/schedules/ScheduleEditor.tsx';
+import SchedulesPage from '@/pages/server/schedules/SchedulesPage.tsx';
 import ServerSettings from '@/pages/server/settings/ServerSettings.tsx';
 import ServerStartup from '@/pages/server/startup/ServerStartup.tsx';
 import ServerSubusers from '@/pages/server/subusers/ServerSubusers.tsx';
@@ -144,13 +144,13 @@ const routes: ServerRouteDefinition[] = [
     name: () => getTranslations().t('pages.server.schedules.title', {}),
     icon: faStopwatch,
     path: '/schedules',
-    element: ServerSchedules,
+    element: SchedulesPage,
     permission: 'schedules.read',
   },
   {
     name: undefined,
     path: '/schedules/:id',
-    element: ScheduleView,
+    element: ScheduleEditor,
     permission: 'schedules.read',
   },
   {
