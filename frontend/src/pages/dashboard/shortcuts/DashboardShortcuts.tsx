@@ -1,5 +1,5 @@
 import { faApple, faWindows } from '@fortawesome/free-brands-svg-icons';
-import { faCloud, faCopy, faDesktop, faKeyboard, faPaste, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faKeyboard, faPaste, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useState } from 'react';
 import Button from '@/elements/buttons/Button.tsx';
@@ -10,7 +10,7 @@ import ExtensionSlot from '@/elements/ExtensionSlot.tsx';
 import Flex from '@/elements/layout/Flex.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import UserSettingScopeMenu from '@/elements/UserSettingScopeMenu.tsx';
+import UserSettingScopeMenu, { UserSettingScopeIcon } from '@/elements/UserSettingScopeMenu.tsx';
 import { handleRawCopyToClipboard } from '@/lib/clipboard/copy.ts';
 import { handleRawPasteFromClipboard } from '@/lib/clipboard/paste.ts';
 import { resolveString } from '@/lib/lazy.ts';
@@ -129,7 +129,7 @@ export default function DashboardShortcuts() {
           </Button>
           <UserSettingScopeMenu settingKey={SHORTCUT_OVERRIDES_KEY} value={{ ...overrides } as UserSettingValue} button>
             <Flex align='center' gap='xs'>
-              <FontAwesomeIcon icon={shortcutsScope === 'device' ? faDesktop : faCloud} />
+              <UserSettingScopeIcon settingKey={SHORTCUT_OVERRIDES_KEY} />
               <Text size='sm'>
                 {shortcutsScope === 'device'
                   ? t('common.settingScope.stateDevice', {})

@@ -379,6 +379,12 @@ const baseTranslations = defineTranslations({
           account: 'This setting is synced with your account.',
           device: 'This setting is overridden on this device only.',
         },
+        status: {
+          saving: 'Saving to your account...',
+          saved: 'Saved to your account.',
+          retrying: 'Could not save to your account, retrying shortly.',
+          failed: 'This change could not be saved to your account.',
+        },
         toast: {
           saved: 'Setting saved to your account.',
           saveFailed: 'Failed to save this setting to your account.',

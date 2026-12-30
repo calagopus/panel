@@ -5,7 +5,7 @@ import getUserSettings from '@/api/me/settings/getUserSettings.ts';
 import updateUserSettings, { updateUserSettingsKeepalive } from '@/api/me/settings/updateUserSettings.ts';
 import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/safeStorage.ts';
 import { UserSettingsMap, UserSettingValue, userSettingsMapSchema } from '@/lib/schemas/user/settings.ts';
-import { UserSettingsStore, useUserSettingsStore } from '@/stores/userSettings.ts';
+import { UserSettingSyncStatus, UserSettingsStore, useUserSettingsStore } from '@/stores/userSettings.ts';
 
 const REPLICA_KEY_PREFIX = 'user_settings::';
 const LOCAL_KEY_PREFIX = 'user_settings_local::';
@@ -25,12 +25,14 @@ export const DEVICE_ONLY_SETTING_KEYS: ReadonlySet<string> = new Set([
 const FLUSH_DEBOUNCE_MS = 1000;
 const FLUSH_RETRY_MS = 15000;
 const PERSIST_DEBOUNCE_MS = 250;
+const SAVED_STATUS_MS = 2000;
 
 let pendingChanges: Record<string, UserSettingValue | null> = {};
 let inFlightChanges: Record<string, UserSettingValue | null> = {};
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushPromise: Promise<void> | null = null;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
+const savedStatusTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function readStoredMap(key: string): UserSettingsMap {
   try {
@@ -66,12 +68,51 @@ function schedulePersistReplica() {
   }, PERSIST_DEBOUNCE_MS);
 }
 
+function setSyncStatus(keys: string[], status: UserSettingSyncStatus) {
+  if (keys.length === 0) return;
+
+  useUserSettingsStore.setState((state) => ({
+    syncStatus: { ...state.syncStatus, ...Object.fromEntries(keys.map((key) => [key, status])) },
+  }));
+}
+
+function clearSavedStatus(key: string) {
+  savedStatusTimers.delete(key);
+  useUserSettingsStore.setState((state) => {
+    if (state.syncStatus[key] !== 'saved') return state;
+
+    const { [key]: _, ...syncStatus } = state.syncStatus;
+    return { syncStatus };
+  });
+}
+
+function settleSyncStatus(keys: string[], status: UserSettingSyncStatus) {
+  const settled = keys.filter((key) => !(key in pendingChanges));
+  setSyncStatus(settled, status);
+  if (status !== 'saved') return;
+
+  for (const key of settled) {
+    clearTimeout(savedStatusTimers.get(key));
+    savedStatusTimers.set(
+      key,
+      setTimeout(() => clearSavedStatus(key), SAVED_STATUS_MS),
+    );
+  }
+}
+
+function queueChange(key: string, value: UserSettingValue | null) {
+  pendingChanges[key] = value;
+  setSyncStatus([key], 'saving');
+  scheduleFlush();
+}
+
 function hydrateFromReplica(userUuid: string | null) {
   useUserSettingsStore.setState({
     userUuid: null,
     serverLoaded: false,
     synced: userUuid ? readStoredMap(`${REPLICA_KEY_PREFIX}${userUuid}`) : {},
     local: userUuid ? readStoredMap(`${LOCAL_KEY_PREFIX}${userUuid}`) : {},
+    syncStatus: {},
   });
 }
 
@@ -85,16 +126,23 @@ function scheduleFlush(delay: number = FLUSH_DEBOUNCE_MS) {
 
 async function runFlush(changes: Record<string, UserSettingValue | null>) {
   const userUuid = useUserSettingsStore.getState().userUuid;
+  const isSameUser = () => useUserSettingsStore.getState().userUuid === userUuid;
+  const keys = Object.keys(changes);
+
+  setSyncStatus(keys, 'saving');
 
   try {
     await updateUserSettings(changes);
+    if (isSameUser()) settleSyncStatus(keys, 'saved');
   } catch (error) {
     const status = isAxiosError(error) ? error.response?.status : undefined;
     if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
       console.error('Server rejected user settings update', error);
-    } else if (useUserSettingsStore.getState().userUuid !== userUuid) {
+      if (isSameUser()) settleSyncStatus(keys, 'failed');
+    } else if (!isSameUser()) {
       console.error('Dropped user settings update after the user changed', error);
     } else {
+      settleSyncStatus(keys, 'retrying');
       pendingChanges = { ...changes, ...pendingChanges };
       scheduleFlush(FLUSH_RETRY_MS);
     }
@@ -137,7 +185,7 @@ export function unloadUserSettings() {
   }
   pendingChanges = {};
 
-  useUserSettingsStore.setState({ userUuid: null, serverLoaded: false });
+  useUserSettingsStore.setState({ userUuid: null, serverLoaded: false, syncStatus: {} });
 }
 
 export async function loadUserSettings(userUuid: string) {
@@ -230,8 +278,7 @@ export function setUserSetting(key: string, value: UserSettingValue) {
 
   if (isPersistable()) {
     schedulePersistReplica();
-    pendingChanges[key] = value;
-    scheduleFlush();
+    queueChange(key, value);
   }
 }
 
@@ -256,13 +303,16 @@ export function removeUserSetting(key: string) {
 
   if (isPersistable()) {
     schedulePersistReplica();
-    pendingChanges[key] = null;
-    scheduleFlush();
+    queueChange(key, null);
   }
 }
 
 export function useUserSettingScope(key: string): UserSettingScope {
   return useUserSettingsStore((state) => (key in state.local ? 'device' : 'account'));
+}
+
+export function useUserSettingSyncStatus(key: string): UserSettingSyncStatus | null {
+  return useUserSettingsStore((state) => (key in state.local ? null : (state.syncStatus[key] ?? null)));
 }
 
 export function useUserSettingsLoaded(): boolean {
@@ -512,6 +562,8 @@ window.addEventListener('pagehide', () => {
   if (!isPersistable() || Object.keys(changes).length === 0) return;
 
   pendingChanges = {};
+  // the outcome of a keepalive request is unknown, a page restored from bfcache must not keep showing it as saving
+  useUserSettingsStore.setState({ syncStatus: {} });
 
   updateUserSettingsKeepalive(changes);
 });
