@@ -6425,12 +6425,6 @@
             "description": "このサーバーでは自動実行されるタスクはありません。スケジュールを追加すると、タイマーまたはイベントに応じてコマンドやバックアップなどを自動実行できます。",
             "descriptionReadOnly": "このサーバーでは自動実行されるタスクはありません。"
           },
-          "table": {
-            "columns": {
-              "lastRun": "前回の実行",
-              "lastFailure": "前回の失敗"
-            }
-          },
           "button": {
             "runNow": "今すぐ実行",
             "runNowWithConditions": "今すぐ実行 (条件を確認)",
@@ -6440,27 +6434,20 @@
             "addStep": "ステップを追加",
             "addElseIf": "Else If を追加",
             "addElse": "Else を追加",
-            "createFirstStep": "最初のステップを作成",
             "addOutput": "出力を追加",
             "addFile": "ファイルを追加",
-            "addHeader": "ヘッダーを追加",
-            "viewCalendar": "カレンダーを表示",
-            "createFirstSchedule": "スケジュールを作成"
+            "addHeader": "ヘッダーを追加"
           },
           "toast": {
             "imported": "スケジュールをインポートしました。",
             "created": "スケジュールを作成しました。",
             "updated": "スケジュールを更新しました。",
-            "duplicated": "スケジュールを複製しました。",
             "deleted": "スケジュールを削除しました。",
             "triggered": "スケジュールを実行しました。",
             "exported": "スケジュールをエクスポートしました。",
             "parseError": "スケジュールの解析に失敗しました: {error}",
             "step": {
-              "created": "スケジュールステップを作成しました。",
-              "updated": "スケジュールステップを更新しました。",
-              "duplicated": "スケジュールステップを複製しました。",
-              "deleted": "スケジュールステップを削除しました。"
+              "updated": "スケジュールステップを更新しました。"
             }
           },
           "enum": {
@@ -6493,75 +6480,32 @@
             "createSchedule": {
               "title": "スケジュールを作成"
             },
-            "updateSchedule": {
-              "title": "スケジュールを更新"
-            },
-            "duplicateSchedule": {
-              "title": "スケジュールを複製"
-            },
-            "calendar": {
-              "title": "次回以降の実行カレンダー",
-              "truncatedWarning": "カレンダーの応答性を維持するため、一部の予定は省略されています。"
-            },
             "deleteSchedules": {
               "title": "スケジュール削除の確認"
             },
             "deleteSchedule": {
               "title": "スケジュール削除の確認"
             },
-            "createStep": {
-              "title": "スケジュールステップを作成"
-            },
-            "editStep": {
-              "title": "スケジュールステップを編集"
-            },
             "deleteStep": {
-              "title": "スケジュールステップ削除の確認",
-              "content": "この \"{step}\" ステップを削除してもよろしいですか？"
-            },
-            "unsavedChanges": {
-              "title": "未保存の変更",
-              "content": "スケジュール条件に未保存の変更があります。このページを離れてもよろしいですか？離れると変更内容は失われます。"
+              "title": "スケジュールステップ削除の確認"
             }
           },
           "view": {
-            "empty": {
-              "triggers": {
-                "title": "トリガーがありません",
-                "description": "このスケジュールは自動では起動せず、手動で実行した場合にのみ動作します。自動実行するにはトリガーを追加してください。",
-                "descriptionReadOnly": "このスケジュールは自動では起動せず、手動で実行した場合にのみ動作します。"
-              }
-            },
             "badge": {
               "running": "実行中"
             },
             "tooltip": {
               "cannotRun": "無効化されているスケジュールは実行できません"
-            },
-            "tabs": {
-              "actions": "アクション",
-              "conditions": "条件",
-              "triggers": "トリガー"
-            },
-            "sections": {
-              "actions": "スケジュールアクション",
-              "preConditions": "スケジュール事前条件",
-              "triggers": "スケジュールのトリガー"
             }
           },
           "step": {
             "aria": {
               "reorder": "{step} ステップの順序を変更",
-              "expand": "{step} の詳細を表示",
-              "collapse": "{step} の詳細を非表示",
               "actions": "{step} ステップのアクション"
             }
           },
           "form": {
             "scheduleName": "スケジュール名",
-            "triggersList": "トリガー一覧",
-            "triggerNumber": "トリガー {number}",
-            "actionType": "アクションの種類",
             "conditionType": "条件の種類",
             "serverState": "サーバーの状態",
             "comparator": "比較演算子",
@@ -6579,11 +6523,7 @@
             "startsWith": "で始まる",
             "endsWith": "で終わる",
             "metric": "メトリック",
-            "allMustBeTrue": "すべての条件が真である必要があります:",
-            "anyMustBeTrue": "いずれかの条件が真である必要があります:",
-            "mustNotBeTrue": "条件が偽である必要があります:",
             "renderer": {
-              "none": "条件なし - 常に一致します。",
               "empty": "条件はまだ追加されていません。",
               "serverState": "サーバーの状態が {state} である",
               "uptime": "稼働時間が {comparator} {value}",
@@ -6596,10 +6536,6 @@
               "endsWith": "変数 {variable} が {value} で終わる"
             }
           },
-          "preCondition": {
-            "valueSeconds": "値 (秒)",
-            "value": "値"
-          },
           "triggers": {
             "cron": {
               "title": "時間間隔 (Cron)",
@@ -6610,8 +6546,7 @@
                 "intervalHours": "間隔 (時間ごと)",
                 "time": "実行時刻",
                 "weekday": "曜日",
-                "dayOfMonth": "指定日",
-                "advanced": "Cron式として直接編集"
+                "dayOfMonth": "指定日"
               },
               "frequency": {
                 "everyMinutes": "数分ごと",
@@ -6620,80 +6555,41 @@
                 "weekly": "毎週",
                 "monthly": "毎月"
               },
-              "timezoneHint": "時刻はサーバーのタイムゾーン ({timezone}) を基準とします。",
-              "card": {
-                "content": "Cron間隔 {schedule} で実行。次回の実行は {timestamp} - 前回の実行は {lastTimestamp} です。"
-              },
-              "invalidCron": "無効なCron式です"
+              "timezoneHint": "時刻はサーバーのタイムゾーン ({timezone}) を基準とします。"
             },
             "powerAction": {
-              "title": "電源アクション",
-              "card": {
-                "content": "電源アクション `{action}` が要求されたとき。"
-              }
+              "title": "電源アクション"
             },
             "serverState": {
-              "title": "サーバーの状態",
-              "card": {
-                "content": "サーバーの状態が `{state}` に達したとき。"
-              }
+              "title": "サーバーの状態"
             },
             "backupStatus": {
               "title": "バックアップ状態",
               "form": {
                 "backupStatus": "バックアップ状態"
-              },
-              "card": {
-                "content": "バックアップが状態 `{status}` に達したとき。"
               }
             },
             "databaseBackupStatus": {
-              "title": "データベースバックアップ状態",
-              "form": {
-                "backupStatus": "バックアップ状態"
-              },
-              "card": {
-                "content": "データベースバックアップが状態 `{status}` に達したとき。"
-              }
+              "title": "データベースバックアップ状態"
             },
             "scheduleCompletion": {
               "title": "スケジュール完了",
               "form": {
                 "schedule": "スケジュール",
                 "completionStatus": "完了状態"
-              },
-              "card": {
-                "content": "スケジュール `{schedule}` が状態 `{status}` で完了したとき。"
               }
             },
             "resourceUsage": {
-              "title": "リソース使用量",
-              "form": {
-                "forSeconds": "継続時間 (秒)"
-              },
-              "card": {
-                "content": "{metric} が `{value}` {comparator} のとき。"
-              }
+              "title": "リソース使用量"
             },
             "consoleLine": {
-              "title": "コンソール出力行",
-              "card": {
-                "content": "コンソール出力に `{contains}` を含む行が出力されたとき"
-              }
+              "title": "コンソール出力行"
             },
             "crash": {
-              "title": "クラッシュ",
-              "card": {
-                "content": "サーバーがクラッシュしたとき。"
-              }
+              "title": "クラッシュ"
             }
           },
           "renderer": {
-            "noActionSelected": "設定するアクションの種類を選択してください",
-            "noActionDetails": "アクションの詳細を利用できません",
-            "ignoreFailure": "失敗を無視: {value}",
-            "sourceDatabaseInstance": "指定マネージドデータベースのみ: {uuid}",
-            "sourceDatabaseInstanceAny": "指定マネージドデータベースのみ: 任意",
             "backupSelector": {
               "compact": "バックアップ {backup}",
               "compactLatest": "最新のバックアップ",
@@ -6702,9 +6598,7 @@
           },
           "steps": {
             "empty": {
-              "descriptionReadOnly": "このスケジュールは実行時に何もしません。",
-              "title": "ステップが設定されていません",
-              "description": "このスケジュールにはまだステップがありません。アクションを追加して設定を始めてください。"
+              "descriptionReadOnly": "このスケジュールは実行時に何もしません。"
             },
             "warning": {
               "unclosedIf": "\"If\" ブロックに対応する \"End If\" がありません。残りのすべてのステップがこのブロックの一部として実行されます。",
@@ -6725,47 +6619,29 @@
             "sleep": {
               "title": "待機",
               "description": "次のアクションに進む前に指定した時間待機します。",
-              "form": {
-                "duration": "待機時間 (ミリ秒)"
-              },
               "renderer": {
                 "compact": "{duration} 待機"
               }
             },
             "ensure": {
               "title": "条件を検証",
-              "description": "条件が真でない限り、ここでスケジュールを停止します。",
-              "renderer": {
-                "compact": "条件に一致することを確認"
-              }
+              "description": "条件が真でない限り、ここでスケジュールを停止します。"
             },
             "if": {
               "title": "条件分岐",
-              "description": "条件が真の場合にのみ、Else または End If までのステップを実行します。対応する End If は自動的に追加されます。",
-              "renderer": {
-                "compact": "条件に一致する場合"
-              }
+              "description": "条件が真の場合にのみ、Else または End If までのステップを実行します。対応する End If は自動的に追加されます。"
             },
             "elseIf": {
               "title": "それ以外の場合の条件分岐",
-              "description": "先行する分岐が実行されず、かつ条件が真の場合に後続のステップを実行します。",
-              "renderer": {
-                "compact": "そうでなく条件に一致する場合"
-              }
+              "description": "先行する分岐が実行されず、かつ条件が真の場合に後続のステップを実行します。"
             },
             "else": {
               "title": "それ以外",
-              "description": "If ブロックの先行するどの分岐も実行されなかった場合に後続のステップを実行します。",
-              "renderer": {
-                "compact": "それ以外の場合"
-              }
+              "description": "If ブロックの先行するどの分岐も実行されなかった場合に後続のステップを実行します。"
             },
             "endIf": {
               "title": "分岐終了",
-              "description": "現在の If ブロックを終了します。",
-              "renderer": {
-                "compact": "If ブロックの終了"
-              }
+              "description": "現在の If ブロックを終了します。"
             },
             "exit": {
               "title": "終了",
@@ -6780,9 +6656,6 @@
             "waitForState": {
               "title": "サーバー状態の待機",
               "description": "サーバーが指定された電源状態になるまで待機します。",
-              "form": {
-                "timeout": "タイムアウト (ミリ秒)"
-              },
               "renderer": {
                 "compact": "サーバーが {state} になるまで最大 {timeout} 待機"
               }
@@ -6814,37 +6687,20 @@
             "waitForConsoleLine": {
               "title": "コンソール出力行の待機",
               "description": "サーバーコンソールに一致する行が出力されるまで待機します。",
-              "form": {
-                "timeout": "タイムアウト (ミリ秒)"
-              },
               "renderer": {
-                "compact": "{contains} を含むコンソール出力行を最大 {timeout} 待機",
-                "detail": {
-                  "lineContains": "行に含む文字列: {contains}",
-                  "caseInsensitive": "大文字と小文字を区別しない: {value}",
-                  "timeout": "タイムアウト: {timeout}"
-                }
+                "compact": "{contains} を含むコンソール出力行を最大 {timeout} 待機"
               }
             },
             "sendCommand": {
               "title": "コマンド送信",
               "description": "サーバーコンソールにコマンドを送信します。",
               "renderer": {
-                "compact": "{command} を実行",
-                "detail": {
-                  "command": "コマンド: {command}"
-                }
+                "compact": "{command} を実行"
               }
             },
             "sendPower": {
               "title": "電源シグナル送信",
-              "description": "サーバーの起動、再起動、停止、または強制停止を行います。",
-              "renderer": {
-                "compact": "{action} を実行",
-                "detail": {
-                  "powerAction": "電源アクション: {action}"
-                }
-              }
+              "description": "サーバーの起動、再起動、停止、または強制停止を行います。"
             },
             "createBackup": {
               "title": "バックアップ作成",
@@ -6855,14 +6711,7 @@
               },
               "renderer": {
                 "compact": "{name} を作成",
-                "compactAuto": "自動生成された名前でバックアップを作成",
-                "detail": {
-                  "backupName": "バックアップ名: {name}",
-                  "backupNameAuto": "バックアップ名: 自動生成",
-                  "outputInto": "バックアップUUIDの出力先: {variable}",
-                  "ignoredFiles": "除外ファイル: {files}",
-                  "backupGroup": "バックアップグループ: {uuid}"
-                }
+                "compactAuto": "自動生成された名前でバックアップを作成"
               }
             },
             "createDatabaseBackup": {
@@ -6873,10 +6722,7 @@
               },
               "renderer": {
                 "compact": "データベースバックアップ {name} を作成",
-                "compactAuto": "自動生成された名前でデータベースバックアップを作成",
-                "detail": {
-                  "databaseInstance": "マネージドデータベース: {uuid}"
-                }
+                "compactAuto": "自動生成された名前でデータベースバックアップを作成"
               }
             },
             "restoreBackup": {
@@ -6896,16 +6742,6 @@
                 "truncateDirectory": "復元前にすべてのファイルを削除する",
                 "restoreStartup": "起動設定を復元する",
                 "warning": "復元を行うとサーバーが停止し、ファイルが上書きされます。スケジュールは復元が完了するまで待機してから後続の処理に進みます。スケジュールが再実行されるのを防ぐため、このステップを電源やサーバー状態のトリガーと組み合わせないでください。"
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "バックアップ: 最新の成功したバックアップ",
-                  "backupOldest": "バックアップ: 最も古い成功したバックアップ",
-                  "backupUuid": "バックアップUUID: {uuid}",
-                  "backupName": "バックアップ名: {name}",
-                  "truncateDirectory": "事前にすべてのファイルを削除: {value}",
-                  "restoreStartup": "起動設定を復元: {value}"
-                }
               }
             },
             "deleteBackup": {
@@ -6922,12 +6758,6 @@
               "form": {
                 "backupSelector": "移動するバックアップ",
                 "targetGroup": "移動先バックアップグループ"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "移動先グループ: {uuid}",
-                  "targetGroupNone": "移動先グループ: なし (グループ解除)"
-                }
               }
             },
             "restoreDatabaseBackup": {
@@ -6939,12 +6769,6 @@
                 "targetDatabaseInstanceDescription": "バックアップをインポートするマネージドデータベース。空にするとバックアップ取得元のデータベースに復元します。",
                 "targetDatabaseInstanceSource": "バックアップ取得元のデータベース",
                 "warning": "復元を行うと復元先データベースの内容が上書きされます。スケジュールはインポートの完了を待機しないため、処理中であっても後続のステップが実行される場合があります。バックアップ取得元のデータベースが削除されている場合、ここで復元先を選択しないとステップは失敗します。"
-              },
-              "renderer": {
-                "detail": {
-                  "targetDatabaseInstance": "復元先: {uuid}",
-                  "targetDatabaseInstanceSource": "復元先: バックアップ取得元のデータベース"
-                }
               }
             },
             "deleteDatabaseBackup": {
@@ -6966,23 +6790,14 @@
               "title": "ディレクトリ作成",
               "description": "サーバーファイル内に新しいフォルダーを作成します。",
               "renderer": {
-                "compact": "{root} 内に {name} を作成",
-                "detail": {
-                  "directory": "ディレクトリ: {name}"
-                }
+                "compact": "{root} 内に {name} を作成"
               }
             },
             "writeFile": {
               "title": "ファイル書き込み",
               "description": "ファイルにテキストを書き込みまたは追記します。",
-              "form": {
-                "appendToFile": "ファイルに追記する"
-              },
               "renderer": {
-                "compact": "{file} に書き込み",
-                "detail": {
-                  "append": "追記: {value}"
-                }
+                "compact": "{file} に書き込み"
               }
             },
             "copyFile": {
@@ -6992,11 +6807,7 @@
                 "sourceFile": "コピー元ファイル"
               },
               "renderer": {
-                "compact": "{file} を {destination} にコピー",
-                "detail": {
-                  "from": "コピー元: {file}",
-                  "to": "コピー先: {destination}"
-                }
+                "compact": "{file} を {destination} にコピー"
               }
             },
             "deleteFiles": {
@@ -7009,10 +6820,7 @@
               },
               "renderer": {
                 "compact": "{files} を削除",
-                "compactTrash": "{files} をごみ箱へ移動",
-                "detail": {
-                  "trash": "ごみ箱へ移動: {value}"
-                }
+                "compactTrash": "{files} をごみ箱へ移動"
               }
             },
             "renameFiles": {
@@ -7034,11 +6842,7 @@
                 "filesToCompress": "圧縮するファイル"
               },
               "renderer": {
-                "compact": "{root} 内の {files} を {name} に圧縮",
-                "detail": {
-                  "output": "出力先: {name}",
-                  "format": "形式: {format}"
-                }
+                "compact": "{root} 内の {files} を {name} に圧縮"
               }
             },
             "decompressFile": {
@@ -7059,42 +6863,28 @@
                 "useHeaderDescription": "ファイル名が設定されていない場合、Content-Dispositionヘッダーに基づいて名前を決定します。"
               },
               "renderer": {
-                "compact": "{url} を {root} に取得",
-                "detail": {
-                  "fileName": "ファイル名: {fileName}",
-                  "useHeader": "レスポンスのファイル名を使用: {value}"
-                }
+                "compact": "{url} を {root} に取得"
               }
             },
             "updateStartupVariable": {
               "title": "起動変数の更新",
               "description": "起動変数の値を変更します。",
               "renderer": {
-                "compact": "{variable} を {value} に設定",
-                "detail": {
-                  "variable": "変数: {variable}",
-                  "value": "値: {value}"
-                }
+                "compact": "{variable} を {value} に設定"
               }
             },
             "updateStartupCommand": {
               "title": "起動コマンドの更新",
               "description": "サーバーの起動に使用するコマンドを変更します。",
               "renderer": {
-                "compact": "{command} に設定",
-                "detail": {
-                  "command": "コマンド: {command}"
-                }
+                "compact": "{command} に設定"
               }
             },
             "updateStartupDockerImage": {
               "title": "Dockerイメージの更新",
               "description": "サーバーを実行するDockerイメージを変更します。",
               "renderer": {
-                "compact": "{image} に設定",
-                "detail": {
-                  "image": "イメージ: {image}"
-                }
+                "compact": "{image} に設定"
               }
             },
             "httpRequest": {
@@ -7106,22 +6896,12 @@
                 "headerName": "ヘッダー名",
                 "headerValue": "ヘッダー値",
                 "body": "本文",
-                "timeout": "タイムアウト (ミリ秒)",
                 "ignoreErrorStatus": "エラーステータスコードを無視する",
                 "outputStatusInto": "ステータスコードの代入先変数",
                 "outputBodyInto": "レスポンス本文の代入先変数"
               },
               "renderer": {
-                "compact": "{method} リクエストを {url} に送信",
-                "detail": {
-                  "request": "リクエスト: {method} {url}",
-                  "headers": "ヘッダー: {headers}",
-                  "body": "本文: {body}",
-                  "timeout": "タイムアウト: {timeout}",
-                  "outputStatusInto": "ステータスコード代入先: {variable}",
-                  "outputBodyInto": "レスポンス本文代入先: {variable}",
-                  "ignoreErrorStatus": "エラーステータスコードを無視: {value}"
-                }
+                "compact": "{method} リクエストを {url} に送信"
               }
             }
           }

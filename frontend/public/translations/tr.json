@@ -1333,17 +1333,10 @@
         },
         "schedules": {
           "title": "Zamanlayıcılar",
-          "table": {
-            "columns": {
-              "lastRun": "Son Çalışma",
-              "lastFailure": "Son Hata"
-            }
-          },
           "button": {
             "addTrigger": "Tetikleyici Ekle",
             "addCondition": "Koşul Ekle",
             "addStep": "Adım Ekle",
-            "createFirstStep": "İlk Adımı Oluştur",
             "addOutput": "Çıktı Ekle",
             "addFile": "Dosya Ekle"
           },
@@ -1356,9 +1349,7 @@
             "exported": "Zamanlayıcı dışa aktarıldı.",
             "parseError": "Zamanlayıcı ayrıştırılamadı: {error}",
             "step": {
-              "created": "Zamanlayıcı adımı oluşturuldu.",
-              "updated": "Zamanlayıcı adımı güncellendi.",
-              "deleted": "Zamanlayıcı adımı silindi."
+              "updated": "Zamanlayıcı adımı güncellendi."
             }
           },
           "enum": {
@@ -1385,17 +1376,8 @@
             "createSchedule": {
               "title": "Zamanlayıcı Oluştur"
             },
-            "updateSchedule": {
-              "title": "Zamanlayıcıyı Güncelle"
-            },
             "deleteSchedule": {
               "title": "Zamanlayıcı Silme Onayı"
-            },
-            "createStep": {
-              "title": "Zamanlayıcı Adımı Oluştur"
-            },
-            "editStep": {
-              "title": "Zamanlayıcı Adımını Düzenle"
             },
             "deleteStep": {
               "title": "Zamanlayıcı Adımı Silme Onayı"
@@ -1404,23 +1386,10 @@
           "view": {
             "badge": {
               "running": "Çalışıyor"
-            },
-            "tabs": {
-              "actions": "Eylemler",
-              "conditions": "Koşullar",
-              "triggers": "Tetikleyiciler"
-            },
-            "sections": {
-              "actions": "Zamanlayıcı Eylemleri",
-              "preConditions": "Zamanlayıcı Ön Koşulları",
-              "triggers": "Zamanlayıcı Tetikleyicileri"
             }
           },
           "form": {
             "scheduleName": "Zamanlayıcı Adı",
-            "triggersList": "Tetikleyiciler",
-            "triggerNumber": "Tetikleyici {number}",
-            "actionType": "Eylem Tipi",
             "conditionType": "Koşul Tipi",
             "serverState": "Sunucu Durumu",
             "comparator": "Karşılaştırıcı",
@@ -1433,80 +1402,40 @@
             "equals": "Eşittir",
             "contains": "İçerir",
             "startsWith": "Başlar",
-            "endsWith": "Biter",
-            "allMustBeTrue": "Tüm koşullar doğru olmalıdır:",
-            "anyMustBeTrue": "Herhangi bir koşul doğru olmalıdır:",
-            "mustNotBeTrue": "Koşul doğru olmamalıdır:"
-          },
-          "preCondition": {
-            "valueSeconds": "Değer (saniye)",
-            "value": "Değer"
+            "endsWith": "Biter"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
                 "cronSchedule": "Cron Zamanlaması"
-              },
-              "card": {
-                "content": "{schedule} Cron aralığında, Sonraki çalışma: {timestamp} - Son çalışma: {lastTimestamp}."
               }
             },
             "powerAction": {
-              "title": "Güç Eylemi",
-              "card": {
-                "content": "`{action}` güç eylemi istendiğinde."
-              }
+              "title": "Güç Eylemi"
             },
             "serverState": {
-              "title": "Sunucu Durumu",
-              "card": {
-                "content": "Sunucu `{state}` durumuna ulaştığında."
-              }
+              "title": "Sunucu Durumu"
             },
             "backupStatus": {
               "title": "Yedek Durumu",
               "form": {
                 "backupStatus": "Yedek Durumu"
-              },
-              "card": {
-                "content": "Yedek `{status}` durumuna ulaştığında."
               }
             },
             "consoleLine": {
-              "title": "Konsol Satırı",
-              "card": {
-                "content": "Konsol çıktısı `{contains}` içeren bir satıra ulaştığında."
-              }
+              "title": "Konsol Satırı"
             },
             "crash": {
-              "title": "Çökme",
-              "card": {
-                "content": "Sunucu çöktüğünde."
-              }
+              "title": "Çökme"
             }
           },
-          "renderer": {
-            "noActionSelected": "Yapılandırmak için bir eylem tipi seçin",
-            "noActionDetails": "Eylem detayları mevcut değil",
-            "ignoreFailure": "Hatayı Yoksay: {value}"
-          },
           "steps": {
-            "empty": {
-              "title": "Adım Yapılandırılmadı",
-              "description": "bu zamanlayıcının henüz hiç adımı yok. Başlamak için bazı eylemler ekleyin."
-            },
             "sleep": {
-              "title": "Uyut/Beklet (Sleep)",
-              "form": {
-                "duration": "Süre (milisaniye)"
-              }
+              "title": "Uyut/Beklet (Sleep)"
             },
             "ensure": {
-              "title": "Doğrula (Ensure)",
-              "renderer": {
-                "compact": "Bir koşulun eşleştiğini doğrula"
-              }
+              "title": "Doğrula (Ensure)"
             },
             "format": {
               "title": "Formatla",
@@ -1531,35 +1460,18 @@
             },
             "waitForConsoleLine": {
               "title": "Konsol Satırını Bekle",
-              "form": {
-                "timeout": "Zaman aşımı (milisaniye)"
-              },
               "renderer": {
-                "compact": "{contains} içeren konsol satırı için {timeout} bekle",
-                "detail": {
-                  "lineContains": "Satır içermeli: {contains}",
-                  "caseInsensitive": "Büyük/küçük harf duyarsız: {value}",
-                  "timeout": "Zaman aşımı: {timeout}"
-                }
+                "compact": "{contains} içeren konsol satırı için {timeout} bekle"
               }
             },
             "sendCommand": {
               "title": "Komut Gönder",
               "renderer": {
-                "compact": "{command} komutunu çalıştır",
-                "detail": {
-                  "command": "Komut: {command}"
-                }
+                "compact": "{command} komutunu çalıştır"
               }
             },
             "sendPower": {
-              "title": "Güç Sinyali Gönder",
-              "renderer": {
-                "compact": "{action} işlemini yap",
-                "detail": {
-                  "powerAction": "Güç Eylemi: {action}"
-                }
-              }
+              "title": "Güç Sinyali Gönder"
             },
             "createBackup": {
               "title": "Yedek Oluştur",
@@ -1567,32 +1479,19 @@
                 "backupName": "Yedek Adı"
               },
               "renderer": {
-                "compact": "{name} yedeğini oluştur",
-                "detail": {
-                  "backupName": "Yedek Adı: {name}",
-                  "ignoredFiles": "Yoksayılan Dosyalar: {files}"
-                }
+                "compact": "{name} yedeğini oluştur"
               }
             },
             "createDirectory": {
               "title": "Dizin Oluştur",
               "renderer": {
-                "compact": "{root} içinde {name} oluştur",
-                "detail": {
-                  "directory": "Dizin: {name}"
-                }
+                "compact": "{root} içinde {name} oluştur"
               }
             },
             "writeFile": {
               "title": "Dosya Yaz",
-              "form": {
-                "appendToFile": "Dosyanın Sonuna Ekle"
-              },
               "renderer": {
-                "compact": "{file} dosyasına yaz",
-                "detail": {
-                  "append": "Sonuna ekle: {value}"
-                }
+                "compact": "{file} dosyasına yaz"
               }
             },
             "copyFile": {
@@ -1601,11 +1500,7 @@
                 "sourceFile": "Kaynak Dosya"
               },
               "renderer": {
-                "compact": "{file} dosyasını {destination} konumuna kopyala",
-                "detail": {
-                  "from": "Kaynak: {file}",
-                  "to": "Hedef: {destination}"
-                }
+                "compact": "{file} dosyasını {destination} konumuna kopyala"
               }
             },
             "deleteFiles": {
@@ -1634,10 +1529,7 @@
                 "filesToCompress": "Sıkıştırılacak Dosyalar"
               },
               "renderer": {
-                "compact": "{root} içindeki {files} dosyalarını {name} olarak sıkıştır",
-                "detail": {
-                  "output": "Çıktı: {name}"
-                }
+                "compact": "{root} içindeki {files} dosyalarını {name} olarak sıkıştır"
               }
             },
             "decompressFile": {
@@ -1652,29 +1544,19 @@
             "updateStartupVariable": {
               "title": "Başlangıç Değişkenini Güncelle",
               "renderer": {
-                "compact": "{variable} değişkenini {value} yap",
-                "detail": {
-                  "variable": "Değişken: {variable}",
-                  "value": "Değer: {value}"
-                }
+                "compact": "{variable} değişkenini {value} yap"
               }
             },
             "updateStartupCommand": {
               "title": "Başlangıç Komutunu Güncelle",
               "renderer": {
-                "compact": "{command} olarak ayarla",
-                "detail": {
-                  "command": "Komut: {command}"
-                }
+                "compact": "{command} olarak ayarla"
               }
             },
             "updateStartupDockerImage": {
               "title": "Docker İmajını Güncelle",
               "renderer": {
-                "compact": "{image} olarak ayarla",
-                "detail": {
-                  "image": "İmaj: {image}"
-                }
+                "compact": "{image} olarak ayarla"
               }
             }
           }

@@ -3368,17 +3368,10 @@
         },
         "schedules": {
           "title": "Plány",
-          "table": {
-            "columns": {
-              "lastRun": "Posledné spustenie",
-              "lastFailure": "Posledné zlyhanie"
-            }
-          },
           "button": {
             "addTrigger": "Pridať spúšťač",
             "addCondition": "Pridať podmienku",
             "addStep": "Pridať krok",
-            "createFirstStep": "Vytvoriť prvý krok",
             "addOutput": "Pridať výstup",
             "addFile": "Pridať súbor"
           },
@@ -3391,9 +3384,7 @@
             "exported": "Plán bol exportovaný.",
             "parseError": "Nepodarilo sa analyzovať plán: {error}",
             "step": {
-              "created": "Krok plánu bol vytvorený.",
-              "updated": "Krok plánu bol aktualizovaný.",
-              "deleted": "Krok plánu bol odstránený."
+              "updated": "Krok plánu bol aktualizovaný."
             }
           },
           "enum": {
@@ -3420,17 +3411,8 @@
             "createSchedule": {
               "title": "Vytvoriť plán"
             },
-            "updateSchedule": {
-              "title": "Aktualizovať plán"
-            },
             "deleteSchedule": {
               "title": "Potvrdiť odstránenie plánu"
-            },
-            "createStep": {
-              "title": "Vytvoriť krok plánu"
-            },
-            "editStep": {
-              "title": "Upraviť krok plánu"
             },
             "deleteStep": {
               "title": "Potvrdiť odstránenie kroku plánu"
@@ -3439,23 +3421,10 @@
           "view": {
             "badge": {
               "running": "Spustený"
-            },
-            "tabs": {
-              "actions": "Akcie",
-              "conditions": "Podmienky",
-              "triggers": "Spúšťače"
-            },
-            "sections": {
-              "actions": "Akcie plánu",
-              "preConditions": "Predbežné podmienky plánu",
-              "triggers": "Spúšťače plánu"
             }
           },
           "form": {
             "scheduleName": "Názov plánu",
-            "triggersList": "Spúšťače",
-            "triggerNumber": "Spúšťač {number}",
-            "actionType": "Typ akcie",
             "conditionType": "Typ podmienky",
             "serverState": "Stav servera",
             "comparator": "Porovnávač",
@@ -3468,81 +3437,40 @@
             "equals": "Rovná sa",
             "contains": "Obsahuje",
             "startsWith": "Začína sa na",
-            "endsWith": "Končí sa na",
-            "allMustBeTrue": "Všetky podmienky musia byť splnené:",
-            "anyMustBeTrue": "Aspoň jedna podmienka musí byť splnená:",
-            "mustNotBeTrue": "Podmienka nesmie byť splnená:"
-          },
-          "preCondition": {
-            "valueSeconds": "Hodnota (sekundy)",
-            "value": "Hodnota"
+            "endsWith": "Končí sa na"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
                 "cronSchedule": "Cron plán"
-              },
-              "card": {
-                "content": "Podľa cron plánu {schedule}. Ďalšie spustenie: {timestamp}; posledné spustenie: {lastTimestamp}."
-              },
-              "invalidCron": "Neplatný výraz cron"
+              }
             },
             "powerAction": {
-              "title": "Akcia napájania",
-              "card": {
-                "content": "Keď sa požaduje akcia napájania `{action}`."
-              }
+              "title": "Akcia napájania"
             },
             "serverState": {
-              "title": "Stav servera",
-              "card": {
-                "content": "Keď server dosiahne stav `{state}`."
-              }
+              "title": "Stav servera"
             },
             "backupStatus": {
               "title": "Stav zálohy",
               "form": {
                 "backupStatus": "Stav zálohy"
-              },
-              "card": {
-                "content": "Keď záloha dosiahne stav `{status}`."
               }
             },
             "consoleLine": {
-              "title": "Riadok konzoly",
-              "card": {
-                "content": "Keď výstup konzoly obsahuje riadok s `{contains}`."
-              }
+              "title": "Riadok konzoly"
             },
             "crash": {
-              "title": "Pád servera",
-              "card": {
-                "content": "Keď server zlyhá."
-              }
+              "title": "Pád servera"
             }
           },
-          "renderer": {
-            "noActionSelected": "Vyberte typ akcie, ktorú chcete nakonfigurovať",
-            "noActionDetails": "Podrobnosti o akcii nie sú k dispozícii",
-            "ignoreFailure": "Ignorovať zlyhanie: {value}"
-          },
           "steps": {
-            "empty": {
-              "title": "Nie sú nakonfigurované žiadne kroky",
-              "description": "Tento plán zatiaľ neobsahuje žiadne kroky. Ak chcete začať, pridajte niekoľko akcií."
-            },
             "sleep": {
-              "title": "Čakanie",
-              "form": {
-                "duration": "Trvanie (milisekundy)"
-              }
+              "title": "Čakanie"
             },
             "ensure": {
-              "title": "Overiť",
-              "renderer": {
-                "compact": "Overiť, že podmienka je splnená"
-              }
+              "title": "Overiť"
             },
             "format": {
               "title": "Formátovať",
@@ -3568,35 +3496,18 @@
             },
             "waitForConsoleLine": {
               "title": "Počkať na riadok konzoly",
-              "form": {
-                "timeout": "Časový limit (milisekundy)"
-              },
               "renderer": {
-                "compact": "Počkať {timeout} na riadok konzoly obsahujúci {contains}",
-                "detail": {
-                  "lineContains": "Riadok musí obsahovať: {contains}",
-                  "caseInsensitive": "Nerozlišujú sa malé a veľké písmená: {value}",
-                  "timeout": "Časový limit: {timeout}"
-                }
+                "compact": "Počkať {timeout} na riadok konzoly obsahujúci {contains}"
               }
             },
             "sendCommand": {
               "title": "Odoslať príkaz",
               "renderer": {
-                "compact": "Spustiť {command}",
-                "detail": {
-                  "command": "Príkaz: {command}"
-                }
+                "compact": "Spustiť {command}"
               }
             },
             "sendPower": {
-              "title": "Odoslať signál napájania",
-              "renderer": {
-                "compact": "Vykonať {action}",
-                "detail": {
-                  "powerAction": "Akcia napájania: {action}"
-                }
-              }
+              "title": "Odoslať signál napájania"
             },
             "createBackup": {
               "title": "Vytvoriť zálohu",
@@ -3604,32 +3515,19 @@
                 "backupName": "Názov zálohy"
               },
               "renderer": {
-                "compact": "Vytvoriť {name}",
-                "detail": {
-                  "backupName": "Názov zálohy: {name}",
-                  "ignoredFiles": "Ignorované súbory: {files}"
-                }
+                "compact": "Vytvoriť {name}"
               }
             },
             "createDirectory": {
               "title": "Vytvoriť adresár",
               "renderer": {
-                "compact": "Vytvoriť {name} v {root}",
-                "detail": {
-                  "directory": "Adresár: {name}"
-                }
+                "compact": "Vytvoriť {name} v {root}"
               }
             },
             "writeFile": {
               "title": "Zapísať súbor",
-              "form": {
-                "appendToFile": "Pripojiť k súboru"
-              },
               "renderer": {
-                "compact": "Zapísať do {file}",
-                "detail": {
-                  "append": "Pripojiť: {value}"
-                }
+                "compact": "Zapísať do {file}"
               }
             },
             "copyFile": {
@@ -3638,11 +3536,7 @@
                 "sourceFile": "Zdrojový súbor"
               },
               "renderer": {
-                "compact": "Kopírovať {file} do {destination}",
-                "detail": {
-                  "from": "Od: {file}",
-                  "to": "Do: {destination}"
-                }
+                "compact": "Kopírovať {file} do {destination}"
               }
             },
             "deleteFiles": {
@@ -3671,11 +3565,7 @@
                 "filesToCompress": "Súbory na kompresiu"
               },
               "renderer": {
-                "compact": "Komprimovať {files} z {root} do {name}",
-                "detail": {
-                  "output": "Výstup: {name}",
-                  "format": "Formát: {format}"
-                }
+                "compact": "Komprimovať {files} z {root} do {name}"
               }
             },
             "decompressFile": {
@@ -3690,29 +3580,19 @@
             "updateStartupVariable": {
               "title": "Aktualizovať spúšťaciu premennú",
               "renderer": {
-                "compact": "Nastaviť {variable} na {value}",
-                "detail": {
-                  "variable": "Premenná: {variable}",
-                  "value": "Hodnota: {value}"
-                }
+                "compact": "Nastaviť {variable} na {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Aktualizovať príkaz na spustenie",
               "renderer": {
-                "compact": "Nastaviť na {command}",
-                "detail": {
-                  "command": "Príkaz: {command}"
-                }
+                "compact": "Nastaviť na {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "Aktualizovať obraz Docker",
               "renderer": {
-                "compact": "Nastaviť na {image}",
-                "detail": {
-                  "image": "Obraz: {image}"
-                }
+                "compact": "Nastaviť na {image}"
               }
             }
           }
