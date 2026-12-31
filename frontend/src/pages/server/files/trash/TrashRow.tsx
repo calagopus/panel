@@ -200,7 +200,11 @@ const TrashRow = forwardRef<HTMLTableRowElement, TrashRowProps>(function TrashRo
         </TableData>
 
         <TableData>
-          <Code>{join('/', dirname(entry.path))}</Code>
+          {entry.unknownOrigin ? (
+            <span className='text-(--mantine-color-dimmed)'>{t('pages.server.files.trash.unknownOrigin', {})}</span>
+          ) : (
+            <Code>{join('/', dirname(entry.path))}</Code>
+          )}
         </TableData>
 
         <TableData>{bytesToString(entry.size)}</TableData>

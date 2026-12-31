@@ -7300,6 +7300,7 @@
                 "deletedAt": "Gelöscht"
               }
             },
+            "unknownOrigin": "Unbekannter Ursprung",
             "empty": {
               "title": "Der Papierkorb ist leer",
               "description": "Gelöschte Dateien landen hier und können wiederhergestellt werden, bis sie ablaufen."

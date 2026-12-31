@@ -82,6 +82,7 @@ const serdeDefaultProperties: Record<string, string[]> = {
     ResourceUsage: ['trash_bytes', 'disk'],
     SystemStatsMemory: ['available'],
     SystemStatsDisk: ['available'],
+    TrashEntry: ['unknown_origin'],
 }
 setSerdeDefaultProperties(serdeDefaultProperties)
 

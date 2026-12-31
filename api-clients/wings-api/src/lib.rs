@@ -1043,6 +1043,9 @@ nestify::nest! {
         pub size: u64,
         #[schema(inline)]
         pub deleted: chrono::DateTime<chrono::Local>,
+        #[schema(inline)]
+        #[serde(default)]
+        pub unknown_origin: bool,
     }
 }
 

@@ -131,7 +131,9 @@ export default function TrashActionBar({
               <ItemPreviewRow
                 icon={<FontAwesomeIcon icon={entry.directory ? faFolder : faFile} />}
                 name={entry.name}
-                description={join('/', dirname(entry.path))}
+                description={
+                  entry.unknownOrigin ? t('pages.server.files.trash.unknownOrigin', {}) : join('/', dirname(entry.path))
+                }
                 meta={bytesToString(entry.size)}
               />
             )}

@@ -321,6 +321,7 @@ export const serverTrashEntrySchema = z.object({
   file: z.boolean(),
   size: z.number(),
   deleted: z.coerce.date(),
+  unknownOrigin: z.boolean(),
 });
 
 export const serverTrashRestoredFileSchema = z.object({

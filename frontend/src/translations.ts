@@ -7357,6 +7357,7 @@ const baseTranslations = defineTranslations({
                 deletedAt: 'Deleted',
               },
             },
+            unknownOrigin: 'Unknown origin',
             empty: {
               title: 'The trash is empty',
               description: 'Files you delete are moved here and can be restored until they expire.',
