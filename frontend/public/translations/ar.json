@@ -1261,17 +1261,10 @@
         },
         "schedules": {
           "title": "الجداول",
-          "table": {
-            "columns": {
-              "lastRun": "آخر تشغيل",
-              "lastFailure": "آخر فشل"
-            }
-          },
           "button": {
             "addTrigger": "إضافة مشغل",
             "addCondition": "إضافة شرط",
             "addStep": "إضافة خطوة",
-            "createFirstStep": "إنشاء الخطوة الأولى",
             "addOutput": "إضافة مخرجات",
             "addFile": "إضافة ملف"
           },
@@ -1284,9 +1277,7 @@
             "exported": "تم تصدير الجدول.",
             "parseError": "فشل تحليل الجدول: {error}",
             "step": {
-              "created": "تم إنشاء خطوة الجدول.",
-              "updated": "تم تحديث خطوة الجدول.",
-              "deleted": "تم حذف خطوة الجدول."
+              "updated": "تم تحديث خطوة الجدول."
             }
           },
           "enum": {
@@ -1313,17 +1304,8 @@
             "createSchedule": {
               "title": "إنشاء جدول"
             },
-            "updateSchedule": {
-              "title": "تحديث الجدول"
-            },
             "deleteSchedule": {
               "title": "تأكيد حذف الجدول"
-            },
-            "createStep": {
-              "title": "إنشاء خطوة جدول"
-            },
-            "editStep": {
-              "title": "تعديل خطوة الجدول"
             },
             "deleteStep": {
               "title": "تأكيد حذف خطوة الجدول"
@@ -1332,23 +1314,10 @@
           "view": {
             "badge": {
               "running": "جاري التشغيل"
-            },
-            "tabs": {
-              "actions": "الإجراءات",
-              "conditions": "الشروط",
-              "triggers": "المشغلات"
-            },
-            "sections": {
-              "actions": "إجراءات الجدول",
-              "preConditions": "الشروط المسبقة للجدول",
-              "triggers": "مشغلات الجدول"
             }
           },
           "form": {
             "scheduleName": "اسم الجدول",
-            "triggersList": "المشغلات",
-            "triggerNumber": "مشغل {number}",
-            "actionType": "نوع الإجراء",
             "conditionType": "نوع الشرط",
             "serverState": "حالة الخادم",
             "comparator": "المقارن",
@@ -1361,80 +1330,40 @@
             "equals": "يساوي",
             "contains": "يحتوي",
             "startsWith": "يبدأ بـ",
-            "endsWith": "ينتهي بـ",
-            "allMustBeTrue": "جميع الشروط يجب أن تكون صحيحة:",
-            "anyMustBeTrue": "أي شرط يجب أن يكون صحيحاً:",
-            "mustNotBeTrue": "الشرط يجب ألا يكون صحيحاً:"
-          },
-          "preCondition": {
-            "valueSeconds": "القيمة (ثوانٍ)",
-            "value": "القيمة"
+            "endsWith": "ينتهي بـ"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
                 "cronSchedule": "جدول Cron"
-              },
-              "card": {
-                "content": "على فاصل Cron {schedule}، التشغيل التالي هو {timestamp} - التشغيل الأخير كان {lastTimestamp}."
               }
             },
             "powerAction": {
-              "title": "إجراء الطاقة",
-              "card": {
-                "content": "عند طلب إجراء الطاقة `{action}`."
-              }
+              "title": "إجراء الطاقة"
             },
             "serverState": {
-              "title": "حالة الخادم",
-              "card": {
-                "content": "عند الوصول إلى حالة الخادم `{state}`."
-              }
+              "title": "حالة الخادم"
             },
             "backupStatus": {
               "title": "حالة النسخة الاحتياطية",
               "form": {
                 "backupStatus": "حالة النسخة الاحتياطية"
-              },
-              "card": {
-                "content": "عند وصول النسخة الاحتياطية إلى الحالة `{status}`."
               }
             },
             "consoleLine": {
-              "title": "سطر وحدة التحكم",
-              "card": {
-                "content": "عند وصول مخرجات وحدة التحكم إلى سطر يحتوي على `{contains}`"
-              }
+              "title": "سطر وحدة التحكم"
             },
             "crash": {
-              "title": "التعطل",
-              "card": {
-                "content": "عند تعطل الخادم."
-              }
+              "title": "التعطل"
             }
           },
-          "renderer": {
-            "noActionSelected": "حدد نوع إجراء للتكوين",
-            "noActionDetails": "تفاصيل الإجراء غير متوفرة",
-            "ignoreFailure": "تجاهل الفشل: {value}"
-          },
           "steps": {
-            "empty": {
-              "title": "لم يتم تكوين خطوات",
-              "description": "هذا الجدول ليس لديه أي خطوات بعد. أضف بعض الإجراءات للبدء."
-            },
             "sleep": {
-              "title": "انتظار",
-              "form": {
-                "duration": "المدة (مللي ثانية)"
-              }
+              "title": "انتظار"
             },
             "ensure": {
-              "title": "ضمان",
-              "renderer": {
-                "compact": "ضمان مطابقة شرط"
-              }
+              "title": "ضمان"
             },
             "format": {
               "title": "تنسيق",
@@ -1459,35 +1388,18 @@
             },
             "waitForConsoleLine": {
               "title": "انتظار سطر وحدة التحكم",
-              "form": {
-                "timeout": "المهلة (مللي ثانية)"
-              },
               "renderer": {
-                "compact": "انتظار {timeout} لسطر وحدة التحكم الذي يحتوي على {contains}",
-                "detail": {
-                  "lineContains": "السطر يجب أن يحتوي على: {contains}",
-                  "caseInsensitive": "غير حساس لحالة الأحرف: {value}",
-                  "timeout": "المهلة: {timeout}"
-                }
+                "compact": "انتظار {timeout} لسطر وحدة التحكم الذي يحتوي على {contains}"
               }
             },
             "sendCommand": {
               "title": "إرسال أمر",
               "renderer": {
-                "compact": "تشغيل {command}",
-                "detail": {
-                  "command": "الأمر: {command}"
-                }
+                "compact": "تشغيل {command}"
               }
             },
             "sendPower": {
-              "title": "إرسال إشارة طاقة",
-              "renderer": {
-                "compact": "تنفيذ {action}",
-                "detail": {
-                  "powerAction": "إجراء الطاقة: {action}"
-                }
-              }
+              "title": "إرسال إشارة طاقة"
             },
             "createBackup": {
               "title": "إنشاء نسخة احتياطية",
@@ -1495,32 +1407,19 @@
                 "backupName": "اسم النسخة الاحتياطية"
               },
               "renderer": {
-                "compact": "إنشاء {name}",
-                "detail": {
-                  "backupName": "اسم النسخة الاحتياطية: {name}",
-                  "ignoredFiles": "الملفات المتجاهلة: {files}"
-                }
+                "compact": "إنشاء {name}"
               }
             },
             "createDirectory": {
               "title": "إنشاء مجلد",
               "renderer": {
-                "compact": "إنشاء {name} في {root}",
-                "detail": {
-                  "directory": "المجلد: {name}"
-                }
+                "compact": "إنشاء {name} في {root}"
               }
             },
             "writeFile": {
               "title": "كتابة ملف",
-              "form": {
-                "appendToFile": "إلحاق بالملف"
-              },
               "renderer": {
-                "compact": "الكتابة إلى {file}",
-                "detail": {
-                  "append": "إلحاق: {value}"
-                }
+                "compact": "الكتابة إلى {file}"
               }
             },
             "copyFile": {
@@ -1529,11 +1428,7 @@
                 "sourceFile": "الملف المصدر"
               },
               "renderer": {
-                "compact": "نسخ {file} إلى {destination}",
-                "detail": {
-                  "from": "من: {file}",
-                  "to": "إلى: {destination}"
-                }
+                "compact": "نسخ {file} إلى {destination}"
               }
             },
             "deleteFiles": {
@@ -1562,11 +1457,7 @@
                 "filesToCompress": "الملفات للضغط"
               },
               "renderer": {
-                "compact": "ضغط {files} في {root} إلى {name}",
-                "detail": {
-                  "output": "المخرجات: {name}",
-                  "format": "التنسيق: {format}"
-                }
+                "compact": "ضغط {files} في {root} إلى {name}"
               }
             },
             "decompressFile": {
@@ -1581,29 +1472,19 @@
             "updateStartupVariable": {
               "title": "تحديث متغير بدء التشغيل",
               "renderer": {
-                "compact": "تعيين {variable} إلى {value}",
-                "detail": {
-                  "variable": "المتغير: {variable}",
-                  "value": "القيمة: {value}"
-                }
+                "compact": "تعيين {variable} إلى {value}"
               }
             },
             "updateStartupCommand": {
               "title": "تحديث أمر بدء التشغيل",
               "renderer": {
-                "compact": "تعيين إلى {command}",
-                "detail": {
-                  "command": "الأمر: {command}"
-                }
+                "compact": "تعيين إلى {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "تحديث صورة Docker",
               "renderer": {
-                "compact": "تعيين إلى {image}",
-                "detail": {
-                  "image": "الصورة: {image}"
-                }
+                "compact": "تعيين إلى {image}"
               }
             }
           }

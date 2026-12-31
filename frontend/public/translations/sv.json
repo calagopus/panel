@@ -1269,17 +1269,10 @@
         },
         "schedules": {
           "title": "Scheman",
-          "table": {
-            "columns": {
-              "lastRun": "Senaste körning",
-              "lastFailure": "Senaste fel"
-            }
-          },
           "button": {
             "addTrigger": "Lägg till utlösare",
             "addCondition": "Lägg till villkor",
             "addStep": "Lägg till steg",
-            "createFirstStep": "Skapa första steget",
             "addOutput": "Lägg till utdata",
             "addFile": "Lägg till fil"
           },
@@ -1292,9 +1285,7 @@
             "exported": "Schema exporterat.",
             "parseError": "Det gick inte att parsa schemat: {error}",
             "step": {
-              "created": "Schema steg skapat.",
-              "updated": "Schema steg uppdaterat.",
-              "deleted": "Schema steg borttaget."
+              "updated": "Schema steg uppdaterat."
             }
           },
           "enum": {
@@ -1321,39 +1312,15 @@
             "createSchedule": {
               "title": "Skapa schema"
             },
-            "updateSchedule": {
-              "title": "Uppdatera schema"
-            },
             "deleteSchedule": {
               "title": "Bekräfta borttagning av schema"
-            },
-            "createStep": {
-              "title": "Skapa schema steg"
-            },
-            "editStep": {
-              "title": "Redigera schema steg"
             },
             "deleteStep": {
               "title": "Bekräfta borttagning av schema steg"
             }
           },
-          "view": {
-            "tabs": {
-              "actions": "Åtgärder",
-              "conditions": "Villkor",
-              "triggers": "Utlösare"
-            },
-            "sections": {
-              "actions": "Schemaåtgärder",
-              "preConditions": "Schema Pre-Conditions",
-              "triggers": "Schema Utlösare"
-            }
-          },
           "form": {
             "scheduleName": "Schema Name",
-            "triggersList": "Utlösare",
-            "triggerNumber": "Utlösare {number}",
-            "actionType": "Åtgärdstyp",
             "conditionType": "Skick Typ",
             "serverState": "Serverstatus",
             "comparator": "Komparator",
@@ -1366,75 +1333,31 @@
             "equals": "Lika med",
             "contains": "Innehåller",
             "startsWith": "Börjar med",
-            "endsWith": "Slutar med",
-            "allMustBeTrue": "Alla villkor måste vara sanna:",
-            "anyMustBeTrue": "Något villkor måste vara sann:",
-            "mustNotBeTrue": "Villkor får inte vara sant:"
-          },
-          "preCondition": {
-            "valueSeconds": "Värde (sekunder)",
-            "value": "Värde"
+            "endsWith": "Slutar med"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
                 "cronSchedule": "Cron Schema"
-              },
-              "card": {
-                "content": "På Cron-intervallet {schedule} är nästa körning {timestamp} - Senaste körningen var {lastTimestamp}."
-              }
-            },
-            "powerAction": {
-              "card": {
-                "content": "När Power Action `{action}` begärs."
               }
             },
             "serverState": {
-              "title": "Serverstatus",
-              "card": {
-                "content": "När Server Status `{state}` är nådd."
-              }
-            },
-            "backupStatus": {
-              "card": {
-                "content": "När Backup nås Status `{status}`."
-              }
+              "title": "Serverstatus"
             },
             "consoleLine": {
-              "title": "Konsollinje",
-              "card": {
-                "content": "När konsollutmatningen når en linje som innehåller `{contains}`"
-              }
+              "title": "Konsollinje"
             },
             "crash": {
-              "title": "krasch",
-              "card": {
-                "content": "När Server kraschar."
-              }
+              "title": "krasch"
             }
           },
-          "renderer": {
-            "noActionSelected": "Välj en åtgärdstyp att konfigurera",
-            "noActionDetails": "Åtgärdsinformation inte tillgänglig",
-            "ignoreFailure": "Ignorera fel: {value}"
-          },
           "steps": {
-            "empty": {
-              "title": "Inga steg konfigurerade",
-              "description": "Det här schemat har inga steg ännu. Lägg till några åtgärder för att komma igång."
-            },
             "sleep": {
-              "title": "Sov",
-              "form": {
-                "duration": "Varaktighet (millisekunder)"
-              }
+              "title": "Sov"
             },
             "ensure": {
-              "title": "Säkerställ",
-              "renderer": {
-                "compact": "Säkerställ att ett villkor matchar"
-              }
+              "title": "Säkerställ"
             },
             "format": {
               "form": {
@@ -1457,34 +1380,18 @@
             },
             "waitForConsoleLine": {
               "title": "Vänta på Konsollinje",
-              "form": {
-                "timeout": "Timeout (millisekunder)"
-              },
               "renderer": {
-                "compact": "Vänta {timeout} på konsolraden som innehåller {contains}",
-                "detail": {
-                  "lineContains": "Raden måste innehålla: {contains}",
-                  "caseInsensitive": "Skiftlägesokänslig: {value}"
-                }
+                "compact": "Vänta {timeout} på konsolraden som innehåller {contains}"
               }
             },
             "sendCommand": {
               "title": "Skicka Kommando",
               "renderer": {
-                "compact": "Kör {command}",
-                "detail": {
-                  "command": "Kommando: {command}"
-                }
+                "compact": "Kör {command}"
               }
             },
             "sendPower": {
-              "title": "Skicka Strömsignal",
-              "renderer": {
-                "compact": "Gör {action}",
-                "detail": {
-                  "powerAction": "Strömmåtgärd: {action}"
-                }
-              }
+              "title": "Skicka Strömsignal"
             },
             "createBackup": {
               "title": "Skapa säkerhetskopia",
@@ -1492,32 +1399,19 @@
                 "backupName": "Säkerhetskopieringsnamn"
               },
               "renderer": {
-                "compact": "Skapa {name}",
-                "detail": {
-                  "backupName": "Säkerhetskopieringsnamn: {name}",
-                  "ignoredFiles": "Ignorerade filer: {files}"
-                }
+                "compact": "Skapa {name}"
               }
             },
             "createDirectory": {
               "title": "Skapa Katalog",
               "renderer": {
-                "compact": "Skapa {name} i {root}",
-                "detail": {
-                  "directory": "Katalog: {name}"
-                }
+                "compact": "Skapa {name} i {root}"
               }
             },
             "writeFile": {
               "title": "Skriv Fil",
-              "form": {
-                "appendToFile": "Lägg till i fil"
-              },
               "renderer": {
-                "compact": "Skriv till {file}",
-                "detail": {
-                  "append": "Lägg till: {value}"
-                }
+                "compact": "Skriv till {file}"
               }
             },
             "copyFile": {
@@ -1526,11 +1420,7 @@
                 "sourceFile": "Källfil"
               },
               "renderer": {
-                "compact": "Kopiera {file} till {destination}",
-                "detail": {
-                  "from": "Från: {file}",
-                  "to": "Till: {destination}"
-                }
+                "compact": "Kopiera {file} till {destination}"
               }
             },
             "deleteFiles": {
@@ -1559,10 +1449,7 @@
                 "filesToCompress": "Filer att komprimera"
               },
               "renderer": {
-                "compact": "Komprimera {files} i {root} till {name}",
-                "detail": {
-                  "output": "Produktion: {name}"
-                }
+                "compact": "Komprimera {files} i {root} till {name}"
               }
             },
             "decompressFile": {
@@ -1577,19 +1464,13 @@
             "updateStartupVariable": {
               "title": "Uppdatera Startvariabel",
               "renderer": {
-                "compact": "Sätt {variable} till {value}",
-                "detail": {
-                  "value": "Värde: {value}"
-                }
+                "compact": "Sätt {variable} till {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Uppdatera startkommando",
               "renderer": {
-                "compact": "Sätt till {command}",
-                "detail": {
-                  "command": "Kommando: {command}"
-                }
+                "compact": "Sätt till {command}"
               }
             },
             "updateStartupDockerImage": {

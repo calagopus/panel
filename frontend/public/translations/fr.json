@@ -3595,17 +3595,10 @@
         },
         "schedules": {
           "title": "Planifications",
-          "table": {
-            "columns": {
-              "lastRun": "Dernière exécution",
-              "lastFailure": "Dernier échec"
-            }
-          },
           "button": {
             "addTrigger": "Ajouter un déclencheur",
             "addCondition": "Ajouter une condition",
             "addStep": "Ajouter une étape",
-            "createFirstStep": "Créer la première étape",
             "addOutput": "Ajouter une sortie",
             "addFile": "Ajouter un fichier"
           },
@@ -3618,9 +3611,7 @@
             "exported": "Planification exportée.",
             "parseError": "Échec de l'analyse de la planification : {error}",
             "step": {
-              "created": "Étape de planification créée.",
-              "updated": "Étape de planification mise à jour.",
-              "deleted": "Étape de planification supprimée."
+              "updated": "Étape de planification mise à jour."
             }
           },
           "enum": {
@@ -3647,17 +3638,8 @@
             "createSchedule": {
               "title": "Créer une planification"
             },
-            "updateSchedule": {
-              "title": "Modifier la planification"
-            },
             "deleteSchedule": {
               "title": "Confirmer la suppression de la planification"
-            },
-            "createStep": {
-              "title": "Créer une étape de planification"
-            },
-            "editStep": {
-              "title": "Modifier l'étape de planification"
             },
             "deleteStep": {
               "title": "Confirmer la suppression de l'étape de planification"
@@ -3666,21 +3648,10 @@
           "view": {
             "badge": {
               "running": "En cours"
-            },
-            "tabs": {
-              "triggers": "Déclencheurs"
-            },
-            "sections": {
-              "actions": "Actions de la planification",
-              "preConditions": "Pré-conditions de la planification",
-              "triggers": "Déclencheurs de la planification"
             }
           },
           "form": {
             "scheduleName": "Nom de la planification",
-            "triggersList": "Déclencheurs",
-            "triggerNumber": "Déclencheur {number}",
-            "actionType": "Type d'action",
             "conditionType": "Type de condition",
             "serverState": "État du serveur",
             "comparator": "Comparateur",
@@ -3692,81 +3663,40 @@
             "equals": "Égale à",
             "contains": "Contient",
             "startsWith": "Commence par",
-            "endsWith": "Se termine par",
-            "allMustBeTrue": "Toutes les conditions doivent être vraies :",
-            "anyMustBeTrue": "Au moins une condition doit être vraie :",
-            "mustNotBeTrue": "La condition ne doit pas être vraie :"
-          },
-          "preCondition": {
-            "valueSeconds": "Valeur (secondes)",
-            "value": "Valeur"
+            "endsWith": "Se termine par"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
                 "cronSchedule": "Planification Cron"
-              },
-              "card": {
-                "content": "À l'intervalle Cron {schedule}, la prochaine exécution est {timestamp} - la dernière était {lastTimestamp}."
-              },
-              "invalidCron": "Expression cron invalide"
+              }
             },
             "powerAction": {
-              "title": "Action d'alimentation",
-              "card": {
-                "content": "Lorsque l'action d'alimentation `{action}` est demandée."
-              }
+              "title": "Action d'alimentation"
             },
             "serverState": {
-              "title": "État du serveur",
-              "card": {
-                "content": "Lorsque l'état du serveur `{state}` est atteint."
-              }
+              "title": "État du serveur"
             },
             "backupStatus": {
               "title": "Statut de la sauvegarde",
               "form": {
                 "backupStatus": "Statut de la sauvegarde"
-              },
-              "card": {
-                "content": "Lorsque la sauvegarde atteint le statut `{status}`."
               }
             },
             "consoleLine": {
-              "title": "Ligne de console",
-              "card": {
-                "content": "Lorsque la sortie console atteint une ligne contenant `{contains}`"
-              }
+              "title": "Ligne de console"
             },
             "crash": {
-              "title": "Plantage",
-              "card": {
-                "content": "Lorsque le serveur plante."
-              }
+              "title": "Plantage"
             }
           },
-          "renderer": {
-            "noActionSelected": "Sélectionnez un type d'action à configurer",
-            "noActionDetails": "Détails de l'action non disponibles",
-            "ignoreFailure": "Ignorer l'échec : {value}"
-          },
           "steps": {
-            "empty": {
-              "title": "Aucune étape configurée",
-              "description": "Cette planification n'a pas encore d'étapes. Ajoutez des actions pour commencer."
-            },
             "sleep": {
-              "title": "Attendre",
-              "form": {
-                "duration": "Durée (millisecondes)"
-              }
+              "title": "Attendre"
             },
             "ensure": {
-              "title": "Garantir",
-              "renderer": {
-                "compact": "Garantir qu'une condition correspond"
-              }
+              "title": "Garantir"
             },
             "format": {
               "title": "Formater",
@@ -3791,35 +3721,18 @@
             },
             "waitForConsoleLine": {
               "title": "Attendre une ligne de console",
-              "form": {
-                "timeout": "Délai (millisecondes)"
-              },
               "renderer": {
-                "compact": "Attendre {timeout} une ligne de console contenant {contains}",
-                "detail": {
-                  "lineContains": "La ligne doit contenir : {contains}",
-                  "caseInsensitive": "Insensible à la casse : {value}",
-                  "timeout": "Délai : {timeout}"
-                }
+                "compact": "Attendre {timeout} une ligne de console contenant {contains}"
               }
             },
             "sendCommand": {
               "title": "Envoyer une commande",
               "renderer": {
-                "compact": "Exécuter {command}",
-                "detail": {
-                  "command": "Commande : {command}"
-                }
+                "compact": "Exécuter {command}"
               }
             },
             "sendPower": {
-              "title": "Envoyer un signal d'alimentation",
-              "renderer": {
-                "compact": "Faire {action}",
-                "detail": {
-                  "powerAction": "Action d'alimentation : {action}"
-                }
-              }
+              "title": "Envoyer un signal d'alimentation"
             },
             "createBackup": {
               "title": "Créer une sauvegarde",
@@ -3827,32 +3740,19 @@
                 "backupName": "Nom de la sauvegarde"
               },
               "renderer": {
-                "compact": "Créer {name}",
-                "detail": {
-                  "backupName": "Nom de la sauvegarde : {name}",
-                  "ignoredFiles": "Fichiers ignorés : {files}"
-                }
+                "compact": "Créer {name}"
               }
             },
             "createDirectory": {
               "title": "Créer un répertoire",
               "renderer": {
-                "compact": "Créer {name} dans {root}",
-                "detail": {
-                  "directory": "Répertoire : {name}"
-                }
+                "compact": "Créer {name} dans {root}"
               }
             },
             "writeFile": {
               "title": "Écrire un fichier",
-              "form": {
-                "appendToFile": "Ajouter au fichier"
-              },
               "renderer": {
-                "compact": "Écrire dans {file}",
-                "detail": {
-                  "append": "Ajout : {value}"
-                }
+                "compact": "Écrire dans {file}"
               }
             },
             "copyFile": {
@@ -3861,11 +3761,7 @@
                 "sourceFile": "Fichier source"
               },
               "renderer": {
-                "compact": "Copier {file} vers {destination}",
-                "detail": {
-                  "from": "De : {file}",
-                  "to": "Vers : {destination}"
-                }
+                "compact": "Copier {file} vers {destination}"
               }
             },
             "deleteFiles": {
@@ -3894,11 +3790,7 @@
                 "filesToCompress": "Fichiers à compresser"
               },
               "renderer": {
-                "compact": "Compresser {files} dans {root} vers {name}",
-                "detail": {
-                  "output": "Sortie : {name}",
-                  "format": "Format : {format}"
-                }
+                "compact": "Compresser {files} dans {root} vers {name}"
               }
             },
             "decompressFile": {
@@ -3913,29 +3805,19 @@
             "updateStartupVariable": {
               "title": "Mettre à jour une variable de démarrage",
               "renderer": {
-                "compact": "Définir {variable} sur {value}",
-                "detail": {
-                  "variable": "Variable : {variable}",
-                  "value": "Valeur : {value}"
-                }
+                "compact": "Définir {variable} sur {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Mettre à jour la commande de démarrage",
               "renderer": {
-                "compact": "Définir sur {command}",
-                "detail": {
-                  "command": "Commande : {command}"
-                }
+                "compact": "Définir sur {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "Mettre à jour l'image Docker",
               "renderer": {
-                "compact": "Définir sur {image}",
-                "detail": {
-                  "image": "Image : {image}"
-                }
+                "compact": "Définir sur {image}"
               }
             }
           }

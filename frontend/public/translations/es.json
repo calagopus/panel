@@ -6168,12 +6168,6 @@
             "description": "No hay automatizaciones en este servidor. Añade un programa para ejecutar comandos, copias de seguridad y más en un temporizador o en reacción a un evento.",
             "descriptionReadOnly": "No hay automatizaciones en este servidor."
           },
-          "table": {
-            "columns": {
-              "lastRun": "Última ejecución",
-              "lastFailure": "Último fallo"
-            }
-          },
           "button": {
             "runNow": "Ejecutar ahora",
             "runNowWithConditions": "Ejecutar ahora (comprobar condiciones antes)",
@@ -6183,27 +6177,20 @@
             "addStep": "Añadir paso",
             "addElseIf": "Añadir Else If",
             "addElse": "Añadir Else",
-            "createFirstStep": "Crear primer paso",
             "addOutput": "Añadir salida",
             "addFile": "Añadir archivo",
-            "addHeader": "Añadir encabezado",
-            "viewCalendar": "Ver calendario",
-            "createFirstSchedule": "Crear programa"
+            "addHeader": "Añadir encabezado"
           },
           "toast": {
             "imported": "Tarea programada importada.",
             "created": "Tarea programada creada.",
             "updated": "Tarea programada actualizada.",
-            "duplicated": "Programa duplicado.",
             "deleted": "Tarea programada eliminada.",
             "triggered": "Tarea programada ejecutada.",
             "exported": "Tarea programada exportada.",
             "parseError": "No se pudo analizar la tarea programada: {error}",
             "step": {
-              "created": "Paso de la tarea programada creado.",
-              "updated": "Paso de la tarea programada actualizado.",
-              "duplicated": "Paso del programa duplicado.",
-              "deleted": "Paso de la tarea programada eliminado."
+              "updated": "Paso de la tarea programada actualizado."
             }
           },
           "enum": {
@@ -6236,75 +6223,32 @@
             "createSchedule": {
               "title": "Crear tarea programada"
             },
-            "updateSchedule": {
-              "title": "Actualizar tarea programada"
-            },
-            "duplicateSchedule": {
-              "title": "Duplicar programa"
-            },
-            "calendar": {
-              "title": "Próximas ejecuciones del calendario",
-              "truncatedWarning": "Se han omitido algunas ejecuciones futuras para mantener el calendario ágil."
-            },
             "deleteSchedules": {
               "title": "Confirmar eliminación del programa"
             },
             "deleteSchedule": {
               "title": "Confirmar eliminación de la tarea programada"
             },
-            "createStep": {
-              "title": "Crear paso de tarea programada"
-            },
-            "editStep": {
-              "title": "Editar paso de tarea programada"
-            },
             "deleteStep": {
-              "title": "Confirmar eliminación del paso de tarea programada",
-              "content": "¿Quieres eliminar el paso \"{step}\"?"
-            },
-            "unsavedChanges": {
-              "title": "Cambios sin guardar",
-              "content": "Tienes cambios sin guardar en las condiciones de tu programación. ¿Seguro que quieres salir de esta página? Si sales, perderás los cambios."
+              "title": "Confirmar eliminación del paso de tarea programada"
             }
           },
           "view": {
-            "empty": {
-              "triggers": {
-                "title": "No hay Triggers",
-                "description": "Esta tarea programada nunca comienza por sí sola y solo se ejecuta cuando se inicia a mano. Edítalo para añadir un disparador.",
-                "descriptionReadOnly": "Esta tarea programada nunca comienza por sí sola y sólo se ejecuta cuando se inicia a mano."
-              }
-            },
             "badge": {
               "running": "En ejecución"
             },
             "tooltip": {
               "cannotRun": "No se puede ejecutar un programa desactivado"
-            },
-            "tabs": {
-              "actions": "Acciones",
-              "conditions": "Condiciones",
-              "triggers": "Disparadores"
-            },
-            "sections": {
-              "actions": "Acciones de la tarea programada",
-              "preConditions": "Precondiciones de la tarea programada",
-              "triggers": "Disparadores de la tarea programada"
             }
           },
           "step": {
             "aria": {
               "reorder": "Reordenar el paso {step}",
-              "expand": "Mostrar detalles de {step}",
-              "collapse": "Ocultar detalles de {step}",
               "actions": "{step} acciones por pasos"
             }
           },
           "form": {
             "scheduleName": "Nombre de la tarea programada",
-            "triggersList": "Disparadores",
-            "triggerNumber": "Disparador {number}",
-            "actionType": "Tipo de acción",
             "conditionType": "Tipo de condición",
             "serverState": "Estado del servidor",
             "comparator": "Comparador",
@@ -6321,11 +6265,7 @@
             "startsWith": "Empieza por",
             "endsWith": "Termina en",
             "metric": "Métrica",
-            "allMustBeTrue": "Todas las condiciones deben ser verdaderas:",
-            "anyMustBeTrue": "Cualquier condición puede ser verdadera:",
-            "mustNotBeTrue": "La condición no debe ser verdadera:",
             "renderer": {
-              "none": "Sin condición; siempre coincide.",
               "empty": "Aún no se han añadido condiciones.",
               "serverState": "El estado del servidor es {state}",
               "uptime": "Tiempo de actividad {comparator} {value}",
@@ -6337,10 +6277,6 @@
               "endsWith": "La variable {variable} termina en {value}"
             }
           },
-          "preCondition": {
-            "valueSeconds": "Valor (segundos)",
-            "value": "Valor"
-          },
           "triggers": {
             "cron": {
               "title": "Cron",
@@ -6351,8 +6287,7 @@
                 "intervalHours": "Cada (horas)",
                 "time": "A",
                 "weekday": "En",
-                "dayOfMonth": "El día",
-                "advanced": "Editar como expresión cron"
+                "dayOfMonth": "El día"
               },
               "frequency": {
                 "everyMinutes": "Cada pocos minutos",
@@ -6361,80 +6296,41 @@
                 "weekly": "Semanalmente",
                 "monthly": "Mensualmente"
               },
-              "timezoneHint": "Las horas utilizan la zona horaria del servidor ({timezone}).",
-              "card": {
-                "content": "En el intervalo cron {schedule}. Próxima ejecución: {timestamp} - Última ejecución: {lastTimestamp}."
-              },
-              "invalidCron": "Expresión cron inválida"
+              "timezoneHint": "Las horas utilizan la zona horaria del servidor ({timezone})."
             },
             "powerAction": {
-              "title": "Acción de energía",
-              "card": {
-                "content": "Cuando se solicita la acción de energía `{action}`."
-              }
+              "title": "Acción de energía"
             },
             "serverState": {
-              "title": "Estado del servidor",
-              "card": {
-                "content": "Cuando se alcanza el estado del servidor `{state}`."
-              }
+              "title": "Estado del servidor"
             },
             "backupStatus": {
               "title": "Estado de la copia de seguridad",
               "form": {
                 "backupStatus": "Estado de la copia de seguridad"
-              },
-              "card": {
-                "content": "Cuando la copia de seguridad alcanza el estado `{status}`."
               }
             },
             "databaseBackupStatus": {
-              "title": "Estado de la copia de seguridad de la base de datos",
-              "form": {
-                "backupStatus": "Estado de la copia de seguridad"
-              },
-              "card": {
-                "content": "Cuando la copia de seguridad de la base de datos alcance el estado `{status}`."
-              }
+              "title": "Estado de la copia de seguridad de la base de datos"
             },
             "scheduleCompletion": {
               "title": "Finalización del programa",
               "form": {
                 "schedule": "Programa",
                 "completionStatus": "Estado de finalización"
-              },
-              "card": {
-                "content": "Cuando el programa {schedule} finalice con el estado {status}."
               }
             },
             "resourceUsage": {
-              "title": "Uso de recursos",
-              "form": {
-                "forSeconds": "Por (segundos)"
-              },
-              "card": {
-                "content": "Cuando {metric} es {comparator} `{value}`"
-              }
+              "title": "Uso de recursos"
             },
             "consoleLine": {
-              "title": "Línea de consola",
-              "card": {
-                "content": "Cuando la salida de la consola alcanza una línea que contiene `{contains}`"
-              }
+              "title": "Línea de consola"
             },
             "crash": {
-              "title": "Cierre inesperado",
-              "card": {
-                "content": "Cuando el servidor se cae."
-              }
+              "title": "Cierre inesperado"
             }
           },
           "renderer": {
-            "noActionSelected": "Selecciona un tipo de acción para configurar",
-            "noActionDetails": "Detalles de la acción no disponibles",
-            "ignoreFailure": "Ignorar fallo: {value}",
-            "sourceDatabaseInstance": "Solo desde la base de datos administrada: {uuid}",
-            "sourceDatabaseInstanceAny": "Solo desde la base de datos administrada: Cualquiera",
             "backupSelector": {
               "compact": "Copia de seguridad {backup}",
               "compactLatest": "La última copia de seguridad",
@@ -6443,9 +6339,7 @@
           },
           "steps": {
             "empty": {
-              "descriptionReadOnly": "Esta tarea programada no hace nada cuando se ejecuta.",
-              "title": "No hay pasos configurados",
-              "description": "Esta tarea programada aún no tiene pasos. Añade algunas acciones para empezar."
+              "descriptionReadOnly": "Esta tarea programada no hace nada cuando se ejecuta."
             },
             "warning": {
               "unclosedIf": "A un bloque \"If\" le falta su correspondiente \"End If\". Todos los pasos restantes se ejecutarán como parte del bloque.",
@@ -6464,19 +6358,13 @@
             "sleep": {
               "title": "Espera",
               "description": "Espere una cantidad determinada de tiempo antes de continuar con la siguiente acción.",
-              "form": {
-                "duration": "Duración (milisegundos)"
-              },
               "renderer": {
                 "compact": "Esperar durante {duration}"
               }
             },
             "ensure": {
               "title": "Asegurar",
-              "description": "Detiene el programa aquí a menos que una condición sea verdadera.",
-              "renderer": {
-                "compact": "Asegurar que una condición coincide"
-              }
+              "description": "Detiene el programa aquí a menos que una condición sea verdadera."
             },
             "if": {
               "description": "Ejecuta los siguientes pasos únicamente cuando se cumpla una condición, hasta \"Else\"/\"End If\". Se añade automáticamente un \"End If\" correspondiente."
@@ -6489,10 +6377,7 @@
               "description": "Ejecuta los siguientes pasos cuando no se haya ejecutado ninguna rama anterior del bloque \"If\"."
             },
             "endIf": {
-              "description": "Cierra el bloque \"If\" actual.",
-              "renderer": {
-                "compact": "Final del bloque \"If\""
-              }
+              "description": "Cierra el bloque \"If\" actual."
             },
             "exit": {
               "title": "Salir",
@@ -6507,9 +6392,6 @@
             "waitForState": {
               "title": "Espera al estado del servidor",
               "description": "Espera hasta que el servidor alcance un estado de energía",
-              "form": {
-                "timeout": "Tiempo de espera (milisegundos)"
-              },
               "renderer": {
                 "compact": "Espera {timeout} a que el servidor sea {state}"
               }
@@ -6541,37 +6423,20 @@
             "waitForConsoleLine": {
               "title": "Esperar línea de consola",
               "description": "Espera hasta que la consola del servidor muestre una línea coincidente.",
-              "form": {
-                "timeout": "Tiempo de espera (milisegundos)"
-              },
               "renderer": {
-                "compact": "Esperar {timeout} a una línea de consola que contenga {contains}",
-                "detail": {
-                  "lineContains": "La línea debe contener: {contains}",
-                  "caseInsensitive": "No distinguir mayúsculas/minúsculas: {value}",
-                  "timeout": "Tiempo de espera: {timeout}"
-                }
+                "compact": "Esperar {timeout} a una línea de consola que contenga {contains}"
               }
             },
             "sendCommand": {
               "title": "Enviar comando",
               "description": "Envía un comando a la consola del servidor.",
               "renderer": {
-                "compact": "Ejecutar {command}",
-                "detail": {
-                  "command": "Comando: {command}"
-                }
+                "compact": "Ejecutar {command}"
               }
             },
             "sendPower": {
               "title": "Enviar señal de energía",
-              "description": "Inicia, reinicia, detiene o fuerza la detención del servidor.",
-              "renderer": {
-                "compact": "Hacer {action}",
-                "detail": {
-                  "powerAction": "Acción de energía: {action}"
-                }
-              }
+              "description": "Inicia, reinicia, detiene o fuerza la detención del servidor."
             },
             "createBackup": {
               "title": "Crear copia de seguridad",
@@ -6582,14 +6447,7 @@
               },
               "renderer": {
                 "compact": "Crear {name}",
-                "compactAuto": "Crea una copia de seguridad con un nombre generado automáticamente",
-                "detail": {
-                  "backupName": "Nombre de la copia de seguridad: {name}",
-                  "backupNameAuto": "Nombre de la copia de seguridad: autogenerado",
-                  "outputInto": "UUID de la copia de seguridad a: {variable}",
-                  "ignoredFiles": "Archivos ignorados: {files}",
-                  "backupGroup": "Grupo de copia de seguridad: {uuid}"
-                }
+                "compactAuto": "Crea una copia de seguridad con un nombre generado automáticamente"
               }
             },
             "createDatabaseBackup": {
@@ -6600,10 +6458,7 @@
               },
               "renderer": {
                 "compact": "Crea una copia de seguridad de la base de datos {name}",
-                "compactAuto": "Crea una copia de seguridad de la base de datos con un nombre generado automáticamente",
-                "detail": {
-                  "databaseInstance": "Base de datos gestionada: {uuid}"
-                }
+                "compactAuto": "Crea una copia de seguridad de la base de datos con un nombre generado automáticamente"
               }
             },
             "restoreBackup": {
@@ -6623,16 +6478,6 @@
                 "truncateDirectory": "Elimina todos los archivos antes de restaurar",
                 "restoreStartup": "Restaura la configuración de inicio",
                 "warning": "La restauración detiene el servidor y sobrescribe sus archivos. La programación espera hasta que finalice la restauración antes de continuar. Evita combinar este paso con activadores de encendido o del estado del servidor que puedan volver a activar la programación."
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "Copia de seguridad: última copia de seguridad exitosa",
-                  "backupOldest": "Copia de seguridad: la copia de seguridad más antigua",
-                  "backupUuid": "UUID de la copia de seguridad: {uuid}",
-                  "backupName": "Nombre de la copia de seguridad: {name}",
-                  "truncateDirectory": "Elimina todos los archivos antes: {value}",
-                  "restoreStartup": "Restaura la configuración de inicio: {value}"
-                }
               }
             },
             "deleteBackup": {
@@ -6649,12 +6494,6 @@
               "form": {
                 "backupSelector": "Copia de seguridad a mover",
                 "targetGroup": "Grupo de copia de seguridad objetivo"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "Grupo objetivo: {uuid}",
-                  "targetGroupNone": "Grupo objetivo: ninguno (no agrupado)"
-                }
               }
             },
             "restoreDatabaseBackup": {
@@ -6666,12 +6505,6 @@
                 "targetDatabaseInstanceDescription": "La base de datos administrada en la que se importará la copia de seguridad. Déjalo vacío para restaurarla en la base de datos de la que se obtuvo la copia de seguridad.",
                 "targetDatabaseInstanceSource": "La base de datos de la que se tomó la copia de seguridad",
                 "warning": "La restauración sobrescribe el contenido de la base de datos de destino. La programación no espera a que finalice la importación, por lo que los pasos posteriores pueden ejecutarse mientras esta sigue en curso. Si la base de datos de la que se obtuvo la copia de seguridad ha sido eliminada, el paso fallará a menos que selecciones un destino aquí."
-              },
-              "renderer": {
-                "detail": {
-                  "targetDatabaseInstance": "Restaurar a: {uuid}",
-                  "targetDatabaseInstanceSource": "Restaurar a: la base de datos de la que se tomó la copia de seguridad"
-                }
               }
             },
             "deleteDatabaseBackup": {
@@ -6693,23 +6526,14 @@
               "title": "Crear directorio",
               "description": "Crea una nueva carpeta en los archivos del servidor.",
               "renderer": {
-                "compact": "Crear {name} en {root}",
-                "detail": {
-                  "directory": "Directorio: {name}"
-                }
+                "compact": "Crear {name} en {root}"
               }
             },
             "writeFile": {
               "title": "Escribir archivo",
               "description": "Escribe o añade texto a un archivo.",
-              "form": {
-                "appendToFile": "Añadir al archivo"
-              },
               "renderer": {
-                "compact": "Escribir en {file}",
-                "detail": {
-                  "append": "Añadir: {value}"
-                }
+                "compact": "Escribir en {file}"
               }
             },
             "copyFile": {
@@ -6719,11 +6543,7 @@
                 "sourceFile": "Archivo origen"
               },
               "renderer": {
-                "compact": "Copiar {file} a {destination}",
-                "detail": {
-                  "from": "Desde: {file}",
-                  "to": "Hacia: {destination}"
-                }
+                "compact": "Copiar {file} a {destination}"
               }
             },
             "deleteFiles": {
@@ -6755,11 +6575,7 @@
                 "filesToCompress": "Archivos a comprimir"
               },
               "renderer": {
-                "compact": "Comprimir {files} en {root} como {name}",
-                "detail": {
-                  "output": "Salida: {name}",
-                  "format": "Formato: {format}"
-                }
+                "compact": "Comprimir {files} en {root} como {name}"
               }
             },
             "decompressFile": {
@@ -6780,41 +6596,28 @@
                 "useHeaderDescription": "Nombra el archivo según la cabecera Content-Disposition cuando no se haya establecido ningún nombre de archivo."
               },
               "renderer": {
-                "compact": "Descarga {url} a {root}",
-                "detail": {
-                  "fileName": "Nombre de archivo: {fileName}",
-                  "useHeader": "Usar nombre del archivo de respuesta: {value}"
-                }
+                "compact": "Descarga {url} a {root}"
               }
             },
             "updateStartupVariable": {
               "title": "Actualizar variable de arranque",
               "description": "Cambia el valor de una variable de arranque.",
               "renderer": {
-                "compact": "Establecer {variable} en {value}",
-                "detail": {
-                  "value": "Valor: {value}"
-                }
+                "compact": "Establecer {variable} en {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Actualizar comando de arranque",
               "description": "Cambia el comando usado para iniciar el servidor.",
               "renderer": {
-                "compact": "Establecer en {command}",
-                "detail": {
-                  "command": "Comando: {command}"
-                }
+                "compact": "Establecer en {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "Actualizar imagen de Docker",
               "description": "Cambia la imagen de Docker en la que se ejecuta el servidor.",
               "renderer": {
-                "compact": "Establecer en {image}",
-                "detail": {
-                  "image": "Imagen: {image}"
-                }
+                "compact": "Establecer en {image}"
               }
             },
             "httpRequest": {
@@ -6826,22 +6629,12 @@
                 "headerName": "Nombre del encabezado",
                 "headerValue": "Valor del encabezado",
                 "body": "Cuerpo (Body)",
-                "timeout": "Tiempo de espera (milisegundos)",
                 "ignoreErrorStatus": "Ignorar códigos de estado de error",
                 "outputStatusInto": "Guardar el código de estado en",
                 "outputBodyInto": "Guardar el cuerpo de respuesta en"
               },
               "renderer": {
-                "compact": "Envía {method} a {url}",
-                "detail": {
-                  "request": "Solicitud: {method} {url}",
-                  "headers": "Cabeceras: {headers}",
-                  "body": "Cuerpo: {body}",
-                  "timeout": "Tiempo de espera: {timeout}",
-                  "outputStatusInto": "Código de estado a: {variable}",
-                  "outputBodyInto": "Cuerpo de la respuesta a: {variable}",
-                  "ignoreErrorStatus": "Ignorar códigos de estado de error: {value}"
-                }
+                "compact": "Envía {method} a {url}"
               }
             }
           }

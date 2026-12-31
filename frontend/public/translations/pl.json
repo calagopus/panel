@@ -2988,12 +2988,6 @@
           }
         },
         "schedules": {
-          "table": {
-            "columns": {
-              "lastRun": "Ostatni Start",
-              "lastFailure": "Ostatnie niepowodzenie"
-            }
-          },
           "button": {
             "runNow": "Uruchom teraz",
             "runNowWithConditions": "Uruchom teraz (najpierw sprawdź warunki)",
@@ -3002,14 +2996,12 @@
             "addCondition": "Dodaj warunek",
             "addStep": "Dodaj krok",
             "addFile": "Dodaj plik",
-            "addHeader": "Dodaj nagłówek",
-            "viewCalendar": "Pokaż Kalendarz"
+            "addHeader": "Dodaj nagłówek"
           },
           "toast": {
             "imported": "Harmonogram zaimportowany.",
             "created": "Harmonogram utworzony.",
             "updated": "Harmonogram zaktualizowany.",
-            "duplicated": "Harmonogram zduplikowany.",
             "deleted": "Harmonogram usunięty.",
             "triggered": "Harmonogram uruchomiony.",
             "exported": "Harmonogram wyeksportowany."
@@ -3033,23 +3025,12 @@
               "smallerThanOrEqual": "Mniejsze lub równe"
             }
           },
-          "modal": {
-            "unsavedChanges": {
-              "title": "Niezapisane zmiany",
-              "content": "Masz niezapisane zmiany warunków harmonogramu. Czy na pewno chcesz opuścić tę stronę? Jeśli wyjdziesz, zmiany zostaną utracone."
-            }
-          },
           "view": {
             "badge": {
               "running": "Pracuje"
             },
             "tooltip": {
               "cannotRun": "Nie można uruchomić wyłączonego harmonogramu"
-            },
-            "tabs": {
-              "actions": "Akcje",
-              "conditions": "Warunki",
-              "triggers": "Wyzwalacze"
             }
           },
           "form": {
@@ -3061,9 +3042,6 @@
             "contains": "Zawiera",
             "startsWith": "Zaczyna się od",
             "endsWith": "Kończy się na",
-            "allMustBeTrue": "Wszystkie warunki muszą być prawdą:",
-            "anyMustBeTrue": "Jakikolwiek warunek musi być prawdą:",
-            "mustNotBeTrue": "Warunek nie może być prawdą:",
             "renderer": {
               "empty": "Brak dodanych warunków.",
               "serverState": "Stan serwera to {state}",
@@ -3076,17 +3054,12 @@
               "endsWith": "Zmienna {variable} kończy się {value}"
             }
           },
-          "preCondition": {
-            "valueSeconds": "Wartość (sekundy)",
-            "value": "Wartość"
-          },
           "triggers": {
             "cron": {
               "form": {
                 "cronSchedule": "Harmonogram crona",
                 "intervalMinutes": "Co (minut)",
-                "intervalHours": "Co (godzin)",
-                "advanced": "Edytuj jako wyrażenie cron"
+                "intervalHours": "Co (godzin)"
               },
               "frequency": {
                 "everyMinutes": "Co kilka minut",
@@ -3095,8 +3068,7 @@
                 "weekly": "Cotygodniowo",
                 "monthly": "Co miesiąc"
               },
-              "timezoneHint": "Czasy używają strefy czasowej serwera ({timezone}).",
-              "invalidCron": "Nieprawidłowe wyrażenie cron"
+              "timezoneHint": "Czasy używają strefy czasowej serwera ({timezone})."
             },
             "powerAction": {
               "title": "Akcja zasilania"
@@ -3108,37 +3080,22 @@
               "title": "Status kopii zapasowej",
               "form": {
                 "backupStatus": "Status kopii zapasowej"
-              },
-              "card": {
-                "content": "Kiedy kopia zapasowa osiągnie status `{status}`."
               }
             },
             "scheduleCompletion": {
               "form": {
                 "schedule": "Harmonogram",
                 "completionStatus": "Status ukończenia"
-              },
-              "card": {
-                "content": "Gdy harmonogram `{schedule}` kończy się ze statusem `{status}`."
               }
             },
             "resourceUsage": {
-              "title": "Zużycie zasobów",
-              "form": {
-                "forSeconds": "Przez (sekundy)"
-              }
+              "title": "Zużycie zasobów"
             },
             "consoleLine": {
-              "title": "Linia konsoli",
-              "card": {
-                "content": "Kiedy wyjście konsoli osiągnie linię zawierającą `{contains}`"
-              }
+              "title": "Linia konsoli"
             },
             "crash": {
-              "title": "Awaria",
-              "card": {
-                "content": "Podczas awarii serwera."
-              }
+              "title": "Awaria"
             }
           },
           "steps": {
@@ -3152,9 +3109,6 @@
             "sleep": {
               "title": "Uśpij",
               "description": "Poczekaj przez określoną ilość czasu przed kontynuowaniem następnej czynności.",
-              "form": {
-                "duration": "Czas trwania (milisekundy)"
-              },
               "renderer": {
                 "compact": "Uśpij na {duration}"
               }
@@ -3166,13 +3120,7 @@
             },
             "sendPower": {
               "title": "Wyślij sygnał zasilania",
-              "description": "Uruchom, uruchom ponownie, zatrzymaj lub zabij serwer.",
-              "renderer": {
-                "compact": "Wykonaj {action}",
-                "detail": {
-                  "powerAction": "Akcja zasilania: {action}"
-                }
-              }
+              "description": "Uruchom, uruchom ponownie, zatrzymaj lub zabij serwer."
             },
             "createBackup": {
               "title": "Utwórz kopię zapasową",
@@ -3182,11 +3130,7 @@
               },
               "renderer": {
                 "compact": "Utwórz {name}",
-                "compactAuto": "Utwórz kopię zapasową z automatycznie wygenerowaną nazwą",
-                "detail": {
-                  "backupName": "Nazwa kopii zapasowej: {name}",
-                  "ignoredFiles": "Ignorowane pliki: {files}"
-                }
+                "compactAuto": "Utwórz kopię zapasową z automatycznie wygenerowaną nazwą"
               }
             },
             "restoreBackup": {
@@ -3204,16 +3148,6 @@
                 "backupName": "Nazwa kopii zapasowej",
                 "truncateDirectory": "Usuń wszystkie pliki przed przywróceniem",
                 "restoreStartup": "Przywróć ustawienia startu"
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "Kopia zapasowa: Ostatnia udana kopia zapasowa",
-                  "backupOldest": "Kopia zapasowa: najstarsza udana kopia zapasowa",
-                  "backupUuid": "UUID kopii zapasowej: {uuid}",
-                  "backupName": "Nazwa kopii zapasowej: {name}",
-                  "truncateDirectory": "Usuń najpierw wszystkie pliki: {value}",
-                  "restoreStartup": "Przywróć ustawienia startu: {value}"
-                }
               }
             },
             "deleteBackup": {
@@ -3229,35 +3163,20 @@
               "form": {
                 "backupSelector": "Kopia zapasowa do przeniesienia",
                 "targetGroup": "Docelowa grupa kopii zapasowych"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "Docelowa grupa: {uuid}",
-                  "targetGroupNone": "Grupa docelowa: Brak (bez grupy)"
-                }
               }
             },
             "createDirectory": {
               "title": "Utwórz katalog",
               "description": "Utwórz nowy folder w plikach serwera.",
               "renderer": {
-                "compact": "Utwórz {name} w {root}",
-                "detail": {
-                  "directory": "Katalog: {name}"
-                }
+                "compact": "Utwórz {name} w {root}"
               }
             },
             "writeFile": {
               "title": "Napisz plik",
               "description": "Utwórz lub dodaj tekst do pliku.",
-              "form": {
-                "appendToFile": "Dopisz do pliku"
-              },
               "renderer": {
-                "compact": "Dopisz do {file}",
-                "detail": {
-                  "append": "Dopisz: {value}"
-                }
+                "compact": "Dopisz do {file}"
               }
             },
             "copyFile": {
@@ -3267,11 +3186,7 @@
                 "sourceFile": "Plik źródłowy"
               },
               "renderer": {
-                "compact": "Kopiuj {file} do {destination}",
-                "detail": {
-                  "from": "Z: {file}",
-                  "to": "Do: {destination}"
-                }
+                "compact": "Kopiuj {file} do {destination}"
               }
             },
             "deleteFiles": {
@@ -3311,15 +3226,7 @@
                 "headers": "Nagłówki",
                 "headerName": "Nazwa nagłówka",
                 "headerValue": "Wartość nagłówka",
-                "body": "Treść",
-                "timeout": "Limit czasu (milisekundy)"
-              },
-              "renderer": {
-                "detail": {
-                  "body": "Treść: {body}",
-                  "timeout": "Limit czasu: {timeout}",
-                  "ignoreErrorStatus": "Ignoruj kody statusu błędu: {value}"
-                }
+                "body": "Treść"
               }
             }
           }

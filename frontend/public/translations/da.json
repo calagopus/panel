@@ -5374,12 +5374,6 @@
           }
         },
         "schedules": {
-          "table": {
-            "columns": {
-              "lastRun": "Sidste kørsel",
-              "lastFailure": "Seneste fejl"
-            }
-          },
           "button": {
             "runNow": "Kør nu",
             "runNowWithConditions": "Kør nu (tjek betingelser først)",
@@ -5389,26 +5383,20 @@
             "addStep": "Tilføj step",
             "addElseIf": "Tilføj Else If",
             "addElse": "Tilføj Else",
-            "createFirstStep": "Opret første step",
             "addOutput": "Tilføj output",
             "addFile": "Tilføj fil",
-            "addHeader": "Tilføj header",
-            "viewCalendar": "Vis kalender"
+            "addHeader": "Tilføj header"
           },
           "toast": {
             "imported": "Schedule importeret.",
             "created": "Schedule oprettet.",
             "updated": "Schedule opdateret.",
-            "duplicated": "Schedule duplikeret.",
             "deleted": "Schedule slettet.",
             "triggered": "Schedule trigget.",
             "exported": "Schedule eksporteret.",
             "parseError": "Kunne ikke parse schedule: {error}",
             "step": {
-              "created": "Schedule-step oprettet.",
-              "updated": "Schedule-step opdateret.",
-              "duplicated": "Schedule-step duplikeret.",
-              "deleted": "Schedule-step slettet."
+              "updated": "Schedule-step opdateret."
             }
           },
           "enum": {
@@ -5441,32 +5429,11 @@
             "createSchedule": {
               "title": "Opret schedule"
             },
-            "updateSchedule": {
-              "title": "Opdater schedule"
-            },
-            "duplicateSchedule": {
-              "title": "Duplikér schedule"
-            },
-            "calendar": {
-              "title": "Kalender over kommende kørsler",
-              "truncatedWarning": "Nogle kommende kørsler er udeladt for at holde kalenderen responsiv."
-            },
             "deleteSchedule": {
               "title": "Bekræft sletning af schedule"
             },
-            "createStep": {
-              "title": "Opret schedule-step"
-            },
-            "editStep": {
-              "title": "Rediger schedule-step"
-            },
             "deleteStep": {
-              "title": "Bekræft sletning af schedule-step",
-              "content": "Er du sikker på, at du vil slette dette \"{step}\"-step?"
-            },
-            "unsavedChanges": {
-              "title": "Ugemte ændringer",
-              "content": "Du har ugemte ændringer i dit schedules betingelser. Er du sikker på, at du vil forlade siden? Dine ændringer går tabt, hvis du forlader den."
+              "title": "Bekræft sletning af schedule-step"
             }
           },
           "view": {
@@ -5475,28 +5442,16 @@
             },
             "tooltip": {
               "cannotRun": "Et deaktiveret schedule kan ikke køres"
-            },
-            "tabs": {
-              "actions": "Handlinger",
-              "conditions": "Betingelser"
-            },
-            "sections": {
-              "actions": "Schedule-handlinger",
-              "preConditions": "Forudsætninger for schedule",
-              "triggers": "Schedule-triggers"
             }
           },
           "step": {
             "aria": {
               "reorder": "Flyt {step}-step",
-              "expand": "Vis detaljer for {step}",
-              "collapse": "Skjul detaljer for {step}",
               "actions": "Handlinger for {step}-step"
             }
           },
           "form": {
             "scheduleName": "Schedule-navn",
-            "actionType": "Handlingstype",
             "conditionType": "Betingelsestype",
             "serverState": "Servertilstand",
             "comparator": "Sammenligning",
@@ -5514,11 +5469,7 @@
             "startsWith": "Starter med",
             "endsWith": "Slutter med",
             "metric": "Metrik",
-            "allMustBeTrue": "Alle betingelser skal være sande:",
-            "anyMustBeTrue": "Mindst én betingelse skal være sand:",
-            "mustNotBeTrue": "Betingelsen må ikke være sand:",
             "renderer": {
-              "none": "Ingen betingelse - dette matcher altid.",
               "empty": "Ingen betingelser tilføjet endnu.",
               "serverState": "Servertilstand er {state}",
               "uptime": "Oppetid {comparator} {value}",
@@ -5530,10 +5481,6 @@
               "endsWith": "Variablen {variable} slutter med {value}"
             }
           },
-          "preCondition": {
-            "valueSeconds": "Værdi (sekunder)",
-            "value": "Værdi"
-          },
           "triggers": {
             "cron": {
               "title": "Tidsinterval (cron)",
@@ -5544,8 +5491,7 @@
                 "intervalHours": "Hver (timer)",
                 "time": "Kl.",
                 "weekday": "På",
-                "dayOfMonth": "På dag",
-                "advanced": "Rediger som cron-udtryk"
+                "dayOfMonth": "På dag"
               },
               "frequency": {
                 "everyMinutes": "Med få minutters mellemrum",
@@ -5554,88 +5500,43 @@
                 "weekly": "Ugentligt",
                 "monthly": "Månedligt"
               },
-              "timezoneHint": "Tidspunkterne bruger serverens tidszone ({timezone}).",
-              "card": {
-                "content": "Ved cron-interval {schedule}. Næste kørsel er {timestamp} - sidste kørsel var {lastTimestamp}."
-              },
-              "invalidCron": "Ugyldigt cron-udtryk"
+              "timezoneHint": "Tidspunkterne bruger serverens tidszone ({timezone})."
             },
             "powerAction": {
-              "title": "Power-handling",
-              "card": {
-                "content": "Når power-handlingen `{action}` anmodes."
-              }
+              "title": "Power-handling"
             },
             "serverState": {
-              "title": "Servertilstand",
-              "card": {
-                "content": "Når servertilstanden `{state}` nås."
-              }
+              "title": "Servertilstand"
             },
             "backupStatus": {
               "title": "Backup-status",
               "form": {
                 "backupStatus": "Backup-status"
-              },
-              "card": {
-                "content": "Når en backup får status `{status}`."
               }
             },
             "databaseBackupStatus": {
-              "title": "Database-backup-status",
-              "form": {
-                "backupStatus": "Backup-status"
-              },
-              "card": {
-                "content": "Når en database-backup får status `{status}`."
-              }
+              "title": "Database-backup-status"
             },
             "scheduleCompletion": {
               "title": "Schedule fuldført",
               "form": {
                 "completionStatus": "Fuldførelsesstatus"
-              },
-              "card": {
-                "content": "Når schedulet `{schedule}` fuldføres med status `{status}`."
               }
             },
             "resourceUsage": {
-              "title": "Ressourceforbrug",
-              "form": {
-                "forSeconds": "I (sekunder)"
-              },
-              "card": {
-                "content": "Når {metric} er {comparator} `{value}`."
-              }
+              "title": "Ressourceforbrug"
             },
             "consoleLine": {
-              "title": "Konsollinje",
-              "card": {
-                "content": "Når konsol-outputtet når en linje, der indeholder `{contains}`"
-              }
-            },
-            "crash": {
-              "card": {
-                "content": "Når serveren crasher."
-              }
+              "title": "Konsollinje"
             }
           },
           "renderer": {
-            "noActionSelected": "Vælg en handlingstype for at konfigurere",
-            "noActionDetails": "Handlingsdetaljer ikke tilgængelige",
-            "ignoreFailure": "Ignorér fejl: {value}",
-            "sourceDatabaseInstance": "Kun fra managed database: {uuid}",
-            "sourceDatabaseInstanceAny": "Kun fra managed database: Enhver",
             "backupSelector": {
               "compactLatest": "Den nyeste backup",
               "compactOldest": "Den ældste backup"
             }
           },
           "steps": {
-            "empty": {
-              "title": "Ingen steps konfigureret",
-              "description": "Dette schedule har ingen steps endnu. Tilføj nogle handlinger for at komme i gang."
-            },
             "warning": {
               "unclosedIf": "En \"If\"-blok mangler sit \"End If\". Alle resterende steps kører som en del af blokken.",
               "orphanBranch": "Der er et \"Else\"-, \"Else If\"- eller \"End If\"-step uden et matchende \"If\" før det."
@@ -5647,42 +5548,24 @@
             },
             "sleep": {
               "description": "Vent et bestemt stykke tid, før den næste handling fortsætter.",
-              "form": {
-                "duration": "Varighed (millisekunder)"
-              },
               "renderer": {
                 "compact": "Sleep i {duration}"
               }
             },
             "ensure": {
-              "description": "Stop schedulet her, medmindre en betingelse er sand.",
-              "renderer": {
-                "compact": "Sikr, at en betingelse matcher"
-              }
+              "description": "Stop schedulet her, medmindre en betingelse er sand."
             },
             "if": {
-              "description": "Kør kun de følgende steps, når en betingelse er sand, indtil Else/End If. Et matchende End If tilføjes automatisk.",
-              "renderer": {
-                "compact": "Hvis en betingelse matcher"
-              }
+              "description": "Kør kun de følgende steps, når en betingelse er sand, indtil Else/End If. Et matchende End If tilføjes automatisk."
             },
             "elseIf": {
-              "description": "Kør de følgende steps, når ingen tidligere gren kørte, og en betingelse er sand.",
-              "renderer": {
-                "compact": "Ellers hvis en betingelse matcher"
-              }
+              "description": "Kør de følgende steps, når ingen tidligere gren kørte, og en betingelse er sand."
             },
             "else": {
-              "description": "Kør de følgende steps, når ingen tidligere gren i If-blokken kørte.",
-              "renderer": {
-                "compact": "Ellers"
-              }
+              "description": "Kør de følgende steps, når ingen tidligere gren i If-blokken kørte."
             },
             "endIf": {
-              "description": "Afslut den aktuelle If-blok.",
-              "renderer": {
-                "compact": "Slut på If-blokken"
-              }
+              "description": "Afslut den aktuelle If-blok."
             },
             "exit": {
               "description": "Stop schedulet her, og markér kørslen som vellykket eller mislykket.",
@@ -5696,9 +5579,6 @@
             "waitForState": {
               "title": "Vent på servertilstand",
               "description": "Vent, indtil serveren når en power-tilstand.",
-              "form": {
-                "timeout": "Timeout (millisekunder)"
-              },
               "renderer": {
                 "compact": "Vent {timeout} på, at serveren er {state}"
               }
@@ -5723,36 +5603,20 @@
             "waitForConsoleLine": {
               "title": "Vent på konsollinje",
               "description": "Vent, indtil serverkonsollen udskriver en matchende linje.",
-              "form": {
-                "timeout": "Timeout (millisekunder)"
-              },
               "renderer": {
-                "compact": "Vent {timeout} på en konsollinje, der indeholder {contains}",
-                "detail": {
-                  "lineContains": "Linjen skal indeholde: {contains}",
-                  "caseInsensitive": "Ignorér store/små bogstaver: {value}"
-                }
+                "compact": "Vent {timeout} på en konsollinje, der indeholder {contains}"
               }
             },
             "sendCommand": {
               "title": "Send kommando",
               "description": "Send en kommando til serverkonsollen.",
               "renderer": {
-                "compact": "Kør {command}",
-                "detail": {
-                  "command": "Kommando: {command}"
-                }
+                "compact": "Kør {command}"
               }
             },
             "sendPower": {
               "title": "Send power-signal",
-              "description": "Start, genstart, stop eller kill serveren.",
-              "renderer": {
-                "compact": "Udfør {action}",
-                "detail": {
-                  "powerAction": "Power-handling: {action}"
-                }
-              }
+              "description": "Start, genstart, stop eller kill serveren."
             },
             "createBackup": {
               "title": "Opret backup",
@@ -5763,14 +5627,7 @@
               },
               "renderer": {
                 "compact": "Opret {name}",
-                "compactAuto": "Opret en backup med et autogenereret navn",
-                "detail": {
-                  "backupName": "Backup-navn: {name}",
-                  "backupNameAuto": "Backup-navn: Autogenereret",
-                  "outputInto": "Backup-UUID til: {variable}",
-                  "ignoredFiles": "Ignorerede filer: {files}",
-                  "backupGroup": "Backup-gruppe: {uuid}"
-                }
+                "compactAuto": "Opret en backup med et autogenereret navn"
               }
             },
             "createDatabaseBackup": {
@@ -5781,10 +5638,7 @@
               },
               "renderer": {
                 "compact": "Opret database-backup {name}",
-                "compactAuto": "Opret en database-backup med et autogenereret navn",
-                "detail": {
-                  "databaseInstance": "Managed database: {uuid}"
-                }
+                "compactAuto": "Opret en database-backup med et autogenereret navn"
               }
             },
             "restoreBackup": {
@@ -5804,16 +5658,6 @@
                 "truncateDirectory": "Slet alle filer før gendannelse",
                 "restoreStartup": "Gendan opstartsindstillinger",
                 "warning": "Gendannelse stopper serveren og overskriver dens filer. Schedulet venter, indtil gendannelsen er færdig, før det fortsætter. Undgå at kombinere dette step med power- eller servertilstands-triggers, der kan trigge schedulet igen."
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "Backup: Nyeste vellykkede backup",
-                  "backupOldest": "Backup: Ældste vellykkede backup",
-                  "backupUuid": "Backup-UUID: {uuid}",
-                  "backupName": "Backup-navn: {name}",
-                  "truncateDirectory": "Slet alle filer først: {value}",
-                  "restoreStartup": "Gendan opstartsindstillinger: {value}"
-                }
               }
             },
             "deleteBackup": {
@@ -5830,12 +5674,6 @@
               "form": {
                 "backupSelector": "Backup, der skal flyttes",
                 "targetGroup": "Mål-backup-gruppe"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "Målgruppe: {uuid}",
-                  "targetGroupNone": "Målgruppe: Ingen (ugrupperet)"
-                }
               }
             },
             "restoreDatabaseBackup": {
@@ -5847,12 +5685,6 @@
                 "targetDatabaseInstanceDescription": "Den managed database, backuppen importeres i. Lad feltet være tomt for at gendanne i den database, backuppen blev taget fra.",
                 "targetDatabaseInstanceSource": "Den database, backuppen blev taget fra",
                 "warning": "Gendannelse overskriver indholdet af måldatabasen. Schedulet venter ikke på, at importen bliver færdig, så senere steps kan køre, mens den stadig er i gang. Hvis den database, backuppen blev taget fra, er slettet, fejler steppet, medmindre du vælger et mål her."
-              },
-              "renderer": {
-                "detail": {
-                  "targetDatabaseInstance": "Gendan i: {uuid}",
-                  "targetDatabaseInstanceSource": "Gendan i: Den database, backuppen blev taget fra"
-                }
               }
             },
             "deleteDatabaseBackup": {
@@ -5874,23 +5706,14 @@
               "title": "Opret mappe",
               "description": "Opret en ny mappe i serverens filer.",
               "renderer": {
-                "compact": "Opret {name} i {root}",
-                "detail": {
-                  "directory": "Mappe: {name}"
-                }
+                "compact": "Opret {name} i {root}"
               }
             },
             "writeFile": {
               "title": "Skriv fil",
               "description": "Skriv eller tilføj tekst til en fil.",
-              "form": {
-                "appendToFile": "Tilføj til slutningen af filen"
-              },
               "renderer": {
-                "compact": "Skriv til {file}",
-                "detail": {
-                  "append": "Tilføj til slutningen: {value}"
-                }
+                "compact": "Skriv til {file}"
               }
             },
             "copyFile": {
@@ -5900,11 +5723,7 @@
                 "sourceFile": "Kildefil"
               },
               "renderer": {
-                "compact": "Kopiér {file} til {destination}",
-                "detail": {
-                  "from": "Fra: {file}",
-                  "to": "Til: {destination}"
-                }
+                "compact": "Kopiér {file} til {destination}"
               }
             },
             "deleteFiles": {
@@ -5957,32 +5776,21 @@
                 "useHeaderDescription": "Navngiv filen efter Content-Disposition-headeren, når der ikke er angivet et filnavn."
               },
               "renderer": {
-                "compact": "Hent {url} til {root}",
-                "detail": {
-                  "fileName": "Filnavn: {fileName}",
-                  "useHeader": "Brug filnavnet fra svaret: {value}"
-                }
+                "compact": "Hent {url} til {root}"
               }
             },
             "updateStartupVariable": {
               "title": "Opdater opstartsvariabel",
               "description": "Ændr værdien af en opstartsvariabel.",
               "renderer": {
-                "compact": "Sæt {variable} til {value}",
-                "detail": {
-                  "variable": "Variabel: {variable}",
-                  "value": "Værdi: {value}"
-                }
+                "compact": "Sæt {variable} til {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Opdater opstartskommando",
               "description": "Ændr den kommando, der bruges til at starte serveren.",
               "renderer": {
-                "compact": "Sæt til {command}",
-                "detail": {
-                  "command": "Kommando: {command}"
-                }
+                "compact": "Sæt til {command}"
               }
             },
             "updateStartupDockerImage": {
@@ -5999,18 +5807,12 @@
                 "method": "Metode",
                 "headerName": "Header-navn",
                 "headerValue": "Header-værdi",
-                "timeout": "Timeout (millisekunder)",
                 "ignoreErrorStatus": "Ignorér fejl-statuskoder",
                 "outputStatusInto": "Output statuskode til",
                 "outputBodyInto": "Output response body til"
               },
               "renderer": {
-                "compact": "Send {method} til {url}",
-                "detail": {
-                  "outputStatusInto": "Statuskode til: {variable}",
-                  "outputBodyInto": "Response body til: {variable}",
-                  "ignoreErrorStatus": "Ignorér fejl-statuskoder: {value}"
-                }
+                "compact": "Send {method} til {url}"
               }
             }
           }

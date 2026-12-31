@@ -644,6 +644,12 @@
           "account": "此設定與您的帳戶同步。",
           "device": "此設定僅在此裝置上被覆寫。"
         },
+        "status": {
+          "saving": "正在儲存至您的帳戶…",
+          "saved": "已儲存至您的帳戶。",
+          "retrying": "無法儲存至您的帳戶，稍後將重試。",
+          "failed": "此變更無法儲存至您的帳戶。"
+        },
         "toast": {
           "saved": "設定已儲存到您的帳戶。",
           "saveFailed": "未能將此設定儲存到您的帳戶。"
@@ -7015,6 +7021,7 @@
             "connect": "連線",
             "connectSftp": "透過 SFTP",
             "connectVscode": "透過 VS Code",
+            "openVscodeWeb": "在瀏覽器版 VS Code 中",
             "open": "開啟",
             "openInNewTab": "在新分頁中開啟",
             "openInPopup": "在彈出視窗中開啟",
@@ -7072,6 +7079,7 @@
             "exitBackup": "離開備份瀏覽",
             "connectSftp": "透過 SFTP 連線",
             "connectVscode": "在 VS Code 中開啟",
+            "openVscodeWeb": "在瀏覽器版 VS Code 中開啟",
             "cancelPaste": "取消待處理的複製或移動",
             "downloadSelection": "下載選取項目",
             "copySelection": "複製所選內容",
@@ -7135,6 +7143,9 @@
             "readOnly": "此目錄為唯讀",
             "noPermission": "您沒有上傳檔案的權限",
             "blockedSubtitle": "拖放的檔案將不會上傳"
+          },
+          "vscode": {
+            "back": "返回檔案"
           },
           "settings": {
             "clickOnce": "點選一次即可開啟檔案或資料夾",
@@ -7568,7 +7579,8 @@
               "columnName": "欄位名稱",
               "nullable": "可為空值",
               "primaryKey": "主鍵",
-              "autoIncrement": "自動遞增"
+              "autoIncrement": "自動遞增",
+              "user": "資料庫使用者"
             },
             "unsupported": {
               "title": "不支援",
@@ -7576,6 +7588,10 @@
               "instanceContent": "無法從面板瀏覽 MongoDB、Redis 與 ClickHouse 資料庫執行個體。"
             },
             "notFound": "此資料庫在該執行個體上不存在。",
+            "noUsers": {
+              "title": "沒有資料庫使用者",
+              "content": "資料庫瀏覽器會以資料庫使用者的身分連線，但目前沒有任何使用者有權存取此資料庫。請先建立使用者，或授予某位使用者存取權。"
+            },
             "tabs": {
               "rows": "資料列",
               "structure": "結構",
@@ -8026,12 +8042,6 @@
             "description": "此伺服器上沒有任何自動執行的項目。新增排程以定時或因應事件執行指令、備份等。",
             "descriptionReadOnly": "此伺服器上沒有任何項目會自動執行。"
           },
-          "table": {
-            "columns": {
-              "lastRun": "上次執行",
-              "lastFailure": "上次失敗"
-            }
-          },
           "button": {
             "runNow": "立即執行",
             "runNowWithConditions": "立即執行（先檢查條件）",
@@ -8041,27 +8051,20 @@
             "addStep": "新增步驟",
             "addElseIf": "新增 Else If",
             "addElse": "新增 Else",
-            "createFirstStep": "建立第一個步驟",
             "addOutput": "新增輸出",
             "addFile": "新增檔案",
-            "addHeader": "新增標頭",
-            "viewCalendar": "檢視行事曆",
-            "createFirstSchedule": "建立排程"
+            "addHeader": "新增標頭"
           },
           "toast": {
             "imported": "排程已匯入。",
             "created": "排程已建立。",
             "updated": "排程已更新。",
-            "duplicated": "排程已複製。",
             "deleted": "排程已刪除。",
             "triggered": "排程已觸發。",
             "exported": "排程已匯出。",
             "parseError": "無法解析排程：{error}",
             "step": {
-              "created": "排程步驟已建立。",
-              "updated": "排程步驟已更新。",
-              "duplicated": "排程步驟已複製。",
-              "deleted": "排程步驟已刪除。"
+              "updated": "排程步驟已更新。"
             }
           },
           "enum": {
@@ -8094,77 +8097,33 @@
             "createSchedule": {
               "title": "建立排程"
             },
-            "updateSchedule": {
-              "title": "更新排程"
-            },
-            "duplicateSchedule": {
-              "title": "複製排程"
-            },
-            "calendar": {
-              "title": "即將執行行事曆",
-              "truncatedWarning": "為維持行事曆的流暢度，部分即將執行的項目未顯示。"
-            },
             "deleteSchedules": {
               "title": "確認刪除排程"
             },
             "deleteSchedule": {
               "title": "確認刪除排程"
             },
-            "createStep": {
-              "title": "建立排程步驟"
-            },
-            "editStep": {
-              "title": "編輯排程步驟"
-            },
             "deleteStep": {
-              "title": "確認刪除排程步驟",
-              "content": "確定要刪除「{step}」這個步驟嗎？"
-            },
-            "unsavedChanges": {
-              "title": "未儲存的變更",
-              "content": "您的排程條件有未儲存的變更，確定要離開此頁面嗎？離開後，變更將會遺失。"
+              "title": "確認刪除排程步驟"
             }
           },
           "view": {
-            "empty": {
-              "triggers": {
-                "title": "沒有觸發器",
-                "description": "此排程永遠不會自行啟動，僅在手動啟動時執行。編輯它以新增觸發器。",
-                "descriptionReadOnly": "此排程永遠不會自行開始，僅在手動開始時執行。"
-              }
-            },
             "badge": {
               "running": "執行中",
-              "waits": "等待中",
               "background": "背景"
             },
             "tooltip": {
               "cannotRun": "無法執行已停用的排程"
-            },
-            "tabs": {
-              "actions": "動作",
-              "conditions": "條件",
-              "triggers": "觸發器"
-            },
-            "sections": {
-              "actions": "排程動作",
-              "preConditions": "排程前置條件",
-              "triggers": "排程觸發器"
             }
           },
           "step": {
             "aria": {
               "reorder": "重新排序 {step} 步驟",
-              "expand": "顯示 {step} 詳細資訊",
-              "collapse": "隱藏 {step} 詳細資訊",
               "actions": "{step} 步驟操作"
             }
           },
           "form": {
             "scheduleName": "排程名稱",
-            "triggersList": "觸發器",
-            "triggerNumber": "觸發器 {number}",
-            "actionType": "動作類型",
             "stepUnavailable": {
               "noBackups": "無法使用：此伺服器不允許任何備份。",
               "noInstances": "無法使用：此伺服器沒有受管理資料庫。",
@@ -8180,7 +8139,23 @@
             "waitForCompletionDescription": "排程會等待此步驟完成後才繼續，失敗會計為步驟失敗。關閉時，它會在背景執行：下一步會立即開始，且不會回報失敗。",
             "sourceDatabaseInstance": "僅考慮來自以下來源的備份",
             "sourceDatabaseInstanceDescription": "僅選取取自此受管理資料庫的資料庫備份。留空則考慮此伺服器上任何受管理資料庫的備份。",
-            "sourceDatabaseInstanceAny": "任何受管理資料庫"
+            "sourceDatabaseInstanceAny": "任何受管理資料庫",
+            "required": "此欄位為必填。",
+            "caseInsensitive": "忽略大小寫",
+            "append": "加到檔案結尾",
+            "useVariable": "使用變數",
+            "useText": "使用文字",
+            "strip": "要移除的前導資料夾",
+            "patchTarget": "目標檔案",
+            "ignoredFiles": "忽略的檔案",
+            "percentOfLimit": "伺服器上限的百分比",
+            "value": "值",
+            "unit": "單位",
+            "timeout": "逾時",
+            "duration": "持續時間",
+            "holdFor": "必須持續",
+            "uptime": "運行時間",
+            "skipOutput": "留空以略過此群組。"
           },
           "condition": {
             "variable": "變數",
@@ -8189,11 +8164,7 @@
             "startsWith": "開頭為",
             "endsWith": "結尾為",
             "metric": "指標",
-            "allMustBeTrue": "所有條件都必須為真：",
-            "anyMustBeTrue": "任一條件必須為真：",
-            "mustNotBeTrue": "條件不得為真：",
             "renderer": {
-              "none": "無條件 - 永遠符合。",
               "empty": "尚未新增任何條件。",
               "serverState": "伺服器狀態為 {state}",
               "uptime": "運行時間 {comparator} {value}",
@@ -8203,17 +8174,23 @@
               "contains": "變數 {variable} 包含 {value}",
               "startsWith": "變數 {variable} 開頭為 {value}",
               "endsWith": "變數 {variable} 結尾為 {value}"
+            },
+            "all": "全部符合：{conditions}",
+            "any": "任一符合：{conditions}",
+            "not": "非：{condition}",
+            "alwaysTrue": "永遠為真",
+            "emptyAll": "沒有條件時，此項永遠為真。",
+            "emptyAny": "沒有條件時，此項永遠為假。",
+            "group": {
+              "check": "檢查某項",
+              "combine": "組合條件"
             }
           },
           "preCondition": {
-            "valueSeconds": "值（秒）",
-            "percentOfLimit": "限制的 %",
             "percentOfLimitHint": "相對於伺服器的限制，限制變更時會跟著調整",
-            "cpuPercentHint": "100% 為一個完整的 CPU 核心，不受限制影響",
             "cpuPercentOfLimitHint": "相對於伺服器的 CPU 上限，或在無上限時相對於主機所有核心",
             "percentNoLimit": "此伺服器對此資源沒有上限，因此百分比永遠不會符合",
-            "valueOfLimit": "上限的 {value}%",
-            "value": "值"
+            "valueOfLimit": "上限的 {value}%"
           },
           "triggers": {
             "cron": {
@@ -8227,8 +8204,7 @@
                 "weekday": "於",
                 "dayOfMonth": "於每月第",
                 "weekInterval": "每隔（週）",
-                "weekAnchor": "對齊至該週",
-                "advanced": "編輯為 cron 表示式"
+                "weekAnchor": "對齊至該週"
               },
               "frequency": {
                 "everyMinutes": "每幾分鐘",
@@ -8238,82 +8214,41 @@
                 "monthly": "每月"
               },
               "everyWeeks": "每 {weeks} 週",
-              "timezoneHint": "時間採用伺服器時區（{timezone}）。",
-              "card": {
-                "content": "在 Cron 間隔 {schedule} 執行，下次執行為 {timestamp}，上次執行為 {lastTimestamp}。"
-              },
-              "invalidCron": "無效的 cron 運算式"
+              "timezoneHint": "時間採用伺服器時區（{timezone}）。"
             },
             "powerAction": {
-              "title": "電源動作",
-              "card": {
-                "content": "當要求電源動作 `{action}` 時。"
-              }
+              "title": "電源動作"
             },
             "serverState": {
-              "title": "伺服器狀態",
-              "card": {
-                "content": "當達到伺服器狀態 `{state}` 時。"
-              }
+              "title": "伺服器狀態"
             },
             "backupStatus": {
               "title": "備份狀態",
               "form": {
                 "backupStatus": "備份狀態"
-              },
-              "card": {
-                "content": "當備份達到狀態 `{status}` 時。"
               }
             },
             "databaseBackupStatus": {
-              "title": "資料庫備份狀態",
-              "form": {
-                "backupStatus": "備份狀態"
-              },
-              "card": {
-                "content": "當資料庫備份達到狀態 `{status}` 時。"
-              }
+              "title": "資料庫備份狀態"
             },
             "scheduleCompletion": {
               "title": "排程完成",
               "form": {
                 "schedule": "排程",
                 "completionStatus": "完成狀態"
-              },
-              "card": {
-                "content": "當排程 `{schedule}` 以狀態 `{status}` 完成時。"
               }
             },
             "resourceUsage": {
-              "title": "資源使用量",
-              "form": {
-                "forSeconds": "持續（秒）"
-              },
-              "card": {
-                "content": "當 {metric} {comparator} `{value}` 時。"
-              }
+              "title": "資源使用量"
             },
             "consoleLine": {
-              "title": "主控台行",
-              "card": {
-                "content": "當主控台輸出到達包含 `{contains}` 的行時"
-              }
+              "title": "主控台行"
             },
             "crash": {
-              "title": "當機",
-              "card": {
-                "content": "當伺服器當機時。"
-              }
+              "title": "當機"
             }
           },
           "renderer": {
-            "noActionSelected": "選取要設定的動作類型",
-            "noActionDetails": "沒有可用的動作詳細資訊",
-            "ignoreFailure": "忽略失敗：{value}",
-            "waitsForCompletion": "等待此步驟完成後才繼續",
-            "runsInBackground": "在背景執行，下一個步驟會立即開始，且不會報告失敗",
-            "sourceDatabaseInstance": "僅來自受管理的資料庫：{uuid}",
-            "sourceDatabaseInstanceAny": "僅來自受管理資料庫：任何",
             "backupSelector": {
               "compact": "備份 {backup}",
               "compactLatest": "最新備份",
@@ -8322,9 +8257,7 @@
           },
           "steps": {
             "empty": {
-              "descriptionReadOnly": "此排程執行時不會做任何事。",
-              "title": "未設定步驟",
-              "description": "此排程尚未有任何步驟。新增一些動作即可開始。"
+              "descriptionReadOnly": "此排程執行時不會做任何事。"
             },
             "warning": {
               "unclosedIf": "「If」區塊缺少對應的「End If」。所有剩餘步驟將視為此區塊的一部分執行。",
@@ -8342,55 +8275,30 @@
               "startup": "啟動設定",
               "advanced": "進階邏輯"
             },
-            "renderer": {
-              "detail": {
-                "root": "根目錄：{root}",
-                "file": "檔案：{file}",
-                "files": "檔案：{files}"
-              }
-            },
             "sleep": {
               "title": "等待",
               "description": "等待設定的時間，之後才繼續執行下一個動作。",
-              "form": {
-                "duration": "持續時間（毫秒）"
-              },
               "renderer": {
                 "compact": "休眠 {duration}"
               }
             },
             "ensure": {
               "title": "確保",
-              "description": "若條件不成立，則在此處停止排程。",
-              "renderer": {
-                "compact": "確保符合某個條件"
-              }
+              "description": "若條件不成立，則在此處停止排程。"
             },
             "if": {
-              "description": "只有在條件成立時才執行以下步驟，直到 Else/End If 為止，系統會自動加上對應的 End If。",
-              "renderer": {
-                "compact": "如果符合條件"
-              }
+              "description": "只有在條件成立時才執行以下步驟，直到 Else/End If 為止，系統會自動加上對應的 End If。"
             },
             "elseIf": {
               "title": "否則若",
-              "description": "當先前的分支皆未執行且條件成立時，執行以下步驟。",
-              "renderer": {
-                "compact": "否則如果符合條件"
-              }
+              "description": "當先前的分支皆未執行且條件成立時，執行以下步驟。"
             },
             "else": {
-              "description": "當 If 區塊中先前的分支皆未執行時，執行以下步驟。",
-              "renderer": {
-                "compact": "否則"
-              }
+              "description": "當 If 區塊中先前的分支皆未執行時，執行以下步驟。"
             },
             "endIf": {
               "title": "結束若",
-              "description": "結束目前的 If 區塊。",
-              "renderer": {
-                "compact": "If 區塊結束"
-              }
+              "description": "結束目前的 If 區塊。"
             },
             "exit": {
               "title": "結束",
@@ -8405,9 +8313,6 @@
             "waitForState": {
               "title": "等待伺服器狀態",
               "description": "等待直到伺服器達到指定的電源狀態。",
-              "form": {
-                "timeout": "逾時（毫秒）"
-              },
               "renderer": {
                 "compact": "等待 {timeout}，直到伺服器狀態變為 {state}"
               }
@@ -8439,37 +8344,20 @@
             "waitForConsoleLine": {
               "title": "等待主控台行",
               "description": "等待伺服器主控台輸出符合條件的一行文字。",
-              "form": {
-                "timeout": "逾時（毫秒）"
-              },
               "renderer": {
-                "compact": "等待 {timeout} 直到主控台行包含 {contains}",
-                "detail": {
-                  "lineContains": "行必須包含：{contains}",
-                  "caseInsensitive": "不區分大小寫：{value}",
-                  "timeout": "逾時：{timeout}"
-                }
+                "compact": "等待 {timeout} 直到主控台行包含 {contains}"
               }
             },
             "sendCommand": {
               "title": "傳送指令",
               "description": "傳送指令到伺服器主控台。",
               "renderer": {
-                "compact": "執行 {command}",
-                "detail": {
-                  "command": "指令：{command}"
-                }
+                "compact": "執行 {command}"
               }
             },
             "sendPower": {
               "title": "傳送電源訊號",
-              "description": "啟動、重新啟動、停止或強制終止伺服器。",
-              "renderer": {
-                "compact": "執行 {action}",
-                "detail": {
-                  "powerAction": "電源動作：{action}"
-                }
-              }
+              "description": "啟動、重新啟動、停止或強制終止伺服器。"
             },
             "createBackup": {
               "title": "建立備份",
@@ -8480,14 +8368,7 @@
               },
               "renderer": {
                 "compact": "建立 {name}",
-                "compactAuto": "建立名稱自動產生的備份",
-                "detail": {
-                  "backupName": "備份名稱：{name}",
-                  "backupNameAuto": "備份名稱：自動產生",
-                  "outputInto": "備份 UUID 輸出至：{variable}",
-                  "ignoredFiles": "忽略的檔案：{files}",
-                  "backupGroup": "備份群組：{uuid}"
-                }
+                "compactAuto": "建立名稱自動產生的備份"
               }
             },
             "createDatabaseBackup": {
@@ -8498,10 +8379,7 @@
               },
               "renderer": {
                 "compact": "建立資料庫備份 {name}",
-                "compactAuto": "以自動產生的名稱建立資料庫備份",
-                "detail": {
-                  "databaseInstance": "受管理資料庫：{uuid}"
-                }
+                "compactAuto": "以自動產生的名稱建立資料庫備份"
               }
             },
             "restoreBackup": {
@@ -8521,16 +8399,6 @@
                 "truncateDirectory": "還原前刪除所有檔案",
                 "restoreStartup": "還原啟動設定",
                 "warning": "還原會停止伺服器並覆寫其檔案。排程會等待還原完成後才繼續執行。請避免將此步驟與可能重新觸發排程的電源或伺服器狀態觸發器搭配使用。"
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "備份：最新的成功備份",
-                  "backupOldest": "備份：最舊的成功備份",
-                  "backupUuid": "備份 UUID：{uuid}",
-                  "backupName": "備份名稱：{name}",
-                  "truncateDirectory": "先刪除所有檔案：{value}",
-                  "restoreStartup": "還原啟動設定：{value}"
-                }
               }
             },
             "deleteBackup": {
@@ -8547,12 +8415,6 @@
               "form": {
                 "backupSelector": "要移動的備份",
                 "targetGroup": "目標備份群組"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "目標群組：{uuid}",
-                  "targetGroupNone": "目標群組：無（未分組）"
-                }
               }
             },
             "restoreDatabaseBackup": {
@@ -8564,12 +8426,6 @@
                 "targetDatabaseInstanceDescription": "備份匯入的受管理資料庫。留空以還原至備份來源的資料庫。",
                 "targetDatabaseInstanceSource": "備份來源的資料庫",
                 "warning": "還原會覆寫目標資料庫的內容。排程不會等待匯入完成，因此後續步驟可在匯入仍進行時執行。若備份來源資料庫已被刪除，除非在此選取目標，否則此步驟會失敗。"
-              },
-              "renderer": {
-                "detail": {
-                  "targetDatabaseInstance": "還原至：{uuid}",
-                  "targetDatabaseInstanceSource": "還原至：備份來源資料庫"
-                }
               }
             },
             "deleteDatabaseBackup": {
@@ -8591,23 +8447,14 @@
               "title": "建立目錄",
               "description": "在伺服器檔案中建立一個新資料夾。",
               "renderer": {
-                "compact": "在 {root} 建立 {name}",
-                "detail": {
-                  "directory": "目錄：{name}"
-                }
+                "compact": "在 {root} 建立 {name}"
               }
             },
             "writeFile": {
               "title": "寫入檔案",
               "description": "寫入或附加文字到檔案。",
-              "form": {
-                "appendToFile": "附加到檔案"
-              },
               "renderer": {
-                "compact": "寫入 {file}",
-                "detail": {
-                  "append": "附加：{value}"
-                }
+                "compact": "寫入 {file}"
               }
             },
             "copyFile": {
@@ -8617,11 +8464,7 @@
                 "sourceFile": "來源檔案"
               },
               "renderer": {
-                "compact": "將 {file} 複製到 {destination}",
-                "detail": {
-                  "from": "來源：{file}",
-                  "to": "目的地：{destination}"
-                }
+                "compact": "將 {file} 複製到 {destination}"
               }
             },
             "deleteFiles": {
@@ -8634,10 +8477,7 @@
               },
               "renderer": {
                 "compact": "刪除 {files}",
-                "compactTrash": "將 {files} 移至垃圾桶",
-                "detail": {
-                  "trash": "移至回收筒：{value}"
-                }
+                "compactTrash": "將 {files} 移至垃圾桶"
               }
             },
             "renameFiles": {
@@ -8659,11 +8499,7 @@
                 "filesToCompress": "要壓縮的檔案"
               },
               "renderer": {
-                "compact": "將 {root} 中的 {files} 壓縮為 {name}",
-                "detail": {
-                  "output": "輸出：{name}",
-                  "format": "格式：{format}"
-                }
+                "compact": "將 {root} 中的 {files} 壓縮為 {name}"
               }
             },
             "decompressFile": {
@@ -8683,11 +8519,7 @@
                 "patch": "修補檔案"
               },
               "renderer": {
-                "compact": "在 {root} 中套用 {patch}",
-                "detail": {
-                  "patch": "修補：{patch}",
-                  "format": "格式：{format}"
-                }
+                "compact": "在 {root} 中套用 {patch}"
               }
             },
             "pullFile": {
@@ -8698,43 +8530,28 @@
                 "useHeaderDescription": "未設定檔案名稱時，依 Content-Disposition 標頭命名檔案。"
               },
               "renderer": {
-                "compact": "將 {url} 拉取至 {root}",
-                "detail": {
-                  "url": "URL：{url}",
-                  "fileName": "檔案名稱：{fileName}",
-                  "useHeader": "使用回應檔案名稱：{value}"
-                }
+                "compact": "將 {url} 拉取至 {root}"
               }
             },
             "updateStartupVariable": {
               "title": "更新啟動變數",
               "description": "變更啟動變數的值。",
               "renderer": {
-                "compact": "將 {variable} 設為 {value}",
-                "detail": {
-                  "variable": "變數：{variable}",
-                  "value": "值：{value}"
-                }
+                "compact": "將 {variable} 設為 {value}"
               }
             },
             "updateStartupCommand": {
               "title": "更新啟動指令",
               "description": "變更用來啟動伺服器的指令。",
               "renderer": {
-                "compact": "設為 {command}",
-                "detail": {
-                  "command": "指令：{command}"
-                }
+                "compact": "設為 {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "更新 Docker 映像檔",
               "description": "變更伺服器執行所用的 Docker 映像檔。",
               "renderer": {
-                "compact": "設為 {image}",
-                "detail": {
-                  "image": "映像檔：{image}"
-                }
+                "compact": "設為 {image}"
               }
             },
             "httpRequest": {
@@ -8746,24 +8563,178 @@
                 "headerName": "標頭名稱",
                 "headerValue": "標頭值",
                 "body": "內容",
-                "timeout": "逾時（毫秒）",
                 "ignoreErrorStatus": "忽略錯誤狀態碼",
                 "outputStatusInto": "將狀態碼輸出到",
                 "outputBodyInto": "將回應內容輸出到"
               },
               "renderer": {
-                "compact": "傳送 {method} 至 {url}",
-                "detail": {
-                  "request": "請求：{method} {url}",
-                  "headers": "標頭：{headers}",
-                  "body": "內容：{body}",
-                  "timeout": "逾時：{timeout}",
-                  "outputStatusInto": "狀態碼輸出至：{variable}",
-                  "outputBodyInto": "回應內容輸出至：{variable}",
-                  "ignoreErrorStatus": "忽略錯誤狀態碼：{value}"
-                }
+                "compact": "傳送 {method} 至 {url}"
               }
             }
+          },
+          "resourceName": "排程",
+          "rename": "重新命名",
+          "renameTitle": "重新命名排程",
+          "list": {
+            "nextRun": "下次執行 {timestamp}",
+            "lastRun": "上次執行 {timestamp}",
+            "neverRan": "從未執行",
+            "lastRunFailed": "上次執行失敗",
+            "noTriggers": "僅在手動啟動時執行",
+            "hasCondition": "設有條件",
+            "enable": "啟用 {name}",
+            "select": "選取 {name}"
+          },
+          "upcoming": {
+            "title": "即將執行"
+          },
+          "calendar": {
+            "button": "檢視行事曆",
+            "title": "行事曆",
+            "previous": "較早",
+            "next": "較晚",
+            "today": "今天",
+            "view": "檢視",
+            "views": {
+              "month": "月",
+              "week": "週",
+              "day": "日"
+            },
+            "timezone": "時區",
+            "serverTime": "伺服器時間",
+            "ownTime": "我的時間",
+            "timezoneNote": "時間以 {timezone} 顯示。",
+            "showDisabled": "顯示已停用的排程",
+            "frequent": "頻繁",
+            "onlyIf": "僅當：{condition}",
+            "open": "開啟排程",
+            "empty": "此期間沒有排程執行。",
+            "goToNext": "前往 {date} 的下一次執行",
+            "untimed": "因未設定時間而未顯示：{schedules}。"
+          },
+          "create": {
+            "startFrom": "從以下開始",
+            "template": {
+              "blank": {
+                "title": "空白",
+                "description": "從空白開始，打造您自己的排程。"
+              },
+              "restart": {
+                "title": "每日重新啟動",
+                "description": "每天 04:00 重新啟動伺服器。"
+              },
+              "backup": {
+                "title": "每晚備份",
+                "description": "每天 03:00 備份伺服器檔案。"
+              },
+              "crash": {
+                "title": "當機後復原",
+                "description": "當機後稍等片刻，再啟動伺服器。"
+              }
+            }
+          },
+          "run": {
+            "stop": "停止執行",
+            "stopped": "排程執行已停止。"
+          },
+          "editor": {
+            "back": "所有排程",
+            "when": {
+              "title": "何時",
+              "description": "其中任一項都會啟動此排程。",
+              "empty": "尚無觸發器。此排程僅在手動啟動時執行。"
+            },
+            "onlyIf": {
+              "title": "僅當",
+              "description": "在步驟執行前檢查一次。",
+              "always": "一律執行"
+            },
+            "thenRun": {
+              "title": "然後",
+              "description": "步驟由上而下執行。",
+              "empty": "目前不會執行任何動作。新增第一個步驟。",
+              "insertHere": "在此插入步驟",
+              "closeBlock": "新增缺少的 End If"
+            },
+            "inspector": {
+              "empty": {
+                "title": "未選取任何項目",
+                "description": "選取觸發器、條件或步驟以進行變更。"
+              },
+              "newTrigger": "新增觸發器",
+              "newStep": "新增步驟",
+              "searchSteps": "搜尋步驟…",
+              "noSteps": "沒有符合您搜尋條件的步驟。",
+              "changeType": "選取其他類型",
+              "resize": "調整面板大小"
+            },
+            "deleteBranch": {
+              "title": "刪除區塊",
+              "content": "這也會刪除其中的步驟，總計 {items}。"
+            },
+            "deleteTrigger": "刪除觸發器",
+            "discard": {
+              "title": "放棄變更",
+              "content": "此面板中的變更尚未儲存。您要放棄這些變更嗎？"
+            },
+            "stepNumber": "步驟 {number}"
+          },
+          "trigger": {
+            "powerAction": "已請求電源動作：{action}",
+            "serverState": "伺服器狀態變為 {state}",
+            "backupStatus": "備份狀態變為 {status}",
+            "databaseBackupStatus": "資料庫備份狀態變為 {status}",
+            "scheduleSucceeded": "{schedule} 成功完成",
+            "scheduleFailed": "{schedule} 失敗",
+            "otherSchedule": "其他排程",
+            "resourceUsageFor": "{metric} {comparator} {value} 持續 {duration}",
+            "consoleLine": "主控台輸出「{contains}」",
+            "crash": "伺服器當機"
+          },
+          "backup": {
+            "restore": "還原：{backup}",
+            "delete": "刪除：{backup}",
+            "move": "移動：{backup}"
+          },
+          "cron": {
+            "custom": "自訂 cron 運算式",
+            "nextRuns": "接下來的執行時間"
+          },
+          "files": {
+            "add": "名稱或模式，例如 logs/*.log",
+            "addHint": "在下方選取檔案，或輸入名稱。在模式中，* 可比對任何名稱，** 還會深入子資料夾。",
+            "addButton": "加入選取項目",
+            "empty": "尚未選取任何項目。",
+            "matches": "{files}、{directories}",
+            "matchesAtLeast": "至少 {matches}",
+            "noMatches": "無比對結果",
+            "notFound": "找不到",
+            "invalid": "模式無效，此步驟將會失敗。",
+            "checkFailed": "無法檢查",
+            "more": "…還有 {count} 個",
+            "showMatches": "顯示比對結果",
+            "hideMatches": "隱藏比對結果",
+            "usePattern": "用作模式",
+            "useExactName": "以完整名稱使用",
+            "root": "根資料夾",
+            "listLabel": "檔案。使用上下方向鍵移動，向右開啟資料夾，向左返回，按空白鍵選取。",
+            "addExtension": "新增此資料夾中所有 .{extension} 檔案",
+            "matchedBy": "符合 {pattern}",
+            "patternExplanation": "步驟執行時，所有符合此模式的內容都會包含在內，包括日後新增的檔案。* 可比對資料夾中的任何名稱（包括隱藏檔案），** 還會深入子資料夾。例如，logs/*.log 只會比對直接位於 logs 資料夾中的 .log 檔案。",
+            "includedWith": "隨 {folder} 一併包含",
+            "partial": "部分選取",
+            "total": "目前已選取：{matches}",
+            "totalNote": "資料夾會包含其中所有內容。每次執行時都會重新檢查模式。",
+            "variableRoot": "根資料夾來自變數，因此其檔案只有在步驟執行時才會得知。",
+            "noPermission": "您沒有檢視此伺服器檔案的權限，因此無法顯示比對結果。",
+            "folderFailed": "無法開啟此資料夾。",
+            "folderCut": "僅顯示前 {count} 個項目。請輸入名稱以選取其他項目。"
+          },
+          "unit": {
+            "milliseconds": "毫秒",
+            "seconds": "秒",
+            "minutes": "分鐘",
+            "hours": "小時"
           }
         },
         "subusers": {

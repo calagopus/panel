@@ -7679,12 +7679,6 @@
             "description": "Không có tác vụ nào tự động chạy trên máy chủ này. Hãy thiết lập lịch trình để thực thi các lệnh, sao lưu và nhiều tác vụ khác theo thời gian định sẵn hoặc khi có sự kiện kích hoạt.",
             "descriptionReadOnly": "Không có gì chạy tự động trên máy chủ này."
           },
-          "table": {
-            "columns": {
-              "lastRun": "Lần Chạy Cuối",
-              "lastFailure": "Lần Thất Bại Cuối"
-            }
-          },
           "button": {
             "runNow": "Chạy Ngay",
             "runNowWithConditions": "Chạy ngay (kiểm tra điều kiện trước)",
@@ -7694,27 +7688,20 @@
             "addStep": "Thêm Bước",
             "addElseIf": "Thêm Else If",
             "addElse": "Thêm Else",
-            "createFirstStep": "Tạo Bước Đầu Tiên",
             "addOutput": "Thêm Đầu Ra",
             "addFile": "Thêm Tệp",
-            "addHeader": "Thêm tiêu đề",
-            "viewCalendar": "Xem Lịch",
-            "createFirstSchedule": "Tạo Lịch Trình"
+            "addHeader": "Thêm tiêu đề"
           },
           "toast": {
             "imported": "Lịch trình đã được nhập.",
             "created": "Lịch trình đã được tạo.",
             "updated": "Lịch trình đã được cập nhật.",
-            "duplicated": "Đã nhân bản lịch trình.",
             "deleted": "Lịch trình đã được xóa.",
             "triggered": "Lịch trình đã được kích hoạt.",
             "exported": "Lịch trình đã được xuất.",
             "parseError": "Không thể phân tích lịch trình: {error}",
             "step": {
-              "created": "Bước lịch trình đã được tạo.",
-              "updated": "Bước lịch trình đã được cập nhật.",
-              "duplicated": "Đã nhân bản bước lịch trình.",
-              "deleted": "Bước lịch trình đã được xóa."
+              "updated": "Bước lịch trình đã được cập nhật."
             }
           },
           "enum": {
@@ -7747,77 +7734,33 @@
             "createSchedule": {
               "title": "Tạo Lịch Trình"
             },
-            "updateSchedule": {
-              "title": "Cập Nhật Lịch Trình"
-            },
-            "duplicateSchedule": {
-              "title": "Nhân Bản Lịch Trình"
-            },
-            "calendar": {
-              "title": "Lịch các đợt chạy sắp tới",
-              "truncatedWarning": "Một số đợt chạy sắp tới đã được lược bỏ để đảm bảo lịch trình luôn linh hoạt và phản hồi nhanh."
-            },
             "deleteSchedules": {
               "title": "Xác Nhận Xóa Lịch Trình"
             },
             "deleteSchedule": {
               "title": "Xác Nhận Xóa Lịch Trình"
             },
-            "createStep": {
-              "title": "Tạo Bước Lịch Trình"
-            },
-            "editStep": {
-              "title": "Chỉnh Sửa Bước Lịch Trình"
-            },
             "deleteStep": {
-              "title": "Xác Nhận Xóa Bước Lịch Trình",
-              "content": "Bạn có chắc muốn xóa `{step}` egg không?"
-            },
-            "unsavedChanges": {
-              "title": "Thay Đổi Chưa Lưu",
-              "content": "Bạn có các thay đổi chưa lưu đối với điều kiện lịch trình của mình. Bạn có chắc chắn muốn rời khỏi trang này không? Nếu bạn rời đi, các thay đổi của bạn sẽ bị mất."
+              "title": "Xác Nhận Xóa Bước Lịch Trình"
             }
           },
           "view": {
-            "empty": {
-              "triggers": {
-                "title": "Không có trigger",
-                "description": "Lịch trình này không bao giờ tự khởi động và chỉ chạy khi được khởi động thủ công. Hãy chỉnh sửa để thêm trình kích hoạt.",
-                "descriptionReadOnly": "Lịch trình này không bao giờ tự khởi động và chỉ chạy khi được khởi động thủ công."
-              }
-            },
             "badge": {
               "running": "Đang Chạy",
-              "waits": "Chờ",
               "background": "Chạy nền"
             },
             "tooltip": {
               "cannotRun": "Không thể chạy một lịch trình đã bị vô hiệu hóa"
-            },
-            "tabs": {
-              "actions": "Hành Động",
-              "conditions": "Điều Kiện",
-              "triggers": "Trình Kích Hoạt"
-            },
-            "sections": {
-              "actions": "Hành Động Lịch Trình",
-              "preConditions": "Điều Kiện Trước Lịch Trình",
-              "triggers": "Trình Kích Hoạt Lịch Trình"
             }
           },
           "step": {
             "aria": {
               "reorder": "Sắp xếp lại bước {step}",
-              "expand": "Hiển thị {step} chi tiết",
-              "collapse": "Ẩn {step} chi tiết",
               "actions": "{step} bước hành động"
             }
           },
           "form": {
             "scheduleName": "Tên Lịch Trình",
-            "triggersList": "Trình Kích Hoạt",
-            "triggerNumber": "Trình Kích Hoạt {number}",
-            "actionType": "Loại Hành Động",
             "stepUnavailable": {
               "noBackups": "Không khả dụng: máy chủ này không được phép có bản sao lưu.",
               "noInstances": "Không khả dụng: máy chủ này không có cơ sở dữ liệu được quản lý.",
@@ -7842,11 +7785,7 @@
             "startsWith": "Bắt Đầu Với",
             "endsWith": "Kết Thúc Với",
             "metric": "Chỉ số",
-            "allMustBeTrue": "Tất cả điều kiện phải đúng:",
-            "anyMustBeTrue": "Bất kỳ điều kiện nào phải đúng:",
-            "mustNotBeTrue": "Điều kiện phải không đúng:",
             "renderer": {
-              "none": "Không có điều kiện - cái này luôn khớp.",
               "empty": "Chưa có điều kiện nào được thêm vào.",
               "serverState": "Trạng thái máy chủ là {state}",
               "uptime": "Thời gian hoạt động {comparator} `{value}",
@@ -7859,14 +7798,10 @@
             }
           },
           "preCondition": {
-            "valueSeconds": "Giá Trị (giây)",
-            "percentOfLimit": "% giới hạn",
             "percentOfLimitHint": "Tương đối với giới hạn của máy chủ, tự điều chỉnh khi giới hạn thay đổi",
-            "cpuPercentHint": "100% tương đương một nhân CPU đầy đủ, bất kể giới hạn",
             "cpuPercentOfLimitHint": "Tương đối với giới hạn CPU của máy chủ, hoặc tất cả nhân của host khi không giới hạn",
             "percentNoLimit": "Máy chủ này không có giới hạn cho tài nguyên này, nên tỷ lệ phần trăm sẽ không bao giờ khớp",
-            "valueOfLimit": "{value}% giới hạn",
-            "value": "Giá Trị"
+            "valueOfLimit": "{value}% giới hạn"
           },
           "triggers": {
             "cron": {
@@ -7880,8 +7815,7 @@
                 "weekday": "Vào ngày trong tuần",
                 "dayOfMonth": "Vào ngày trong tháng",
                 "weekInterval": "Mỗi (tuần)",
-                "weekAnchor": "Căn theo tuần của",
-                "advanced": "Chỉnh sửa dưới dạng biểu thức cron"
+                "weekAnchor": "Căn theo tuần của"
               },
               "frequency": {
                 "everyMinutes": "Mỗi vài phút",
@@ -7891,82 +7825,41 @@
                 "monthly": "Hàng tháng"
               },
               "everyWeeks": "mỗi {weeks} tuần",
-              "timezoneHint": "Thời gian sử dụng múi giờ của máy chủ ({timezone}).",
-              "card": {
-                "content": "Trên Khoảng Thời Gian Cron {schedule}, Lần Chạy Tiếp Theo Là {timestamp} - Lần Chạy Cuối Là {lastTimestamp}."
-              },
-              "invalidCron": "Biểu thức cron không hợp lệ"
+              "timezoneHint": "Thời gian sử dụng múi giờ của máy chủ ({timezone})."
             },
             "powerAction": {
-              "title": "Hành Động Nguồn Điện",
-              "card": {
-                "content": "Khi Hành Động Nguồn Điện `{action}` được yêu cầu."
-              }
+              "title": "Hành Động Nguồn Điện"
             },
             "serverState": {
-              "title": "Trạng Thái Máy Chủ",
-              "card": {
-                "content": "Khi Trạng Thái Máy Chủ `{state}` được đạt tới."
-              }
+              "title": "Trạng Thái Máy Chủ"
             },
             "backupStatus": {
               "title": "Trạng Thái Sao Lưu",
               "form": {
                 "backupStatus": "Trạng Thái Sao Lưu"
-              },
-              "card": {
-                "content": "Khi Sao Lưu Đạt Tới Trạng Thái `{status}`."
               }
             },
             "databaseBackupStatus": {
-              "title": "Trạng thái sao lưu cơ sở dữ liệu",
-              "form": {
-                "backupStatus": "Trạng Thái Sao Lưu"
-              },
-              "card": {
-                "content": "Khi Sao lưu Cơ sở dữ liệu đạt trạng thái `{status}`."
-              }
+              "title": "Trạng thái sao lưu cơ sở dữ liệu"
             },
             "scheduleCompletion": {
               "title": "Hoàn Thành Lịch Trình",
               "form": {
                 "schedule": "Lịch trình",
                 "completionStatus": "Trạng Thái Hoàn Thành"
-              },
-              "card": {
-                "content": "Khi Lịch trình `{schedule}` hoàn thành với Trạng thái `{status}`."
               }
             },
             "resourceUsage": {
-              "title": "Sử Dụng Tài Nguyên",
-              "form": {
-                "forSeconds": "Trong vòng (giây)"
-              },
-              "card": {
-                "content": "Khi {metric} là {comparator} `{value}`."
-              }
+              "title": "Sử Dụng Tài Nguyên"
             },
             "consoleLine": {
-              "title": "Dòng Bảng Điều Khiển",
-              "card": {
-                "content": "Khi Đầu Ra Bảng Điều Khiển Đạt Tới Dòng Chứa `{contains}`"
-              }
+              "title": "Dòng Bảng Điều Khiển"
             },
             "crash": {
-              "title": "Sự Cố",
-              "card": {
-                "content": "Khi Máy Chủ Bị Sự Cố."
-              }
+              "title": "Sự Cố"
             }
           },
           "renderer": {
-            "noActionSelected": "Chọn loại hành động để cấu hình",
-            "noActionDetails": "Chi tiết hành động không khả dụng",
-            "ignoreFailure": "Bỏ Qua Lỗi: {value}",
-            "waitsForCompletion": "Chờ bước này hoàn tất trước khi tiếp tục",
-            "runsInBackground": "Chạy nền, bước tiếp theo bắt đầu ngay và lỗi sẽ không được báo cáo",
-            "sourceDatabaseInstance": "Chỉ từ Cơ sở dữ liệu được quản lý: {uuid}",
-            "sourceDatabaseInstanceAny": "Chỉ từ cơ sở dữ liệu được quản lý: Bất kỳ",
             "backupSelector": {
               "compact": "Sao lưu {backup}",
               "compactLatest": "Bản sao lưu mới nhất",
@@ -7975,9 +7868,7 @@
           },
           "steps": {
             "empty": {
-              "descriptionReadOnly": "Lịch trình này không làm gì khi chạy.",
-              "title": "Không có Bước nào Được Cấu Hình",
-              "description": "Lịch trình này chưa có bước nào. Thêm một số hành động để bắt đầu."
+              "descriptionReadOnly": "Lịch trình này không làm gì khi chạy."
             },
             "warning": {
               "unclosedIf": "Khối \"If\" đang thiếu \"End If\". Tất cả các bước còn lại sẽ chạy như một phần của khối.",
@@ -7995,54 +7886,29 @@
               "startup": "Thiết Lập Khởi Động",
               "advanced": "Logic Nâng Cao"
             },
-            "renderer": {
-              "detail": {
-                "root": "Thư mục gốc: {root}",
-                "file": "Tệp: {file}",
-                "files": "Các tệp: {files}"
-              }
-            },
             "sleep": {
               "title": "Ngủ",
               "description": "Chờ một khoảng thời gian nhất định trước khi tiếp tục hành động tiếp theo.",
-              "form": {
-                "duration": "Thời lượng (miligiây)"
-              },
               "renderer": {
                 "compact": "Ngủ trong {duration}ms"
               }
             },
             "ensure": {
               "title": "Đảm Bảo",
-              "description": "Dừng lịch trình tại đây trừ khi một điều kiện là đúng.",
-              "renderer": {
-                "compact": "Đảm bảo một điều kiện khớp"
-              }
+              "description": "Dừng lịch trình tại đây trừ khi một điều kiện là đúng."
             },
             "if": {
               "title": "Nếu",
-              "description": "Chỉ chạy các bước sau khi một điều kiện là đúng, cho đến khi gặp Else/End If. Một bước End If phù hợp sẽ được thêm tự động.",
-              "renderer": {
-                "compact": "Nếu một điều kiện khớp"
-              }
+              "description": "Chỉ chạy các bước sau khi một điều kiện là đúng, cho đến khi gặp Else/End If. Một bước End If phù hợp sẽ được thêm tự động."
             },
             "elseIf": {
-              "description": "Chạy các bước sau khi không có nhánh nào trước đó được chạy và một điều kiện là đúng.",
-              "renderer": {
-                "compact": "Nếu không, nếu một điều kiện khớp"
-              }
+              "description": "Chạy các bước sau khi không có nhánh nào trước đó được chạy và một điều kiện là đúng."
             },
             "else": {
-              "description": "Chạy các bước sau khi không có nhánh nào trước đó của khối If được chạy.",
-              "renderer": {
-                "compact": "Nếu không"
-              }
+              "description": "Chạy các bước sau khi không có nhánh nào trước đó của khối If được chạy."
             },
             "endIf": {
-              "description": "Đóng khối If hiện tại.",
-              "renderer": {
-                "compact": "Kết thúc khối If"
-              }
+              "description": "Đóng khối If hiện tại."
             },
             "exit": {
               "title": "Thoát",
@@ -8057,9 +7923,6 @@
             "waitForState": {
               "title": "Chờ Trạng Thái Máy Chủ",
               "description": "Chờ cho đến khi máy chủ đạt đến một trạng thái nguồn điện.",
-              "form": {
-                "timeout": "Thời gian chờ (mili giây)"
-              },
               "renderer": {
                 "compact": "Chờ {timeout} để máy chủ ở trạng thái {state}"
               }
@@ -8090,37 +7953,20 @@
             "waitForConsoleLine": {
               "title": "Chờ Dòng Bảng Điều Khiển",
               "description": "Chờ cho đến khi console máy chủ xuất ra một dòng khớp.",
-              "form": {
-                "timeout": "Thời gian chờ (miligiây)"
-              },
               "renderer": {
-                "compact": "Chờ {timeout} cho dòng bảng điều khiển chứa {contains}",
-                "detail": {
-                  "lineContains": "Dòng phải chứa: {contains}",
-                  "caseInsensitive": "Không phân biệt hoa thường: {value}",
-                  "timeout": "Thời gian chờ: {timeout}"
-                }
+                "compact": "Chờ {timeout} cho dòng bảng điều khiển chứa {contains}"
               }
             },
             "sendCommand": {
               "title": "Gửi Lệnh",
               "description": "Gửi một lệnh tới console máy chủ.",
               "renderer": {
-                "compact": "Chạy {command}",
-                "detail": {
-                  "command": "Lệnh: {command}"
-                }
+                "compact": "Chạy {command}"
               }
             },
             "sendPower": {
               "title": "Gửi Tín Hiệu Nguồn Điện",
-              "description": "Khởi động, khởi động lại, dừng hoặc buộc dừng máy chủ.",
-              "renderer": {
-                "compact": "Thực hiện {action}",
-                "detail": {
-                  "powerAction": "Hành Động Nguồn Điện: {action}"
-                }
-              }
+              "description": "Khởi động, khởi động lại, dừng hoặc buộc dừng máy chủ."
             },
             "createBackup": {
               "title": "Tạo Sao Lưu",
@@ -8131,14 +7977,7 @@
               },
               "renderer": {
                 "compact": "Tạo {name}",
-                "compactAuto": "Tạo một bản sao lưu với tên tự động tạo",
-                "detail": {
-                  "backupName": "Tên Sao Lưu: {name}",
-                  "backupNameAuto": "Tên Sao Lưu: Tự động tạo",
-                  "outputInto": "Sao lưu UUID vào: {variable}",
-                  "ignoredFiles": "Tệp Bị Bỏ Qua: {files}",
-                  "backupGroup": "Nhóm sao lưu: {uuid}"
-                }
+                "compactAuto": "Tạo một bản sao lưu với tên tự động tạo"
               }
             },
             "createDatabaseBackup": {
@@ -8149,10 +7988,7 @@
               },
               "renderer": {
                 "compact": "Tạo bản sao lưu cơ sở dữ liệu {name}",
-                "compactAuto": "Tạo bản sao lưu cơ sở dữ liệu với tên được tạo tự động",
-                "detail": {
-                  "databaseInstance": "Cơ sở dữ liệu được quản lý: {uuid}"
-                }
+                "compactAuto": "Tạo bản sao lưu cơ sở dữ liệu với tên được tạo tự động"
               }
             },
             "restoreBackup": {
@@ -8172,16 +8008,6 @@
                 "truncateDirectory": "Xóa tất cả các tệp trước khi khôi phục",
                 "restoreStartup": "Khôi phục thiết lập khởi động",
                 "warning": "Việc khôi phục sẽ dừng máy chủ và ghi đè lên các tệp của nó. Lịch trình sẽ chờ cho đến khi quá trình khôi phục hoàn thành trước khi tiếp tục. Tránh kết hợp bước này với các trigger nguồn điện hoặc trạng thái máy chủ có thể kích hoạt lại lịch trình."
-              },
-              "renderer": {
-                "detail": {
-                  "backupLatest": "Bản sao lưu: Bản sao lưu thành công mới nhất",
-                  "backupOldest": "Sao lưu: Bản sao lưu thành công cũ nhất",
-                  "backupUuid": "UUID Sao Lưu: {uuid}",
-                  "backupName": "Tên Bản Sao Lưu: {name}",
-                  "truncateDirectory": "Xóa tất cả tệp trước: {value}",
-                  "restoreStartup": "Khôi phục thiết lập khởi động: {value}"
-                }
               }
             },
             "deleteBackup": {
@@ -8198,12 +8024,6 @@
               "form": {
                 "backupSelector": "Sao lưu để di chuyển",
                 "targetGroup": "Nhóm Sao lưu Đích"
-              },
-              "renderer": {
-                "detail": {
-                  "targetGroup": "Nhóm mục tiêu: {uuid}",
-                  "targetGroupNone": "Nhóm mục tiêu: Không có (không được nhóm)"
-                }
               }
             },
             "restoreDatabaseBackup": {
@@ -8215,12 +8035,6 @@
                 "targetDatabaseInstanceDescription": "Cơ sở dữ liệu được quản lý mà bản sao lưu sẽ được nhập vào. Hãy để trống nếu muốn khôi phục vào chính cơ sở dữ liệu đã tạo ra bản sao lưu đó.",
                 "targetDatabaseInstanceSource": "Cơ sở dữ liệu mà bản sao lưu được tạo ra từ đó",
                 "warning": "Quá trình khôi phục sẽ ghi đè lên nội dung của cơ sở dữ liệu đích. Lịch trình không chờ quá trình nhập dữ liệu hoàn tất, do đó các bước tiếp theo có thể được thực hiện ngay cả khi quá trình này vẫn đang diễn ra. Nếu cơ sở dữ liệu gốc đã bị xóa, bước này sẽ thất bại trừ khi bạn chọn một cơ sở dữ liệu đích tại đây."
-              },
-              "renderer": {
-                "detail": {
-                  "targetDatabaseInstance": "Khôi phục vào: {uuid}",
-                  "targetDatabaseInstanceSource": "Khôi phục vào: Cơ sở dữ liệu mà bản sao lưu được tạo ra"
-                }
               }
             },
             "deleteDatabaseBackup": {
@@ -8242,23 +8056,14 @@
               "title": "Tạo Thư Mục",
               "description": "Tạo một thư mục mới trong các tệp máy chủ.",
               "renderer": {
-                "compact": "Tạo {name} trong {root}",
-                "detail": {
-                  "directory": "Thư Mục: {name}"
-                }
+                "compact": "Tạo {name} trong {root}"
               }
             },
             "writeFile": {
               "title": "Ghi Tệp",
               "description": "Ghi hoặc nối thêm văn bản vào một tệp.",
-              "form": {
-                "appendToFile": "Nối Vào Tệp"
-              },
               "renderer": {
-                "compact": "Ghi vào {file}",
-                "detail": {
-                  "append": "Nối: {value}"
-                }
+                "compact": "Ghi vào {file}"
               }
             },
             "copyFile": {
@@ -8268,11 +8073,7 @@
                 "sourceFile": "Tệp Nguồn"
               },
               "renderer": {
-                "compact": "Sao chép {file} tới {destination}",
-                "detail": {
-                  "from": "Từ: {file}",
-                  "to": "Tới: {destination}"
-                }
+                "compact": "Sao chép {file} tới {destination}"
               }
             },
             "deleteFiles": {
@@ -8285,10 +8086,7 @@
               },
               "renderer": {
                 "compact": "Xóa {files}",
-                "compactTrash": "Chuyển {files} vào thùng rác",
-                "detail": {
-                  "trash": "Chuyển vào thùng rác: {value}"
-                }
+                "compactTrash": "Chuyển {files} vào thùng rác"
               }
             },
             "renameFiles": {
@@ -8310,11 +8108,7 @@
                 "filesToCompress": "Tệp Để Nén"
               },
               "renderer": {
-                "compact": "Nén {files} trong {root} thành {name}",
-                "detail": {
-                  "output": "Đầu Ra: {name}",
-                  "format": "Định Dạng: {format}"
-                }
+                "compact": "Nén {files} trong {root} thành {name}"
               }
             },
             "decompressFile": {
@@ -8334,11 +8128,7 @@
                 "patch": "Tệp bản vá"
               },
               "renderer": {
-                "compact": "Áp dụng {patch} trong {root}",
-                "detail": {
-                  "patch": "Bản vá: {patch}",
-                  "format": "Định dạng: {format}"
-                }
+                "compact": "Áp dụng {patch} trong {root}"
               }
             },
             "pullFile": {
@@ -8349,42 +8139,28 @@
                 "useHeaderDescription": "Đặt tên tệp theo tiêu đề Content-Disposition khi không có tên tệp nào được chỉ định."
               },
               "renderer": {
-                "compact": "Kéo {url} vào {root}",
-                "detail": {
-                  "fileName": "Tên tệp: {fileName}",
-                  "useHeader": "Sử dụng tên tệp phản hồi: {value}"
-                }
+                "compact": "Kéo {url} vào {root}"
               }
             },
             "updateStartupVariable": {
               "title": "Cập Nhật Biến Khởi Động",
               "description": "Thay đổi giá trị của một biến khởi động.",
               "renderer": {
-                "compact": "Đặt {variable} thành {value}",
-                "detail": {
-                  "variable": "Biến: {variable}",
-                  "value": "Giá Trị: {value}"
-                }
+                "compact": "Đặt {variable} thành {value}"
               }
             },
             "updateStartupCommand": {
               "title": "Cập Nhật Lệnh Khởi Động",
               "description": "Thay đổi lệnh được sử dụng để khởi động máy chủ.",
               "renderer": {
-                "compact": "Đặt thành {command}",
-                "detail": {
-                  "command": "Lệnh: {command}"
-                }
+                "compact": "Đặt thành {command}"
               }
             },
             "updateStartupDockerImage": {
               "title": "Cập Nhật Hình Ảnh Docker",
               "description": "Thay đổi hình ảnh Docker mà máy chủ chạy trong đó.",
               "renderer": {
-                "compact": "Đặt thành {image}",
-                "detail": {
-                  "image": "Hình Ảnh: {image}"
-                }
+                "compact": "Đặt thành {image}"
               }
             },
             "httpRequest": {
@@ -8396,22 +8172,12 @@
                 "headerName": "Tên tiêu đề",
                 "headerValue": "Giá trị tiêu đề",
                 "body": "Nội dung",
-                "timeout": "Thời gian chờ (mili giây)",
                 "ignoreErrorStatus": "Bỏ qua các mã trạng thái lỗi",
                 "outputStatusInto": "Xuất mã trạng thái vào",
                 "outputBodyInto": "Xuất nội dung phản hồi vào"
               },
               "renderer": {
-                "compact": "Gửi {method} tới {url}",
-                "detail": {
-                  "request": "Yêu cầu: {method} {url}",
-                  "headers": "Tiêu đề: {headers}",
-                  "body": "Nội dung: {body}",
-                  "timeout": "Thời gian chờ: {timeout}",
-                  "outputStatusInto": "Mã trạng thái vào: {variable}",
-                  "outputBodyInto": "Nội dung phản hồi vào: {variable}",
-                  "ignoreErrorStatus": "Bỏ qua các mã trạng thái lỗi: {value}"
-                }
+                "compact": "Gửi {method} tới {url}"
               }
             }
           }
