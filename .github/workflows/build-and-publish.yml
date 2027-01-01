@@ -158,6 +158,55 @@ jobs:
           name: ${{ matrix.bin }}-${{ matrix.build }}
           path: dist/*
 
+  dist-freebsd:
+    name: Dist panel-rs (x86_64-freebsd)
+    needs: [build-frontend]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download frontend build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-build
+          path: frontend/dist/
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          target: x86_64-unknown-freebsd
+          cache: false
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: x86_64-unknown-freebsd-${{ env.BIN_NAME }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install cross
+        env:
+          CARGO_BUILD_WARNINGS: allow
+        run: cargo install cross --git https://github.com/cross-rs/cross --rev 8c1a8aa4b661711f4b7b6ac07c2e8929ce2f7d27 --locked
+
+      - name: Build release binary
+        run: cross build --release --target x86_64-unknown-freebsd -p ${{ env.BIN_NAME }}
+
+      - name: Prepare binary
+        run: |
+          mkdir -p dist
+          cp "target/x86_64-unknown-freebsd/release/${{ env.BIN_NAME }}" "dist/${{ env.BIN_NAME }}-x86_64-freebsd"
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.BIN_NAME }}-x86_64-freebsd
+          path: dist/*
+
   dist-windows:
     name: Dist (x86_64-windows)
     if: inputs.windows
